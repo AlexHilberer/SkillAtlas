@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from .config import get_settings
-from .models import DictionaryState, Responsibility, Role, SearchLocation, SearchRole, Skill, SkillAlias
+from .models import DictionaryState, Profile, Responsibility, Role, SearchLocation, SearchRole, Skill, SkillAlias
 
 SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Engineer', 'DevOps Engineer', 'BI Engineer',
                 'Business Intelligence Engineer']
@@ -43,6 +43,7 @@ def sync(db) -> None:
                    .on_conflict_do_nothing(index_elements=['name']))
     if state is None:
         db.add_all([SearchRole(term=t) for t in SEARCH_TERMS] + [SearchLocation(**loc) for loc in SEARCH_LOCATIONS])
+        db.add(Profile(id=1))
         db.add(DictionaryState(id=1, version=1, seed_hash=seed_hash))
     else:
         state.seed_hash = seed_hash

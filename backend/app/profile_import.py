@@ -33,7 +33,7 @@ def import_profile(db, path: Path) -> dict:
     profile.education = next((level for level in reversed(EDUCATION) for e in resume.get('education', [])
                               if signals.DEGREES[level].search(e['degree'])), None)
     profile.languages = _languages(resume.get('languages', []))
-    profile.embedding = None
+    profile.embedding_stale = True
     db.flush()
     for skill_id in skill_ids:
         db.execute(insert(ProfileSkill).values(skill_id=skill_id).on_conflict_do_nothing())

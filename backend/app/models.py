@@ -57,6 +57,7 @@ class Profile(Base):
     education: Mapped[str | None] = mapped_column(Text)
     languages: Mapped[dict] = mapped_column(JSONB, server_default='{}')  # {"de": "C2"}
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    embedding_stale: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))  # renewed by the next run
 
 
 class ProfileSkill(Base):

@@ -21,8 +21,9 @@ def embed_new(db, settings) -> tuple[dict, int]:
         jobs += [(text_of(row), lambda v, row=row: setattr(row, 'embedding', v))
                  for row in db.scalars(select(model).where(model.embedding.is_(None)))]
     profile = db.get(Profile, 1)
-    if profile and profile.embedding is None:
-        jobs.append((profile_text(db, profile), lambda v: setattr(profile, 'embedding', v)))
+    if profile and profile.embedding_stale and (text := profile_text(db, profile)):
+        jobs.append((text, lambda v: setattr(profile, 'embedding', v)))
+        profile.embedding_stale = False
     tasks: list[tuple[int, list[float]]] = []
     titles: list[tuple[Posting, list[float]]] = []
     for p in postings:
@@ -67,4 +68,4 @@ def _assign_roles(db, titles) -> None:
 
 def profile_text(db, profile: Profile) -> str:
     skills = db.scalars(select(Skill.name).join(ProfileSkill).order_by(Skill.name)).all()
-    return f'{profile.summary}\n{", ".join(skills)}'.strip() or 'empty profile'
+    return f'{profile.summary}\n{", ".join(skills)}'.strip()

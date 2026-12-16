@@ -27,7 +27,7 @@ def reject_decision(db, decision: SkillDecision) -> None:
     if decision.status == 'applied' and decision.verdict != 'noise':
         skill = find_skill(db, decision.display)
         db.execute(delete(SkillAlias).where(SkillAlias.key == decision.term))
-        if skill and skill.origin != 'seed':
+        if skill and skill.origin == decision.decided_by:
             others = db.scalar(select(func.count()).select_from(SkillAlias).where(
                 SkillAlias.skill_id == skill.id, SkillAlias.key != skill.name.lower()))
             if not others and not db.get(ProfileSkill, skill.id):

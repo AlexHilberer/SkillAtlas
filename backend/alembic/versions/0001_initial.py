@@ -50,6 +50,7 @@ def upgrade() -> None:
     sa.Column('education', sa.Text(), nullable=True),
     sa.Column('languages', postgresql.JSONB(astext_type=sa.Text()), server_default='{}', nullable=False),
     sa.Column('embedding', pgvector.sqlalchemy.vector.VECTOR(dim=512), nullable=True),
+    sa.Column('embedding_stale', sa.Boolean(), server_default=sa.text('true'), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('responsibility',

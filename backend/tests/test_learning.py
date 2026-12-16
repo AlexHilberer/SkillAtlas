@@ -124,14 +124,14 @@ def test_purge(db, fake, monkeypatch, days, kept):
 def test_fit_compares_skills_languages_and_experience(db, fake):
     fake.rows = [payload()]
     daily.run_daily(get_settings())
-    db.add(Profile(id=1, years_experience=1, education='master', languages={'de': 'C2', 'en': 'B1'}))
+    profile = db.get(Profile, 1)
+    profile.years_experience, profile.education, profile.languages = 1, 'master', {'de': 'C2', 'en': 'B1'}
     db.add_all(ProfileSkill(skill_id=find_skill(db, n).id) for n in ('Python', 'SQL'))
     db.commit()
     fit = db.execute(text('SELECT * FROM gold_job_fit')).mappings().one()
     assert set(fit['matched']) == {'Python', 'SQL'} and 'Databricks' in fit['missing']
     assert fit['gaps'] == ['language:en B2', 'experience:3'] and fit['required_coverage'] == 1
     assert fit['qualification'] == 'not_yet'
-    profile = db.get(Profile, 1)
     profile.years_experience, profile.languages = 4, {'de': 'C2', 'en': 'C1'}
     db.commit()
     assert db.scalar(text('SELECT qualification FROM gold_job_fit')) == 'qualified'
