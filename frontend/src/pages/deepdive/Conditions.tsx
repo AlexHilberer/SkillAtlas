@@ -20,7 +20,7 @@ export function ConditionsTab({ d }: { d: DeepDive }) {
   const years = Array.from({ length: most + 1 }, (_, n) => column('years', find(d.years, String(n)), String(n), `${n}+ years`)).filter((c, n) => n || c.base)
   let below = 0
   const degrees = Object.keys(EDUCATION).map(k => { const c = { ...column('education', find(d.education, k), EDUCATION[k]), below }; below += c.jobs; return c })
-  const work = [...Object.keys(WORKING), 'none'].map(k => find(d.work, k))
+  const work = ['onsite', 'hybrid', 'remote', 'none'].map(k => find(d.work, k))
   const upTo = (n: number) => percent(degrees.slice(0, n).reduce((sum, c) => sum + c.jobs, 0), d.education.total)
   return (
     <>

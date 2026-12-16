@@ -1,8 +1,9 @@
 import type { ChartValue } from '../api'
+import { Icon, type IconName } from '../components/Icon'
 import { percent } from '../format'
 
 const SQUARES = 100
-const COLOUR: Record<string, string> = { remote: 'bg-market-text', hybrid: 'bg-market', onsite: 'bg-market-dim', none: 'border border-[#3b434e]' }
+const ICONS: Record<string, IconName[]> = { onsite: ['office'], hybrid: ['home', 'office'], remote: ['home'] }
 
 /** Splits 100 squares fairly: whole ones first, the rest to the largest remainders. */
 function share(items: ChartValue[], total: number) {
@@ -12,16 +13,18 @@ function share(items: ChartValue[], total: number) {
   return whole
 }
 
-/** One square is one percent of the jobs. */
+/** One band per answer with its name beside it. One square is one percent of the jobs. */
 export function Waffle({ items, total, name, isSelected, choosing, onPick }: { items: ChartValue[]; total: number; name: (v: ChartValue) => string; isSelected: (v: ChartValue) => boolean; choosing: boolean; onPick: (v: ChartValue) => void }) {
-  const squares = share(items, total).flatMap((n, i) => Array.from({ length: n }, () => items[i]))
-  const dim = (v: ChartValue) => choosing && !isSelected(v) ? 'opacity-35' : ''
+  const squares = share(items, total)
   return (
-    <div className="grid gap-6 sm:grid-cols-[minmax(0,15rem)_1fr] sm:items-center">
-      <div className="grid grid-cols-10 gap-1" aria-hidden>{squares.map((v, i) => <span key={i} data-pick title={name(v)} className={`aspect-square cursor-pointer transition-colors duration-500 ${COLOUR[v.name]} ${dim(v)}`} onClick={() => onPick(v)} />)}</div>
-      <div className="space-y-1">{items.map(v => (
-        <button key={v.name} aria-pressed={isSelected(v)} aria-label={`${name(v)}: ${v.jobs} of ${total} jobs`} onClick={() => onPick(v)} className={`flex w-full items-baseline gap-3 border-l-2 px-3 py-1.5 text-left hover:bg-surface-2 ${isSelected(v) ? 'border-ink bg-surface-2' : 'border-transparent'} ${dim(v)}`}>
-          <i className={`size-3 shrink-0 self-center ${COLOUR[v.name]}`} /><span className={`text-sm ${v.name === 'none' ? 'text-muted' : ''}`}>{name(v)}</span><span className="num ml-auto text-2xl">{percent(v.jobs, total)}</span></button>))}</div>
-    </div>
+    <div className="space-y-2">{items.map((v, i) => (
+      <button key={v.name} aria-pressed={isSelected(v)} aria-label={`${name(v)}: ${v.jobs} of ${total} jobs`} onClick={() => onPick(v)}
+              className={`group grid w-full grid-cols-[7.5rem_1fr] items-center gap-4 border-l-2 px-3 py-2.5 text-left transition-opacity hover:bg-surface-2 hover:opacity-100 ${isSelected(v) ? 'border-ink bg-surface-2' : 'border-transparent'} ${choosing && !isSelected(v) ? 'opacity-45' : ''}`}>
+        <span className={v.name === 'none' ? 'text-muted' : ''}>
+          <span className="flex items-center gap-1.5 text-sm">{ICONS[v.name]?.map(icon => <Icon key={icon} name={icon} className="size-4 text-market-text" />)}{name(v)}</span>
+          <span className="num mt-0.5 block text-2xl">{percent(v.jobs, total)}</span>
+        </span>
+        <span className="grid grid-cols-10 gap-1 sm:grid-cols-20" aria-hidden>{Array.from({ length: squares[i] }, (_, n) => <span key={n} className={`aspect-square ${v.name === 'none' ? 'border border-edge' : 'bg-market group-hover:bg-market-text'}`} />)}</span>
+      </button>))}</div>
   )
 }
