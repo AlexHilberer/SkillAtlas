@@ -85,6 +85,7 @@ def _attach(db, bronze: BronzePosting) -> bool:
     posting = Posting(
         title=payload['title'].strip(), title_key=key, company_id=company.id if company else None,
         seniority=signals.seniority(payload['title'], payload.get('job_level')),
+        job_type=signals.job_type(payload['title']),
         workload=signals.workload(payload['title'], text or '', payload.get('job_type')),
         working_model='remote' if payload.get('is_remote') else None,
         salary_min=salary[0] if salary else None, salary_max=salary[1] if salary else None,

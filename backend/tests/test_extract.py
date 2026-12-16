@@ -110,3 +110,14 @@ def test_every_ad_language_is_required_at_c1(db):
     (ENGLISH + '\n\nBewerben Sie sich mit Ihrem Lebenslauf und wir melden uns bei Ihnen.', ['en']), ('', [])])
 def test_languages_of_a_text(text, expected):
     assert detect_languages(text) == expected
+
+
+@pytest.mark.parametrize('title, expected', [
+    ('Senior Cloud Data Engineer - Databricks (all genders)', 'data_engineering'), ('Ingénieur Data Senior', 'data_engineering'),
+    ('AI & Automation Consultant SAP', 'ai'), ('IA Engineer / Développeur (H/F)', 'ai'), ('Data Scientist (gn)', 'ai'),
+    ('Cloud/DevOps Engineer – Rejoins une entreprise AI native', 'cloud'), ('Systemadministrator (m/w/d)', 'cloud'),
+    ('System Manager Data Center Windows', 'cloud'), ('Security Engineer', 'cloud'), ('Analyste de données', 'analytics'),
+    ('Enterprise Data Governance Lead', 'data'), ('Senior Fullstack Entwickler (m/w/d)', 'software'),
+    ('Mechanical Engineer - Fire suppression', 'engineering'), ('Senior Product Owner (m/w/d)', 'consulting'), ('In-house Legal Counsel', 'other')])
+def test_job_type_from_the_title(title, expected):
+    assert signals.job_type(title) == expected

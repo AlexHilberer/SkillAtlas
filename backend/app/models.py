@@ -164,6 +164,7 @@ class Posting(Base):
     title_key: Mapped[str] = mapped_column(Text)
     company_id: Mapped[int | None] = fk('silver_company.id', 'SET NULL', index=True)
     seniority: Mapped[str | None] = mapped_column(Text)
+    job_type: Mapped[str | None] = mapped_column(Text)
     years_min: Mapped[int | None] = mapped_column(Integer)
     years_max: Mapped[int | None] = mapped_column(Integer)
     education: Mapped[str | None] = mapped_column(Text)

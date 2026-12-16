@@ -22,11 +22,13 @@ def migrate() -> None:
     from alembic.config import Config
 
     from . import taxonomy
+    from .pipeline.signals import sync_job_types
     with engine().connect() as lock:
         lock.execute(text('SELECT pg_advisory_xact_lock(:id)'), {'id': MIGRATION_LOCK_ID})
         command.upgrade(Config(str(REPO_ROOT / 'backend' / 'alembic.ini')), 'head')
         with session_scope() as db:
             taxonomy.sync(db)
+            sync_job_types(db)
 
 
 def main(args: list[str]) -> int:

@@ -1,6 +1,9 @@
 """Rules for seniority, experience, education, languages, employment, working model and salary (DE, EN, FR)."""
 import re
 
+from sqlalchemy import select, update
+
+from ..models import Posting
 from ..scales import EDUCATION
 from .clean import Line, cue
 
@@ -16,8 +19,24 @@ TITLE_SENIORITY = [
     ('senior', rx(r'\b(senior|sr|principal|staff|expert|experte|expérimenté|confirmé)\b')),
     ('junior', rx(r'\b(junior|jr|graduate|entry[\s-]level|débutant|berufseinsteiger|absolvent)')),
 ]
-JOB_LEVELS = {'internship': 'intern', 'entry level': 'junior', 'associate': 'mid', 'director': 'executive',
-              'executive': 'executive'}
+JOB_LEVELS = {'internship': 'intern', 'entry level': 'junior', 'associate': 'mid', 'director': 'lead',
+              'executive': 'lead'}
+# The first type that matches wins, so special ones come before general ones.
+JOB_TYPES = [
+    ('data_engineering', rx(r'\b(data|daten|big data|analytics|etl|elt|dwh|bi|warehouse|lakehouse|databricks|snowflake|fabric)[\s\-/&]*(platform|warehouse|pipeline|ops)?'
+                            r'[\s\-/&]*(engineer|ingenieur|ingénieur|entwickl|developer|architect|architekt|développeur)|ing[ée]nieure?\b.{0,12}\b(data|données)\b|\b(dataops|dwh|etl)\b|business intel(ligence)? engineer')),
+    ('ai', rx(r'machine learning|deep learning|data scien|computer vision|\b(ai(?! native)|ki|ia|ml|mlops|llm|llmops|nlp|genai|agentic)\b|\b(ki|ai)-|artificial|generative'
+              r'|künstliche|intelligence artificielle|applied scien')),
+    ('analytics', rx(r'(?<!soc )analyst|analytics|\bbi\b|business intelligence|power ?bi|tableau|reporting|\banalyse')),
+    ('engineering', rx(r'mechanic|maschinenbau|\bcivil\b|electronic|elektr|chemical|process engineer|spacecraft|flight|radar|missile|aviation|\bphy\b|cryogenic|robotics(?!.*software)'
+                       r'|\br&d\b|\bmep\b|constellation|geoscience|cooling')),
+    ('cloud', rx(r'devops|devsecops|\bsre\b|reliability|platform|plateforme|plattform|cloud|kubernetes|openshift|infrastru[ck]t|administrat|\badmin\b|linux|data ?cent(er|re)|security|\bsoc\b|cyber'
+                 r'|\b(system|network|systems|netzwerk|it-system)[\s\-]*(engineer|ingenieur|specialist)|\baws\b|\bazure\b')),
+    ('data', rx(r'\bdata\b|\bdaten|données|\bdatenbank|database|\bsql\b|\bfabric\b|\bdbt\b|databricks|snowflake')),
+    ('software', rx(r'software|developer|entwickl|développeur|full[\s\-]?stack|front[\s\-]?end|back[\s\-]?end|programm(er|ierer)|\b(java|python|web|\.net|c\+\+|sap)\b'
+                    r'|test(ing)?\b.{0,12}\bengineer|\bqa\b|engineer|ingenieur|ingénieur')),
+    ('consulting', rx(r'consult|berater|beratung|archite[ck]t|manager|management|\bowner\b|scrum|project|projekt|\bpmo?\b|lead|head of|leiter')),
+]
 YEARS = rx(r'(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|bis|to|à|and|und)\s*(\d{1,2})\s*\+?)?\s*(?:jahre?n?|years?|yrs?|ans|années)\b')
 EXPERIENCE = rx(r'erfahrung|experience|expérience|tätigkeit|beruf|background')
 COMPANY_HISTORY = rx(r'\bunser|\bour\b|\bwir\b|\bwe\b|seit |since|\bnotre|\bnous\b|founded|gegründet|standort|\bcompany\b')
@@ -55,6 +74,17 @@ OR = rx(r'\b(or|oder|ou|and/or|und/oder|et/ou)\b')
 def seniority(title: str, job_level: str | None = None) -> str | None:
     return next((level for level, pattern in TITLE_SENIORITY if pattern.search(title)), None) \
         or JOB_LEVELS.get((job_level or '').lower())
+
+
+def job_type(title: str) -> str:
+    return next((name for name, pattern in JOB_TYPES if pattern.search(title)), 'other')
+
+
+def sync_job_types(db) -> None:
+    """Stored jobs follow a change of the rules."""
+    for posting_id, title, stored in db.execute(select(Posting.id, Posting.title, Posting.job_type)).all():
+        if (current := job_type(title)) != stored:
+            db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
 
 
 def years_of_experience(lines: list[Line]) -> tuple[int | None, int | None]:
