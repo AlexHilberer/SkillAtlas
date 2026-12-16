@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import BronzePosting, Run, RunSearch
+from app.models import BronzePosting, PostingSearch, Run, RunSearch, SearchRole
 from app.pipeline import scrape
 from app.pipeline.linkedin_details import fetch_details
 
@@ -32,7 +32,7 @@ def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, r
     totals = scrape.scrape(db, get_settings(), run.id)
     assert {s.status for s in searches(db, 'indeed')} == {'ok'}
     assert [s.status for s in searches(db, 'linkedin')][:3] == ['failed', 'failed', 'skipped']
-    assert totals['new_sources'] == 1
+    assert totals['new_sources'] == 2, 'one on Indeed, one on Glassdoor'
 
 
 def test_window_reaches_back_to_the_last_successful_search(db, run, monkeypatch):
@@ -85,6 +85,43 @@ def test_fetch_reads_errors_from_jobspy_attributes(monkeypatch):
     df = pd.DataFrame([row(min_amount=float('nan'), emails=['a@example.org'])])
     df.attrs['errors'] = {'indeed': 'blocked'}
     monkeypatch.setattr(jobspy, 'scrape_jobs', lambda **kw: df)
-    location = SimpleNamespace(linkedin_location='', indeed_location='', indeed_country='germany', radius_km=40)
+    location = SimpleNamespace(name='', linkedin_location='', indeed_location='', indeed_country='germany', radius_km=40)
     rows, error = scrape.fetch('indeed', 'x', location, 24, 5)
     assert error == 'blocked' and 'min_amount' not in rows[0] and 'emails' not in rows[0]
+
+
+def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda site, term, *a: ([row()] if term in ('Data Engineer', 'AI Engineer') else [], None))
+    scrape.scrape(db, get_settings(), run.id)
+    terms = db.scalars(select(SearchRole.term).join(PostingSearch).join(BronzePosting).where(BronzePosting.site == 'indeed'))
+    assert sorted(terms) == ['AI Engineer', 'Data Engineer']
+
+
+def test_linkedin_terms_take_turns(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    settings = get_settings()
+    everything = len(db.scalars(select(SearchRole)).all()) * 2
+    done = []
+    for n in range(1, 4):
+        scrape.scrape(db, settings, run.id)
+        done = [(s.search_role_id, s.search_location_id) for s in searches(db, 'linkedin')]
+        assert len(done) == n * settings.linkedin_searches_per_run
+    assert len(set(done)) == everything == 38
+
+
+def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id, backfill_days=90)
+    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == 38
+
+
+def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):
+    import jobspy
+    import pandas as pd
+    calls = []
+    monkeypatch.setattr(jobspy, 'scrape_jobs', lambda **kw: calls.append(kw) or pd.DataFrame())
+    location = SimpleNamespace(name='Luxembourg', linkedin_location='Luxembourg', indeed_location=None, indeed_country='luxembourg', radius_km=40)
+    for site in ('glassdoor', 'indeed'):
+        scrape.fetch(site, 'x', location, 24, 5)
+    assert [(c['country_indeed'], c['location'], c['fetch_description']) for c in calls] == [
+        ('germany', 'Luxembourg', True), ('luxembourg', None, False)]

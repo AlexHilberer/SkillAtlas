@@ -1,6 +1,4 @@
 """Turns bronze rows into one silver posting per real job."""
-import hashlib
-import random
 import re
 from datetime import date, datetime, timedelta, timezone
 
@@ -13,14 +11,10 @@ from ..models import (BronzePosting, City, Company, CompanyAlias, DuplicateCandi
 from ..postings import merge_postings
 from ..taxonomy import find_place, load
 from . import signals
-from .clean import clean_text, company_key, parse_location, plain, title_key
+from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
 from .linkedin_details import GIVE_UP_AFTER_DAYS
 
-PERMUTATIONS = 128
-PRIME = (1 << 61) - 1
-_rng = random.Random(20240601)
-COEFFICIENTS = [(_rng.randrange(1, PRIME), _rng.randrange(PRIME)) for _ in range(PERMUTATIONS)]
-
+UNKNOWN_VALUE = re.compile('unbekannt|unknown', re.I)  # Glassdoor's way to say that it has no value
 SAME_TEXT = 0.8
 MAYBE_SAME_TEXT = 0.5
 SAME_TITLE = 85
@@ -29,26 +23,19 @@ TRANSLATION_MEANING = 0.7
 SAME_TITLE_TRANSLATION = 0.85
 
 
-def minhash(text: str) -> list[int]:
-    """Signature of the 3-word shingles. It stays after the text is deleted."""
-    words = re.findall(r'\w+', plain(text).lower())
-    shingles = {' '.join(words[i:i + 3]) for i in range(max(1, len(words) - 2))}
-    hashes = [int.from_bytes(hashlib.blake2b(s.encode(), digest_size=7).digest(), 'big') for s in shingles]
-    return [min((a * h + b) % PRIME for h in hashes) for a, b in COEFFICIENTS]
-
-
 def similarity(a: list[int] | None, b: list[int] | None) -> float:
     return sum(x == y for x, y in zip(a, b)) / PERMUTATIONS if a and b else 0.0
 
 
 def build_silver(db) -> dict:
-    """Processes new and re-sighted bronze rows. Rows still waiting for their LinkedIn text are left for later."""
+    """Processes new and re-sighted bronze rows. Rows still waiting for their text are left for later."""
     give_up = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
     counts = {'new_jobs': 0, 'duplicates': 0}
     rows = db.scalars(select(BronzePosting).where(BronzePosting.processed.is_(False), BronzePosting.payload.is_not(None))
                       .order_by(BronzePosting.id)).all()
+    _note_languages(db)
     for bronze in rows:
-        if bronze.site == 'linkedin' and not bronze.payload.get('description') and bronze.first_seen > give_up:
+        if not bronze.payload.get('description') and bronze.first_seen > give_up:
             continue
         source = db.get(PostingSource, bronze.id)
         if source:
@@ -58,6 +45,12 @@ def build_silver(db) -> dict:
         bronze.processed = True
         db.flush()
     return counts
+
+
+def _note_languages(db) -> None:
+    for bronze in db.scalars(select(BronzePosting).where(BronzePosting.languages.is_(None), BronzePosting.payload['description'].astext != '')):
+        bronze.languages = detect_languages(clean_text(bronze.payload['description']))
+    db.flush()
 
 
 def _attach(db, bronze: BronzePosting) -> bool:
@@ -146,9 +139,9 @@ def _company(db, payload: dict) -> Company | None:
         db.add(CompanyAlias(key=key, company_id=company.id))
     for field, source in (('size', 'company_num_employees'), ('revenue', 'company_revenue'), ('address', 'company_addresses'),
                           ('website', 'company_url_direct'), ('description', 'company_description')):
-        if payload.get(source):
+        if payload.get(source) and not UNKNOWN_VALUE.match(str(payload[source])):
             setattr(company, field, str(payload[source]))
-    if payload.get('company_industry') and company.industry_source != 'source':
+    if payload.get('company_industry') and not UNKNOWN_VALUE.match(payload['company_industry']) and company.industry_source != 'source':
         company.industry_raw = payload['company_industry']
         industry = map_industry(payload['company_industry'])
         if industry:

@@ -1,7 +1,7 @@
 """Second page: everything about the jobs that match one filter."""
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -95,3 +95,17 @@ def trend(skill_id: int, db: Session = Depends(get_db)):
                 if estimate > w['jobs']:
                     w['jobs'], w['approximate'] = estimate, True
     return {'name': skill.name, 'weeks': weeks}
+
+
+@router.get('/history')
+def history(f: JobFilter = Depends(), years: int = Query(10, ge=1, le=10), db: Session = Depends(get_db)):
+    """Postings per week or month as far back as asked. The period of the filter does not apply here."""
+    step = 'week' if years == 1 else 'month'
+    start = 'date_trunc(:step, current_date - make_interval(years => :years))'
+    return {
+        'step': step, 'tracking_since': rows(db, 'SELECT min(started_at)::date AS day FROM run')[0]['day'],
+        'points': rows(db, f"""
+            SELECT d::date AS date, count(j.id) AS jobs FROM generate_series({start}, current_date, ('1 ' || :step)::interval) d
+            LEFT JOIN (SELECT p.id, date_trunc(:step, p.posted_on) AS at FROM fact_posting p
+                       LEFT JOIN dim_company c ON c.id = p.company_id WHERE {f.any_time}) j ON j.at = d
+            GROUP BY 1 ORDER BY 1""", **(f.params | {'step': step, 'years': years}))}

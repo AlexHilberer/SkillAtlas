@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.models import Posting, PostingLanguage, PostingSkill, Skill, TermWeek
 from app.pipeline import signals
-from app.pipeline.clean import Line, parse_location, title_key
+from app.pipeline.clean import Line, detect_languages, parse_location, title_key
 from app.pipeline.dedup import build_silver
 from app.pipeline.extract import extract
 from app.pipeline.scrape import store
@@ -98,3 +98,15 @@ def test_title_and_location_keys():
     assert title_key('Data Engineer (m/w/d) Saarbrücken', ['Saarbrücken']) == title_key('Data Engineer (all genders)')
     assert parse_location('Luxemburg, L0L, Luxembourg') == {'name': 'Luxembourg', 'region': None, 'country': 'Luxembourg'}
     assert parse_location('Luxembourg')['name'] == 'Unspecified'
+
+
+def test_every_ad_language_is_required_at_c1(db):
+    _, _, spoken = process(db, GERMAN.replace('Deutsch', 'Sprache') + '\n\n' + ENGLISH)
+    assert spoken['de'] == spoken['en'] == ('C1', 'required')
+
+
+@pytest.mark.parametrize(('text', 'expected'), [
+    (GERMAN, ['de']), (ENGLISH, ['en']), (FRENCH, ['fr']), (GERMAN + '\n\n' + ENGLISH, ['de', 'en']),
+    (ENGLISH + '\n\nBewerben Sie sich mit Ihrem Lebenslauf und wir melden uns bei Ihnen.', ['en']), ('', [])])
+def test_languages_of_a_text(text, expected):
+    assert detect_languages(text) == expected

@@ -28,11 +28,13 @@ class JobFilter:
 
     def __init__(self, days: int = Query(PERIOD_DAYS, ge=1, le=3650), industries: list[str] = Query([]),
                  sites: list[str] = Query([], description='job boards; a job on several boards matches each of them'),
-                 city_id: int | None = None, country: str | None = None, seniority: str | None = None,
-                 language: str | None = Query(None, description='language the job requires'),
-                 working_model: str | None = None, skill_id: int | None = None):
-        parts = ['p.posted_on > current_date - :days']
-        self.params: dict = {'days': days}
+                 searches: list[str] = Query([], description='search terms that found the job'),
+                 cities: list[int] = Query([]), seniority: str | None = None,
+                 languages: list[str] = Query([], description='jobs that require no other language than these'),
+                 working_model: str | None = None,
+                 skills: list[int] = Query([], description='jobs that name at least one of them')):
+        parts = []
+        self.days, self.params = days, {'days': days}
 
         def add(value, condition: str, name: str) -> None:
             if value not in (None, '', []):
@@ -42,15 +44,18 @@ class JobFilter:
         add(industries, f"coalesce(c.industry, '{NOT_SET}') = ANY(:industries)", 'industries')
         add(sites, 'p.id IN (SELECT s.posting_id FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id '
                    'WHERE b.site = ANY(:sites))', 'sites')
-        add(city_id, 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = :city_id)', 'city_id')
-        add(country, 'p.id IN (SELECT posting_id FROM bridge_posting_city b JOIN dim_city d ON d.id = b.city_id '
-                     'WHERE d.country = :country)', 'country')
+        add(searches, f"(p.id IN (SELECT b.posting_id FROM bridge_posting_search b JOIN dim_search d ON d.id = b.search_id "
+                      f"WHERE d.term = ANY(:searches)) OR '{NOT_SET}' = ANY(:searches) "
+                      "AND NOT EXISTS (SELECT 1 FROM bridge_posting_search b WHERE b.posting_id = p.id))", 'searches')
+        add(cities, 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = ANY(:cities))', 'cities')
         add(seniority, 'p.seniority = :seniority', 'seniority')
         add(working_model, 'p.working_model = :working_model', 'working_model')
-        add(skill_id, 'p.id IN (SELECT posting_id FROM bridge_posting_skill WHERE skill_id = :skill_id)', 'skill_id')
-        add(language, "p.id IN (SELECT posting_id FROM posting_language WHERE language = :language "
-                      "AND importance <> 'preferred')", 'language')
-        self.where = ' AND '.join(parts)
+        add(skills, 'p.id IN (SELECT posting_id FROM bridge_posting_skill WHERE skill_id = ANY(:skills))', 'skills')
+        add(languages, "NOT EXISTS (SELECT 1 FROM posting_language l WHERE l.posting_id = p.id AND l.importance = 'required' "
+                       "AND l.language <> ALL(:languages)) AND (SELECT coalesce(bool_or(l.language = ANY(:languages)), true) "
+                       "FROM posting_language l WHERE l.posting_id = p.id AND l.importance = 'alternative')", 'languages')
+        self.any_time = ' AND '.join(parts) or 'true'
+        self.where = f'p.posted_on > current_date - :days AND {self.any_time}'
 
     def ids(self, db) -> list[int]:
         """Jobs whose text was read, the basis of every share."""

@@ -3,11 +3,11 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import func, select
 
-from app.models import BronzePosting, City, DuplicateCandidate, Posting, PostingCity, PostingSource
+from app.models import BronzePosting, City, DuplicateCandidate, Posting, PostingCity, PostingLanguage, PostingSource
 from app.pipeline.dedup import build_silver, resolve_with_embeddings
 from app.pipeline.extract import extract
 from app.pipeline.scrape import store
-from app.postings import split_source
+from app.postings import merge_postings, split_source
 from tests.fixtures.postings import ENGLISH, GERMAN, payload
 
 
@@ -101,6 +101,8 @@ def test_translated_ad_with_the_same_title_is_merged(db):
     db.flush()
     resolve_with_embeddings(db)
     assert db.scalar(select(func.count()).select_from(Posting)) == 1
+    spoken = {row.language: (row.level, row.importance) for row in db.scalars(select(PostingLanguage))}
+    assert spoken['de'] == spoken['en'] == ('C1', 'required'), 'the job is advertised in both languages'
 
 
 def test_translated_ad_with_another_title_waits_for_review(db):
@@ -144,3 +146,21 @@ def test_split_gives_both_jobs_the_dates_of_their_own_ads(db):
     db.flush()
     kept = db.get(Posting, db.get(PostingSource, ads['indeed'].id).posting_id)
     assert kept.last_seen == old and db.get(Posting, db.get(PostingSource, ads['linkedin'].id).posting_id).last_seen > old
+
+
+@pytest.mark.parametrize('raw_is_gone', [False, True])
+def test_splitting_off_the_ad_that_supplied_the_text_takes_its_language_along(db, raw_is_gone):
+    jobs(db, ('indeed', payload(1, description=ENGLISH)), ('indeed', payload(2)))
+    english, german = db.scalars(select(BronzePosting).order_by(BronzePosting.id))
+    extract(db)
+    keep, drop = db.scalars(select(Posting).order_by(Posting.id))
+    merge_postings(db, keep=keep, drop=drop, rule='manual')
+    if raw_is_gone:
+        german.payload = None
+    assert split_source(db, english.id)
+    db.commit()
+    extract(db)
+    spoken = lambda ad: {row.language for row in db.scalars(select(PostingLanguage).where(  # noqa: E731
+        PostingLanguage.posting_id == db.get(PostingSource, ad.id).posting_id, PostingLanguage.level == 'C1', PostingLanguage.importance == 'required'))}
+    assert 'de' in spoken(german) and 'en' not in spoken(german)
+    assert 'en' in spoken(english) and 'de' not in spoken(english)

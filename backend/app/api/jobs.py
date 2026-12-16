@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import BronzePosting, DuplicateCandidate, Posting
 from ..postings import merge_postings, split_source
-from .common import PERIOD_DAYS, JobFilter, row_or_404, rows
+from .common import JobFilter, row_or_404, rows
 
 router = APIRouter(prefix='/api')
 COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
@@ -28,11 +28,8 @@ ORDER = {'fit': "array_position(ARRAY['qualified', 'stretch', 'not_yet', 'unclea
 
 
 @router.get('/recommendations')
-def recommendations(industries: list[str] = Query([]), sites: list[str] = Query([]),
-                    limit: int = Query(5, ge=1, le=20), db: Session = Depends(get_db)):
-    """Best fitting jobs of the last 90 days that are still open."""
-    f = JobFilter(days=PERIOD_DAYS, industries=industries, sites=sites, city_id=None, country=None, seniority=None, language=None,
-                  working_model=None, skill_id=None)
+def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20), db: Session = Depends(get_db)):
+    """Best fitting jobs that are still open."""
     return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status = 'open' AND f.qualification <> 'unclear' AND {f.where} "
                     f"ORDER BY {ORDER['fit']}, p.id DESC LIMIT :limit", limit=limit, **f.params)
 

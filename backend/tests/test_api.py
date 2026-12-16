@@ -3,9 +3,10 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
-from app.models import Company, DuplicateCandidate, Posting, SkillDecision
+from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, SkillDecision
 from app.pipeline import run as daily
 from app.pipeline import scrape
 from app.taxonomy import find_skill
@@ -47,12 +48,11 @@ def test_overview_counts_every_day_and_places_cities(client, db):
 
 
 def test_deepdive_separates_technical_and_general_skills(client):
-    data = client.get('/api/deepdive', params={'country': 'Germany'}).json()
+    data = client.get('/api/deepdive', params={'cities': [c['id'] for c in client.get('/api/filters').json()['cities'] if c['country'] == 'Germany']}).json()
     names = {s['name']: s for s in data['skills']}
     assert data['total'] == 1 and names['Python']['required'] == 1 and 'Ansible' not in names
     assert {lang['language']: lang['required'] for lang in data['languages']}['de'] == 1
-    assert client.get('/api/deepdive', params={'language': 'fr'}).json()['total'] == 1
-    assert client.get('/api/deepdive', params={'skill_id': names['Databricks']['id']}).json()['total'] == 1
+    assert client.get('/api/deepdive', params={'skills': [names['Databricks']['id']]}).json()['total'] == 1
 
 
 def test_several_industries_can_be_chosen(client, db):
@@ -91,7 +91,7 @@ def test_job_goes_offline_30_days_after_it_was_last_seen(client, db):
 
 def test_adding_my_skills_changes_the_qualification(client):
     def job():
-        return client.get('/api/jobs', params={'country': 'Germany'}).json()['jobs'][0]
+        return client.get('/api/jobs', params={'cities': [c['id'] for c in client.get('/api/filters').json()['cities'] if c['country'] == 'Germany']}).json()['jobs'][0]
     assert job()['qualification'] == 'not_yet' and 'Python' in job()['missing']
     client.put('/api/profile', json={'years_experience': 5, 'education': 'master', 'languages': {'de': 'C2', 'en': 'C1'}})
     client.post('/api/profile/skills', json={'name': 'python'})
@@ -179,3 +179,67 @@ def test_trend_keeps_exact_counts_of_a_learned_skill(client, db):
     db.commit()
     week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
     assert week['jobs'] == 1 and not week.get('approximate')
+
+
+def test_filter_by_search_term_controls_both_pages(client, fake, db, monkeypatch):  # noqa: F811
+    from app.models import PostingSearch
+    ads = {'Data Engineer': [payload()], 'AI Engineer': [payload(), payload(3, title='AI Engineer', description=ENGLISH)]}
+    db.query(PostingSearch).delete()
+    db.commit()
+    monkeypatch.setattr(scrape, 'fetch', lambda site, term, *a: (ads.get(term, []) if site == 'indeed' else [], None))
+    daily.run_daily(get_settings())
+    found = {s['name']: s['jobs'] for s in client.get('/api/filters').json()['searches']}
+    assert found == {'Data Engineer': 1, 'AI Engineer': 2, 'none': 1}
+
+    def totals(*terms):
+        params = {'searches': terms}
+        overview = client.get('/api/overview', params=params).json()
+        assert overview['kpis']['jobs'] == sum(d['jobs'] for d in overview['daily']) == sum(len(c['ages']) for c in overview['cities'])
+        return overview['kpis']['jobs'], client.get('/api/jobs', params=params).json()['total'], client.get('/api/deepdive', params=params).json()['total']
+    assert totals('Data Engineer') == (1, 1, 1) and totals('AI Engineer') == (2, 2, 2)
+    assert totals('Data Engineer', 'AI Engineer') == (2, 2, 2) and totals('none') == (1, 1, 1) and totals() == (3, 3, 3)
+    assert len(client.get('/api/recommendations', params={'searches': 'Data Engineer'}).json()) == 1
+
+
+def test_overview_follows_the_period(client, db):
+    db.scalar(select(Posting).order_by(Posting.id)).date_posted = date.today() - timedelta(days=10)
+    cities = db.scalars(select(City.id)).all()
+    db.execute(insert(PostingCity).values([(p, c) for p in db.scalars(select(Posting.id)) for c in cities]).on_conflict_do_nothing())
+    db.commit()
+    assert all(len(c['ages']) == 2 and c['ages'][0] < c['ages'][1] == 10 for c in client.get('/api/overview').json()['cities']), 'newest first'
+    data = client.get('/api/overview', params={'days': 7}).json()
+    assert len(data['daily']) == 7 and data['kpis']['jobs'] == 1
+    assert (data['kpis']['week'], data['kpis']['week_before']) == (1, 1)
+
+
+def test_history_reaches_back_ten_years(client, db):
+    old = db.scalar(select(Posting).order_by(Posting.id))
+    old.date_posted = date.today() - timedelta(days=365 * 6)
+    db.commit()
+    data = client.get('/api/history').json()
+    assert data['step'] == 'month' and len(data['points']) == 121
+    assert [p['jobs'] for p in data['points'] if p['date'] == old.date_posted.replace(day=1).isoformat()] == [1]
+    total = lambda **q: sum(p['jobs'] for p in client.get('/api/history', params=q).json()['points'])  # noqa: E731
+    cities = [c['id'] for c in client.get('/api/filters').json()['cities']]
+    assert total() == 2 and total(years=1) == 1 and total(days=7) == 2 and total(cities=cities) == 2 and total(cities=cities[:1]) == 1
+    assert total(searches=['Data Engineer']) == 2 and total(searches=['none']) == 0
+
+
+def test_several_skills_match_jobs_with_any_of_them(client):
+    ids = {s['name']: s['id'] for s in client.get('/api/filters').json()['skills']}
+    total = lambda *names: client.get('/api/jobs', params={'skills': [ids[n] for n in names]}).json()['total']  # noqa: E731
+    assert total('Databricks') == 1 and total('Databricks', 'Python') >= 1 and total(*ids) == 2
+
+
+def test_language_filter_hides_jobs_that_need_another_language(client, db):
+    from app.models import PostingLanguage
+    german, english = db.scalars(select(Posting).order_by(Posting.id))
+    db.query(PostingLanguage).delete()
+    db.add_all([PostingLanguage(posting_id=german.id, language='de', level='C1', importance='required'),
+                PostingLanguage(posting_id=german.id, language='fr', level=None, importance='preferred'),
+                PostingLanguage(posting_id=english.id, language='en', level='C1', importance='required'),
+                PostingLanguage(posting_id=english.id, language='fr', level='B2', importance='alternative'),
+                PostingLanguage(posting_id=english.id, language='de', level='B2', importance='alternative')])
+    db.commit()
+    total = lambda *names: client.get('/api/jobs', params={'languages': names}).json()['total']  # noqa: E731
+    assert [total(), total('de'), total('en'), total('en', 'fr'), total('de', 'en'), total('lb')] == [2, 1, 0, 1, 2, 0]

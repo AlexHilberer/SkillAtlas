@@ -1,4 +1,6 @@
 """Text cleanup: sections of a description, its language, and comparable keys for companies, titles and cities."""
+import hashlib
+import random
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -6,6 +8,10 @@ from functools import lru_cache
 
 from ..taxonomy import load
 
+PERMUTATIONS = 128
+PRIME = (1 << 61) - 1
+_rng = random.Random(20240601)
+COEFFICIENTS = [(_rng.randrange(1, PRIME), _rng.randrange(PRIME)) for _ in range(PERMUTATIONS)]
 STOPWORDS = {
     'de': {'und', 'der', 'die', 'das', 'wir', 'mit', 'für', 'du', 'sie', 'von', 'ein', 'eine', 'zu', 'bei', 'deine'},
     'en': {'and', 'the', 'of', 'to', 'you', 'we', 'with', 'for', 'our', 'in', 'your', 'is', 'are', 'will', 'a'},
@@ -25,6 +31,7 @@ COUNTRY_ALIASES = {'deutschland': 'Germany', 'de': 'Germany', 'luxemburg': 'Luxe
 
 
 UNKNOWN_CITY = 'Unspecified'
+SECOND_LANGUAGE_SHARE = 0.25
 
 
 @dataclass
@@ -88,6 +95,27 @@ def detect_language(text: str) -> str | None:
     counts = {lang: sum(w in stop for w in words) for lang, stop in STOPWORDS.items()}
     best = max(counts, key=counts.get)
     return best if counts[best] >= 5 else None
+
+
+def detect_languages(text: str) -> list[str]:
+    """All languages an ad is written in. A short closing line in another language does not count."""
+    words: dict[str, int] = {}
+    for line in text.split('\n'):
+        tokens = re.findall(r'\w+', line.lower())
+        hits = {lang: sum(t in stop for t in tokens) for lang, stop in STOPWORDS.items()}
+        best = max(hits, key=hits.get)
+        if hits[best] >= 2 and list(hits.values()).count(hits[best]) == 1:
+            words[best] = words.get(best, 0) + len(tokens)
+    return sorted(lang for lang, count in words.items() if count >= SECOND_LANGUAGE_SHARE * sum(words.values())) or \
+        [lang for lang in [detect_language(text)] if lang]
+
+
+def minhash(text: str) -> list[int]:
+    """Signature of the 3-word shingles. It stays after the text is deleted."""
+    words = re.findall(r'\w+', plain(text).lower())
+    shingles = {' '.join(words[i:i + 3]) for i in range(max(1, len(words) - 2))}
+    hashes = [int.from_bytes(hashlib.blake2b(s.encode(), digest_size=7).digest(), 'big') for s in shingles]
+    return [min((a * h + b) % PRIME for h in hashes) for a, b in COEFFICIENTS]
 
 
 def company_key(name: str) -> str:

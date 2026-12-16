@@ -6,6 +6,7 @@ from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from ..models import DictionaryState, Posting, PostingLanguage, PostingSkill, TermWeek
+from ..postings import require_ad_languages
 from . import signals
 from .clean import detect_language, parse_lines
 from .skills import build_matcher, extract_skills
@@ -39,6 +40,8 @@ def extract(db) -> dict:
         statement = insert(TermWeek).values(term=term, week=week, postings=count)
         db.execute(statement.on_conflict_do_update(
             index_elements=['term', 'week'], set_={'postings': TermWeek.postings + count}))
+    db.flush()
+    require_ad_languages(db)
     return {'extracted': len(postings)}
 
 

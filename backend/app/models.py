@@ -98,10 +98,18 @@ class BronzePosting(Base):
     url: Mapped[str] = mapped_column(Text)
     payload: Mapped[dict | None] = mapped_column(JSONB)
     payload_hash: Mapped[str] = mapped_column(Text)
+    languages: Mapped[list[str] | None] = mapped_column(ARRAY(Text))  # languages of the text, kept after the payload is gone
     processed: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     first_seen: Mapped[datetime] = timestamp(server_default=func.now())
     last_seen: Mapped[datetime] = timestamp(server_default=func.now())
     __table_args__ = (UniqueConstraint('site', 'source_id'),)
+
+
+class PostingSearch(Base):
+    """Search terms that found an ad."""
+    __tablename__ = 'bronze_posting_search'
+    bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)
+    search_role_id: Mapped[int] = fk('search_role.id', primary_key=True, index=True)
 
 
 # ---- silver

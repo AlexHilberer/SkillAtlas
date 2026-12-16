@@ -1,9 +1,9 @@
-"""Start page: the last 90 days at a glance."""
+"""Start page: the jobs that match one filter at a glance."""
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from .common import NOT_SET, PERIOD_DAYS, rows
+from .common import NOT_SET, JobFilter, rows
 
 router = APIRouter(prefix='/api')
 DEMAND = """
@@ -19,53 +19,62 @@ def skill_demand(db, ids: list[int], condition: str, limit: int) -> list[dict]:
 
 
 @router.get('/overview')
-def overview(db: Session = Depends(get_db)):
-    period = {'days': PERIOD_DAYS}
-    ids = [r['id'] for r in rows(db, 'SELECT id FROM fact_posting WHERE has_signals AND posted_on > current_date - :days', **period)]
+def overview(f: JobFilter = Depends(), db: Session = Depends(get_db)):
+    ids = f.ids(db)
+    jobs = 'fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id'
     return {
-        'days': PERIOD_DAYS, 'sample': len(ids),
-        'kpis': rows(db, """
-            SELECT count(*) AS jobs, count(*) FILTER (WHERE status = 'open') AS open, count(DISTINCT company_id) AS companies,
-                   coalesce(sum(ads), 0)::int - count(*) AS repeated_ads,
-                   count(*) FILTER (WHERE posted_on > current_date - 7) AS week,
-                   count(*) FILTER (WHERE posted_on <= current_date - 7 AND posted_on > current_date - 14) AS week_before,
-                   (SELECT min(started_at)::date FROM run) AS tracking_since
-            FROM fact_posting WHERE posted_on > current_date - :days""", **period)[0],
-        'daily': rows(db, """
-            SELECT d.date, count(p.id) AS jobs FROM dim_date d LEFT JOIN fact_posting p ON p.posted_on = d.date
-            WHERE d.date > current_date - :days GROUP BY 1 ORDER BY 1""", **period),
+        'days': f.days, 'sample': len(ids),
+        'kpis': rows(db, f"""
+            SELECT count(*) AS jobs, count(*) FILTER (WHERE p.status = 'open') AS open, count(DISTINCT p.company_id) AS companies,
+                   coalesce(sum(p.ads), 0)::int - count(*) AS repeated_ads,
+                   (SELECT min(started_at)::date FROM run) AS tracking_since,
+                   (SELECT max(finished_at) FROM run WHERE status IN ('ok', 'partial')) AS updated_at
+            FROM {jobs} WHERE {f.where}""", **f.params)[0] | rows(db, f"""
+            SELECT count(*) FILTER (WHERE p.posted_on > current_date - 7) AS week,
+                   count(*) FILTER (WHERE p.posted_on <= current_date - 7) AS week_before
+            FROM {jobs} WHERE {f.any_time} AND p.posted_on > current_date - 14""", **f.params)[0],
+        'daily': rows(db, f"""
+            SELECT d.date, count(j.id) AS jobs FROM generate_series(current_date - :days + 1, current_date, interval '1 day') AS d(date)
+            LEFT JOIN (SELECT p.id, p.posted_on FROM {jobs} WHERE {f.where}) j ON j.posted_on = d.date::date
+            GROUP BY 1 ORDER BY 1""", **f.params),
         'skills': skill_demand(db, ids, "s.kind <> 'soft' AND s.category <> 'platform'", 10),
         'platforms': skill_demand(db, ids, "s.category = 'platform'", 8),
-        'cities': rows(db, """
-            SELECT ci.id, ci.name, ci.country, ci.lat, ci.lon, count(*) AS jobs, count(DISTINCT p.company_id) AS companies
-            FROM fact_posting p JOIN bridge_posting_city b ON b.posting_id = p.id JOIN dim_city ci ON ci.id = b.city_id
-            WHERE p.posted_on > current_date - :days AND ci.lat IS NOT NULL
-            GROUP BY 1, 2, 3, 4, 5 ORDER BY jobs DESC""", **period),
-        'without_place': rows(db, """
-            SELECT count(*) AS n FROM fact_posting p WHERE p.posted_on > current_date - :days AND NOT EXISTS (
+        'cities': rows(db, f"""
+            SELECT ci.id, ci.name, ci.country, ci.lat, ci.lon, count(*) AS jobs, count(DISTINCT p.company_id) AS companies,
+                   array_agg(current_date - p.posted_on ORDER BY p.posted_on DESC) AS ages
+            FROM {jobs} JOIN bridge_posting_city b ON b.posting_id = p.id JOIN dim_city ci ON ci.id = b.city_id
+            WHERE {f.where} AND ci.lat IS NOT NULL
+            GROUP BY 1, 2, 3, 4, 5 ORDER BY jobs DESC, ci.name""", **f.params),
+        'without_place': rows(db, f"""
+            SELECT count(*) AS n FROM {jobs} WHERE {f.where} AND NOT EXISTS (
                 SELECT 1 FROM bridge_posting_city b JOIN dim_city ci ON ci.id = b.city_id
-                WHERE b.posting_id = p.id AND ci.lat IS NOT NULL)""", **period)[0]['n']}
+                WHERE b.posting_id = p.id AND ci.lat IS NOT NULL)""", **f.params)[0]['n']}
 
 
 @router.get('/filters')
 def filters(db: Session = Depends(get_db)):
-    """Values that occur, with the number of jobs in the last 90 days."""
-    period = {'days': PERIOD_DAYS}
+    """Values that occur, with their number of jobs."""
     return {
         'sites': rows(db, """
             SELECT b.site AS name, count(DISTINCT s.posting_id) AS jobs FROM bronze_posting b
             JOIN silver_posting_source s ON s.bronze_id = b.id JOIN fact_posting p ON p.id = s.posting_id
-            WHERE p.posted_on > current_date - :days GROUP BY 1 ORDER BY 2 DESC, 1""", **period),
+            GROUP BY 1 ORDER BY 2 DESC, 1"""),
+        'searches': rows(db, f"""
+            SELECT coalesce(d.term, '{NOT_SET}') AS name, count(*) AS jobs FROM fact_posting p
+            LEFT JOIN bridge_posting_search b ON b.posting_id = p.id LEFT JOIN dim_search d ON d.id = b.search_id
+            GROUP BY 1 ORDER BY bool_or(d.id IS NULL), jobs DESC, 1"""),
         'industries': rows(db, f"""
             SELECT coalesce(c.industry, '{NOT_SET}') AS name, count(*) AS jobs FROM fact_posting p
-            LEFT JOIN dim_company c ON c.id = p.company_id WHERE p.posted_on > current_date - :days
-            GROUP BY 1 ORDER BY bool_or(c.industry IS NULL), jobs DESC, 1""", **period),
+            LEFT JOIN dim_company c ON c.id = p.company_id
+            GROUP BY 1 ORDER BY bool_or(c.industry IS NULL), jobs DESC, 1"""),
         'cities': rows(db, """
             SELECT ci.id, ci.name, ci.country, count(*) AS jobs FROM dim_city ci JOIN bridge_posting_city b ON b.city_id = ci.id
-            JOIN fact_posting p ON p.id = b.posting_id WHERE p.posted_on > current_date - :days
-            GROUP BY 1, 2, 3 ORDER BY ci.country, jobs DESC, ci.name""", **period),
+            JOIN fact_posting p ON p.id = b.posting_id
+            GROUP BY 1, 2, 3 ORDER BY ci.country, jobs DESC, ci.name"""),
         'skills': rows(db, """
             SELECT s.id, s.name, count(*) AS jobs FROM dim_skill s JOIN bridge_posting_skill b ON b.skill_id = s.id
-            JOIN fact_posting p ON p.id = b.posting_id WHERE p.posted_on > current_date - :days
-            GROUP BY 1, 2 ORDER BY jobs DESC, s.name""", **period),
-        'languages': [r['language'] for r in rows(db, 'SELECT language FROM posting_language GROUP BY 1 ORDER BY count(*) DESC')]}
+            JOIN fact_posting p ON p.id = b.posting_id
+            GROUP BY 1, 2 ORDER BY jobs DESC, s.name"""),
+        'languages': rows(db, """
+            SELECT l.language AS name, count(*) AS jobs FROM posting_language l JOIN fact_posting p ON p.id = l.posting_id
+            WHERE l.importance <> 'preferred' GROUP BY 1 ORDER BY 2 DESC, 1""")}
