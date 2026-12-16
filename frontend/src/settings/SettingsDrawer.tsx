@@ -12,7 +12,7 @@ export function SettingsDrawer({ tab, onTab, onClose }: { tab: SettingsTab; onTa
   const Content = CONTENT[tab]
   return (
     <Drawer label="Settings" onClose={onClose}>
-      <h2 className="font-display text-4xl leading-none">Settings</h2>
+      <h2 className="num text-2xl">Settings</h2>
       <div className="mb-6 mt-5 flex gap-5 overflow-x-auto border-b border-line" role="tablist">
         {SETTINGS_TABS.map(t => <button key={t} role="tab" aria-selected={t === tab} onClick={() => onTab(t)}
           className={`-mb-px shrink-0 border-b-2 pb-2.5 text-sm ${t === tab ? 'border-market-text text-ink' : 'border-transparent text-muted hover:text-ink'}`}>{LABELS[t]}</button>)}

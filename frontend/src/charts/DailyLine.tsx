@@ -35,7 +35,7 @@ export function DailyLine({ daily, since }: { daily: Overview['daily']; since: s
   }, [daily, since])
   return (
     <div>
-      <EChart option={option} label="Jobs posted per day in the last 90 days" className="h-72" />
+      <EChart option={option} label="Jobs posted per day" className="h-72" />
       <p className="sub mt-2 flex flex-wrap gap-x-4"><span><i className="mr-1.5 inline-block h-0.5 w-4 bg-market align-middle" />jobs per day</span>
         <span><i className="mr-1.5 inline-block h-0.5 w-4 bg-ink align-middle" />7-day average</span><span>Drag the handles to zoom</span></p>
     </div>

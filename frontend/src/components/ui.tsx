@@ -4,9 +4,9 @@ import type { Language, Qualification } from '../api'
 import { LANGUAGES, QUALIFICATION } from '../format'
 import { Icon } from './Icon'
 
-export function Card({ title, sub, children, className = '', actions }: { title?: string; sub?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode }) {
+export function Card({ title, sub, children, className = '', actions, open = false }: { title?: string; sub?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode; open?: boolean }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`${open ? 'open' : 'card'} ${className}`}>
       {title && <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="title">{title}</h2>{sub && <p className="sub mt-1">{sub}</p>}</div>{actions}</div>}
       <div className={title ? 'mt-4' : ''}>{children}</div>
     </section>

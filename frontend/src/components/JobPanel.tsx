@@ -4,7 +4,7 @@ import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, pl
 import { Drawer } from './Drawer'
 import { Icon } from './Icon'
 import { PostingText } from './PostingText'
-import { ScoreRing } from './ScoreRing'
+import { Score } from './Score'
 import { ErrorText, LanguageList, Loaded, QualificationBadge } from './ui'
 
 export function JobPanel({ id, onClose }: { id: number; onClose: () => void }) {
@@ -29,7 +29,7 @@ function Content({ j }: { j: JobDetail }) {
     <article>
       <header className="pr-10">
         <p className="text-sm text-muted">{j.company ?? 'Company not named'} · {industryName(j.industry)}</p>
-        <h2 className="mt-1 font-display text-3xl leading-tight md:text-4xl">{j.title}</h2>
+        <h2 className="mt-1 num text-2xl leading-tight md:text-3xl">{j.title}</h2>
         <p className="mt-2 text-sm">{facts(j)}</p>
         <p className="mt-1 text-sm text-muted">Posted {day(j.posted_on)} · <span title={STATUS[j.status].hint} className={j.status === 'open' ? 'text-you-text' : 'text-bad'}>{STATUS[j.status].label}</span></p>
       </header>
@@ -42,7 +42,7 @@ function Content({ j }: { j: JobDetail }) {
       <ErrorText error={status.error} />
 
       <section className="card mt-6">
-        <div className="flex items-center gap-4"><ScoreRing score={j.score} /><div><QualificationBadge value={j.qualification} />
+        <div className="flex items-center gap-6"><Score score={j.score} large /><div><QualificationBadge value={j.qualification} />
           {j.gaps?.length ? <p className="mt-1.5 text-sm text-market-text">Not met: {j.gaps.map(gapText).join(', ')}</p> : <p className="mt-1.5 text-sm text-muted">Languages, experience and degree fit.</p>}</div></div>
         {(['required', 'unspecified', 'preferred'] as const).map(level => {
           const skills = j.skills.filter(s => s.importance === level).sort((a, b) => Number(b.known) - Number(a.known))

@@ -25,10 +25,10 @@ export const STATUS: Record<Status, { label: string; hint: string }> = {
 export const industryName = (name: string | null) => !name || name === 'none' ? 'Industry not set' : name
 export const KINDS = { technical: 'Technical', tool: 'Tool or platform', methodology: 'Method', soft: 'General skill' } as const
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
-  qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'bg-you/20 text-you-text' },
-  stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'bg-market/20 text-market-text' },
-  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'bg-surface-2 text-muted' },
-  unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'bg-surface-2 text-faint' },
+  qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'border-you/60 text-you-text' },
+  stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'border-market/60 text-market-text' },
+  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'border-line text-muted' },
+  unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'border-line text-faint' },
 }
 
 export const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })

@@ -23,7 +23,7 @@ function place(skills: { id: number; name: string }[], links: DeepDive['links'],
   return new Map(nodes.map(n => [n.id, { x: x(n.x!), y: y(n.y!) }]))
 }
 
-/** Skills that appear in the same ads are linked. Size is demand, teal is in my profile. */
+/** Skills that appear in the same ads are linked. Size is demand, blue is in my profile. */
 export function SkillNetwork({ d, onSkill }: { d: DeepDive; onSkill: (id: number) => void }) {
   const wide = useMedia('(min-width: 768px)')
   const option = useMemo(() => {
@@ -38,17 +38,17 @@ export function SkillNetwork({ d, onSkill }: { d: DeepDive; onSkill: (id: number
         p.dataType === 'edge' ? tip(`${name.get(p.data.source)} + ${name.get(p.data.target)}`, `together in ${plural(p.data.jobs, 'job')}`)
           : tip(p.data.name, `${p.data.jobs} of ${plural(d.total, 'job')}`, p.data.known ? 'in your profile' : 'not in your profile') },
       series: [{
-        type: 'graph', layout: 'none', roam: 'move', top: 24, bottom: 34, left: 50, right: 50,
+        type: 'graph', layout: 'none', preserveAspect: 'contain', roam: 'move', top: 24, bottom: 34, left: 50, right: 50,
         label: { show: true, position: 'bottom', distance: 3, color: C.ink, fontSize: 11, width: 96, overflow: 'break', lineHeight: 13, textBorderColor: C.surface, textBorderWidth: 3 }, labelLayout: { hideOverlap: true, moveOverlap: 'shiftY' },
         emphasis: { focus: 'adjacency', scale: 1.15, lineStyle: { opacity: .9, color: C.marketText }, label: { fontWeight: 'bold' } },
         blur: { itemStyle: { opacity: .12 }, lineStyle: { opacity: .03 }, label: { opacity: .15 } },
         data: nodes.map(n => ({ id: String(n.id), name: n.name, ...at.get(n.id), jobs: n.jobs, known: n.known, symbolSize: (wide ? 10 : 7) + (wide ? 38 : 24) * Math.sqrt(n.jobs / most),
-          itemStyle: { color: n.known ? C.you : C.market, borderColor: C.surface, borderWidth: 2, shadowBlur: 18, shadowColor: n.known ? '#1fa08f66' : '#d98a1f55' } })),
+          itemStyle: { color: n.known ? C.you : C.market, borderColor: C.surface, borderWidth: 2, shadowBlur: 18, shadowColor: n.known ? '#3b9fe066' : '#d98a1f55' } })),
         links: d.links.filter(l => name.has(String(l.a)) && name.has(String(l.b))).map(l => ({ source: String(l.a), target: String(l.b), jobs: l.jobs,
-          lineStyle: { color: '#8fa5a5', width: .5 + 4 * l.jobs / strongest, opacity: .08 + .4 * l.jobs / strongest, curveness: .12 } })),
+          lineStyle: { color: '#93a0b0', width: .5 + 4 * l.jobs / strongest, opacity: .08 + .4 * l.jobs / strongest, curveness: .12 } })),
       }],
     }
   }, [d, wide])
-  return <EChart option={option} className="h-[36rem]" label="Network of skills that are asked for together"
+  return <EChart option={option} className="h-[38rem]" label="Network of skills that are asked for together"
                  onClick={(data, kind) => kind === 'node' && onSkill(Number((data as { id: string }).id))} />
 }

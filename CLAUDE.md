@@ -9,7 +9,7 @@ Priority: explicit user instruction > this file > agent defaults.
 ## Project
 
 - **Name:** SkillAtlas
-- **Purpose:** Scrape LinkedIn and Indeed daily, count each job once, and show what the market asks for and which jobs fit the user.
+- **Purpose:** Scrape LinkedIn, Indeed and Glassdoor daily, count each job once, and show what the market asks for and which jobs fit the user.
 - **Stack:** Python 3.11, FastAPI, SQLAlchemy 2, Alembic, Postgres + pgvector; React 19, TypeScript, Vite, Tailwind 4, ECharts, d3-geo; Microsoft Foundry for embeddings and one small LLM call per run.
 - **Entry point(s):** `backend/app/cli.py` (jobs), `backend/app/main.py` (API), `frontend/src/main.tsx`
 
@@ -132,9 +132,9 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/` | `overview`, `deepdive`, `pipeline` (statistics), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/foundry.py` | The only code that calls the model |
-| `backend/alembic/` | Migrations. `0003` holds the current star schema views |
-| `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates map and coordinates |
-| `frontend/src/` | `pages/` (Overview, DeepDive), `charts/` one file per chart, `settings/` drawer tabs, `components/`, `navigation.ts` (filters and open panels live in the address) |
+| `backend/alembic/` | Migrations. `0003` and `0004` hold the current star schema views |
+| `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates region map, world map and coordinates |
+| `frontend/src/` | `pages/` (Overview, `deepdive/` one file per tab), `charts/` one file per chart, `Intro.tsx` zoom from the globe, `useTerrain.ts` map animation, `settings/` drawer tabs, `components/`, `navigation.ts` (filters and open panels live in the address, filters also in localStorage, the address wins) |
 | `deploy/` | Authentik blueprint for the OIDC login |
 | `docker-compose*.yml` | `frontend`, `backend`, `jobs`. Overlays choose the database |
 
@@ -143,11 +143,13 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Only the jobs container gets the model key.
 - `company_override` and review decisions always win over scraped or model values.
 - `fact_fit` is separate from `fact_posting`, so statistics don't compute fit scores.
-- Search terms (`search_role`) only find ads. Jobs are never grouped by them.
+- Search terms (`search_role`) find ads and can be filtered by (`bronze_posting_search` records which term found an ad). They are not job categories.
+- The language of an ad is required at C1, in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
+- All endpoints share one filter, `JobFilter` in `api/common.py`. `/api/history` ignores its period.
 - Job status: `retired` (set by hand), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
-- A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data.
-- Colours carry meaning: amber is the market, teal is the user's profile.
+- A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. LinkedIn runs only `LINKEDIN_SEARCHES_PER_RUN` searches per run, longest waiting first. A backfill runs all of them.
+- Colours carry meaning: amber is the market, blue is the user's profile.
 - The CSP allows no outside resources. Fonts and map are bundled.
 
 ## Conventions
@@ -157,8 +159,9 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Error handling:** Validate input at system boundaries (CLI args, files, network, external APIs), and trust internal code. Fail fast with specific error types and messages that name the bad value. Keep the cause when wrapping errors. Never swallow errors silently (no empty catch blocks). Catch only what you can handle, and let the rest propagate.
 - **Testing:** Use the test framework the project already uses. Every behavior change comes with a test. Tests are fast, deterministic, offline and independent of each other. Test behavior through public interfaces, not implementation details. Mock only at external boundaries (network, time, filesystem, subprocess).
 - **Dependencies:** Prefer the standard library, then existing dependencies. Add a new one only if it saves substantial code, is actively maintained, and has a compatible license. Declare it in the project's manifest (`pyproject.toml`, `package.json`, `pom.xml`/`build.gradle`, `.csproj`) with a version constraint, use the lock file of the existing package manager, and keep dev-only tools out of the runtime dependencies. Record every new dependency and why it was added in this file.
-  - `python-jobspy` (jobs only): LinkedIn and Indeed scraping. `rapidfuzz` (jobs only): fuzzy titles. `pgvector`: vector column type.
+  - `python-jobspy` (jobs only): scraping of all job boards. `rapidfuzz` (jobs only): fuzzy titles. `pgvector`: vector column type.
   - `authlib`, `itsdangerous`: optional OIDC login. `httpx`: HTTP client for Foundry.
+  - `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`: bundled fonts.
   - `echarts`: network, treemap, heatmap, flow and line charts. `d3-geo`, `d3-contour`: map projection and density contours. `d3-force`: fixed layout of the skill network.
   - `playwright-core` (dev): browser smoke test.
 
@@ -170,6 +173,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 - LinkedIn answers with 429 after a few searches. Impact: those searches are stored as `partial` or `failed`, and the next run covers the same period again. Location: `pipeline/scrape.py`
 - Job boards don't say when a job closes, and a search rarely returns an old ad again. Impact: "offline" usually means 30 days after the ad was found.
+- Glassdoor has no Luxembourg site in JobSpy. Its Luxembourg searches go through glassdoor.de (`GLASSDOOR_COUNTRIES`).
 - After a dictionary change, skills in older postings appear only after the next run.
 
 ### Attempted and rejected

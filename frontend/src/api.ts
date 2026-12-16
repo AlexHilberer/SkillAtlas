@@ -6,13 +6,13 @@ export type Status = 'open' | 'offline' | 'retired'
 export type Category = 'platform' | 'database' | 'bi' | 'pipeline' | 'ai' | 'devops' | 'language' | 'other'
 type Count = { name: string; jobs: number }
 export type Filters = {
-  sites: Count[]; industries: Count[]; cities: { id: number; name: string; country: string; jobs: number }[]
-  skills: { id: number; name: string; jobs: number }[]; languages: string[]
+  searches: Count[]; sites: Count[]; industries: Count[]; cities: { id: number; name: string; country: string; jobs: number }[]
+  skills: { id: number; name: string; jobs: number }[]; languages: Count[]
 }
-/** Filters of the deep dive. They live in the address, so a view can be bookmarked. */
+/** The filter of both pages. */
 export type JobQuery = {
-  days?: number; sites?: string[]; industries?: string[]; city_id?: number; country?: string; seniority?: string
-  language?: string; working_model?: string; skill_id?: number
+  days?: number; searches?: string[]; sites?: string[]; industries?: string[]; cities?: number[]; languages?: string[]; skills?: number[]
+  seniority?: string; working_model?: string
 }
 export type JobList = JobQuery & { q?: string; status?: Status; sort?: string; company_id?: number; offset?: number; limit?: number }
 export type Language = { language: string; level: string | null; importance: Importance }
@@ -31,10 +31,10 @@ export type JobDetail = Job & {
   skills: { id: number; name: string; kind: Kind; category: Category | null; importance: Importance; known: boolean }[]
 }
 export type SkillDemand = { id: number; name: string; kind: Kind; category: Category | null; jobs: number; required: number; known: boolean }
-export type CityJobs = { id: number; name: string; country: string; lat: number; lon: number; jobs: number; companies: number }
+export type CityJobs = { id: number; name: string; country: string; lat: number; lon: number; jobs: number; companies: number; ages: number[] }
 export type Overview = {
   days: number; sample: number; daily: { date: string; jobs: number }[]; skills: SkillDemand[]; platforms: SkillDemand[]
-  kpis: { jobs: number; open: number; companies: number; repeated_ads: number; week: number; week_before: number; tracking_since: string | null }
+  kpis: { jobs: number; open: number; companies: number; repeated_ads: number; week: number; week_before: number; tracking_since: string | null; updated_at: string | null }
   cities: CityJobs[]; without_place: number
 }
 export type DeepDive = {
@@ -46,6 +46,7 @@ export type DeepDive = {
   salary: { low: number | null; high: number | null; jobs: number }
 }
 type Unset = { name: string | null; jobs: number }
+export type History = { step: 'week' | 'month'; tracking_since: string | null; points: { date: string; jobs: number }[] }
 export type Trend = { name: string; weeks: { week: string; total: number; jobs: number; approximate?: boolean }[] }
 export type Run = {
   id: number; started_at: string; finished_at: string | null; status: string; error: string | null; counts: Record<string, number>
@@ -92,10 +93,10 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   return res.json()
 }
 
-const qs = (p: Record<string, string | number | string[] | undefined>) => {
+const qs = (p: Record<string, string | number | (string | number)[] | undefined>) => {
   const s = new URLSearchParams()
   for (const [k, v] of Object.entries(p)) {
-    if (Array.isArray(v)) v.forEach(x => s.append(k, x))
+    if (Array.isArray(v)) v.forEach(x => s.append(k, String(x)))
     else if (v !== undefined && v !== '') s.set(k, String(v))
   }
   return s.size ? `?${s}` : ''
@@ -110,12 +111,13 @@ export const api = {
     return res.json()
   },
   logout: () => req('POST', '/auth/logout'),
-  overview: () => req<Overview>('GET', '/api/overview'),
+  overview: (q: JobQuery) => req<Overview>('GET', `/api/overview${qs(q)}`),
+  history: (q: JobQuery, years: number) => req<History>('GET', `/api/history${qs({ ...q, years })}`),
   filters: () => req<Filters>('GET', '/api/filters'),
   deepdive: (q: JobQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   pipeline: () => req<Pipeline>('GET', '/api/pipeline'),
   trend: (id: number) => req<Trend>('GET', `/api/trend/${id}`),
-  recommendations: (q: { industries?: string[]; sites?: string[] }) => req<Job[]>('GET', `/api/recommendations${qs(q)}`),
+  recommendations: (q: JobQuery) => req<Job[]>('GET', `/api/recommendations${qs(q)}`),
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
   setStatus: (id: number, action: 'retire' | 'reopen') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),

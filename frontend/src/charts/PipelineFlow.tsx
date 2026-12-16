@@ -14,12 +14,12 @@ export function PipelineFlow({ p }: { p: Pipeline }) {
         { source: sites[i], target: 'Waiting for text', value: s.waiting }]),
       ...p.status.map(s => ({ source: 'Real jobs', target: STATUS[s.name].label, value: s.jobs })),
     ].filter(l => l.value)
-    const color: Record<string, string> = { 'Real jobs': C.marketText, 'Repeated ads': C.faint, 'Waiting for text': '#4c6064', [STATUS.open.label]: C.you, [STATUS.offline.label]: C.faint, [STATUS.retired.label]: C.faint }
+    const color: Record<string, string> = { 'Real jobs': C.marketText, 'Repeated ads': C.faint, 'Waiting for text': '#4d5764', [STATUS.open.label]: C.you, [STATUS.offline.label]: C.faint, [STATUS.retired.label]: C.faint }
     const names = [...new Set(links.flatMap(l => [l.source, l.target]))]
     return {
       tooltip: { ...tooltip, formatter: (t: { dataType: string; name: string; value: number; data: { source: string; target: string } }) =>
         t.dataType === 'edge' ? tip(`${t.data.source} → ${t.data.target}`, String(t.value)) : tip(t.name, String(t.value)) },
-      series: [{ type: 'sankey', left: 4, right: 150, top: 10, bottom: 10, nodeWidth: 12, nodeGap: 22, draggable: false, emphasis: { focus: 'adjacency' },
+      series: [{ type: 'sankey', left: 4, right: 180, top: 10, bottom: 10, nodeWidth: 12, nodeGap: 22, draggable: false, emphasis: { focus: 'adjacency' },
                  label: { color: C.ink, fontSize: 12, formatter: (n: { name: string; value: number }) => `${n.name}  ${n.value}` },
                  lineStyle: { color: 'gradient', opacity: .3, curveness: .55 },
                  data: names.map(name => ({ name, itemStyle: { color: color[name] ?? C.market, borderWidth: 0 } })), links }],

@@ -38,7 +38,7 @@ function Detail({ id, onOpen }: { id: number; onOpen: (id: number | undefined) =
   const query = useQuery({ queryKey: ['company', id], queryFn: () => api.company(id) })
   return <Loaded query={query}>{c => (
     <div className="grid gap-5">
-      <div><button className="link text-sm" onClick={() => onOpen(undefined)}>← All companies</button><h3 className="mt-2 font-display text-3xl">{c.name}</h3>
+      <div><button className="link text-sm" onClick={() => onOpen(undefined)}>← All companies</button><h3 className="mt-2 num text-2xl">{c.name}</h3>
         <p className="text-sm text-muted">{c.industry ? `${c.industry}, ${SOURCE[c.industry_source ?? 'source']}` : 'Industry not set'}</p></div>
       <Edit key={c.id} c={c} />
           <Card title="About">

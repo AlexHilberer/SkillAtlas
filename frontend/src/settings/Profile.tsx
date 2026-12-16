@@ -44,7 +44,7 @@ function Skills({ p }: { p: Profile }) {
           <div key={k} className="mt-4"><h3 className="sub mb-1.5">{KINDS[k]}</h3>
             <ul className="flex flex-wrap gap-1.5">{skills.map(s => (
               <li key={s.id} className="chip" title={plural(s.jobs, 'job')}>{s.name}<span className="text-muted">{s.jobs}</span>
-                <button className="-mr-1 rounded p-0.5 text-faint hover:text-ink" aria-label={`Remove ${s.name}`} onClick={() => remove.mutate(s.id)}><Icon name="close" className="size-3" /></button></li>))}</ul></div>)
+                <button className="-mr-1  p-0.5 text-faint hover:text-ink" aria-label={`Remove ${s.name}`} onClick={() => remove.mutate(s.id)}><Icon name="close" className="size-3" /></button></li>))}</ul></div>)
       })}
       {!p.skills.length && <Empty>Add your first skill above, or import your resume with the command in the README.</Empty>}
       {p.stale && <p className="sub mt-4">Skill matches are up to date. The content similarity, and new skills in older postings, follow with the next daily run.</p>}

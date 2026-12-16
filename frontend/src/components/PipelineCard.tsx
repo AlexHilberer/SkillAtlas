@@ -19,7 +19,7 @@ function Content({ p }: { p: Pipeline }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
       <div className="min-w-0"><PipelineFlow p={p} />
-        <ol className="mt-4 grid gap-4 sm:grid-cols-3">{layers.map(([name, value, text]) => <li key={name} className="border-t-2 border-market pt-2"><span className="sub">{name}</span><p className="font-display text-2xl">{value}</p><p className="sub mt-1">{text}</p></li>)}</ol></div>
+        <ol className="mt-4 grid gap-4 sm:grid-cols-3">{layers.map(([name, value, text]) => <li key={name} className="border-t-2 border-market pt-2"><span className="sub">{name}</span><p className="num text-xl">{value}</p><p className="sub mt-1">{text}</p></li>)}</ol></div>
       <div className="space-y-5 text-sm"><Runs p={p} />
         {!!p.learned.length && <div><h3 className="sub mb-2">Recently learned skills</h3><ul className="flex flex-wrap gap-1.5">{p.learned.map(s => <li key={s.id} className="chip" title={s.category ? CATEGORIES[s.category] : undefined}>{s.name}<span className="text-muted">{s.jobs}</span></li>)}</ul></div>}
         <dl className="grid grid-cols-[1fr_auto] gap-y-1.5">

@@ -21,27 +21,27 @@ export function SearchSettings() {
     save.mutate({ kind: 'locations', id: null, body: { ...place, indeed_location: place.indeed_location || null } }, { onSuccess: () => setPlace(NEW) })
   }
   const active = (list?: { enabled: boolean }[]) => list?.filter(x => x.enabled).length ?? 0
-  const count = active(query.data?.roles) * active(query.data?.locations) * 2
+  const count = active(query.data?.roles) * active(query.data?.locations)
   return (
     <>
-      {query.data && <p className="text-sm text-muted">{`${count} searches per run: every active term at every active place, on LinkedIn and Indeed`}</p>}
+      {query.data && <p className="text-sm text-muted">{`${count} searches per job board: every active term at every active place. LinkedIn allows only a few per run, so its searches take turns.`}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
         <div className="grid gap-5">
-          <Card title="Search terms" sub="Used only to find ads. More terms mean a higher risk that LinkedIn blocks the searches.">
+          <Card title="Search terms" sub="Used to find ads and to filter. New terms start with the next run.">
             <ul className="divide-y divide-line">{d.roles.map(r => (
               <Entry key={r.id} name={r.term} enabled={r.enabled} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
             <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">New search term<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder="For example Cloud Architect" /></label><button className="btn" disabled={save.isPending}>Add</button></form>
           </Card>
           <Card title="Places">
             <ul className="divide-y divide-line">{d.locations.map(l => (
-              <Entry key={l.id} name={l.name} detail={`LinkedIn: ${l.linkedin_location}. Indeed: ${l.indeed_location ?? 'whole country'}, ${l.radius_km} km`} enabled={l.enabled}
+              <Entry key={l.id} name={l.name} detail={`LinkedIn: ${l.linkedin_location}. Indeed and Glassdoor: ${l.indeed_location ?? 'whole country'}, ${l.radius_km} km`} enabled={l.enabled}
                      onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
             <form onSubmit={addPlace} className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="label">Name<input className="input" required minLength={2} value={place.name} onChange={e => setPlace({ ...place, name: e.target.value })} placeholder="Trier" /></label>
               <label className="label">Place on LinkedIn<input className="input" required minLength={2} value={place.linkedin_location} onChange={e => setPlace({ ...place, linkedin_location: e.target.value })} placeholder="Trier, Germany" /></label>
-              <Select label="Country on Indeed" all={null} value={place.indeed_country} onChange={v => setPlace({ ...place, indeed_country: v ?? 'germany' })} options={COUNTRIES} />
-              <label className="label">City on Indeed (empty: whole country)<input className="input" value={place.indeed_location ?? ''} onChange={e => setPlace({ ...place, indeed_location: e.target.value })} placeholder="Trier" /></label>
+              <Select label="Country on Indeed and Glassdoor" all={null} value={place.indeed_country} onChange={v => setPlace({ ...place, indeed_country: v ?? 'germany' })} options={COUNTRIES} />
+              <label className="label">Town on Indeed and Glassdoor (empty: whole country)<input className="input" value={place.indeed_location ?? ''} onChange={e => setPlace({ ...place, indeed_location: e.target.value })} placeholder="Trier" /></label>
               <label className="label">Radius in km<input className="input" type="number" min={0} max={200} value={place.radius_km} onChange={e => setPlace({ ...place, radius_km: Number(e.target.value) })} /></label>
               <button className="btn self-end" disabled={save.isPending}>Add place</button>
             </form>

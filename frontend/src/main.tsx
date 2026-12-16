@@ -1,22 +1,24 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, redirect, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/instrument-sans'
-import '@fontsource/instrument-serif/latin.css'
-import '@fontsource/instrument-serif/latin-italic.css'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
 import './index.css'
 import { api } from './api'
 import { Layout } from './components/Layout'
-import { readSearch } from './navigation'
+import { readSearch, restoreFilters } from './navigation'
 import { DeepDivePage } from './pages/DeepDive'
+import { DEFAULT_TAB } from './pages/deepdive/tabs'
 import { OverviewPage } from './pages/Overview'
 
+restoreFilters()
 const root = createRootRoute({ component: Layout, validateSearch: readSearch, notFoundComponent: () => <p className="card m-6 text-sm">This page does not exist.</p> })
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: OverviewPage }),
-    createRoute({ getParentRoute: () => root, path: '/deep-dive', component: DeepDivePage }),
+    createRoute({ getParentRoute: () => root, path: '/deep-dive', beforeLoad: ({ search }) => { throw redirect({ to: '/deep-dive/$tab', params: { tab: DEFAULT_TAB }, search, replace: true }) } }),
+    createRoute({ getParentRoute: () => root, path: '/deep-dive/$tab', component: DeepDivePage }),
   ]),
   scrollRestoration: true,
 })
@@ -32,7 +34,7 @@ function App() {
     return (
       <main className="grid min-h-screen place-items-center p-4">
         <div className="w-full max-w-sm text-center">
-          <h1 className="font-display text-6xl">Skill<i>Atlas</i></h1>
+          <h1 className="num text-4xl">SKILL<span className="text-market-text">ATLAS</span></h1>
           {me.isError ? <p role="alert" className="mt-6 text-sm text-bad">The server cannot be reached. Reload the page in a moment.</p>
             : <>{error && <p role="alert" className="mt-6 text-sm text-bad">{error}</p>}<a href="/auth/login" className="btn mt-8 w-full py-2.5">Log in</a></>}
         </div>

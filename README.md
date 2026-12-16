@@ -1,19 +1,22 @@
 # SkillAtlas
 
-Collects data, AI and platform jobs in Saarland and Luxembourg from LinkedIn and Indeed once a day, counts each job once, and compares them with your profile.
+Collects data, AI and platform jobs in Saarland and Luxembourg from LinkedIn, Indeed and Glassdoor once a day, counts each job once, and compares them with your profile.
 
-- **Overview:** jobs of the last 90 days, map with job density as contour lines, postings per day, main skills and platforms, top 5 to apply to
-- **Deep dive:** skill network, skill landscape, learning gaps, platforms by industry, languages, conditions, data pipeline and all jobs, with filters for industry, source, place and more
+- **Overview:** map with job density as contour lines and a replay of the period, top 5 to apply to, postings per day, main skills and platforms
+- **Deep dive:** seven tabs for skills, your fit, market, conditions, history (up to 10 years), all jobs and the data pipeline
+- **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser
 - **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills
 
 An ad counts as offline 30 days after it was last seen. You can retire it earlier in the job panel. A repost after that counts as a new job.
+
+The language an ad is written in counts as required at C1. If a job is advertised in several languages, C1 is required in each. The language filter hides jobs that require a language you did not select.
 
 ## Data model
 
 ```
 dim_date ─┐                    ┌─ bridge_posting_skill ── dim_skill
-dim_company ── fact_posting ───┤
-                   │           └─ bridge_posting_city ─── dim_city
+dim_company ── fact_posting ───┼─ bridge_posting_city ─── dim_city
+                   │           └─ bridge_posting_search ─ dim_search
                fact_fit (match with the profile)
 ```
 
@@ -73,7 +76,7 @@ Any scheduler works. Example for cron, at 06:15:
 
 The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in the deep dive, and the next run covers the missed period. Two runs at the same time are not possible.
 
-A run takes a while because LinkedIn is queried slowly on purpose. More searches mean a longer run and more blocking.
+A run takes a while because LinkedIn is queried slowly on purpose. `LINKEDIN_SEARCHES_PER_RUN` limits its searches per run. Those that waited longest go first, and each one covers the whole time since its last success.
 
 ## Storage
 

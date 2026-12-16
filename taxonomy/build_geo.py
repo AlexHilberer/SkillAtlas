@@ -9,7 +9,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-from shapely.geometry import box, mapping, shape
+from shapely.geometry import MultiPolygon, box, mapping, shape
+from shapely.geometry.polygon import orient
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'backend'))
@@ -18,6 +19,7 @@ from app.taxonomy import place_key  # noqa: E402
 WEST, SOUTH, EAST, NORTH = 5.3, 48.9, 7.9, 50.4
 NUTS = 'https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_01M_2024_4326_LEVL_3.geojson'
 CANTONS = 'https://www.geoboundaries.org/api/current/gbOpen/LUX/ADM1/'
+WORLD = 'https://gisco-services.ec.europa.eu/distribution/v2/countries/geojson/CNTR_RG_{}_2020_4326.geojson'
 GEONAMES = 'https://download.geonames.org/export/dump/{}.zip'
 COUNTRIES = {'DE': 'Germany', 'LU': 'Luxembourg', 'FR': 'France', 'BE': 'Belgium'}
 
@@ -53,6 +55,26 @@ def build_map() -> None:
     target.write_text(json.dumps({'type': 'FeatureCollection', 'features': features}, ensure_ascii=False, separators=(',', ':')))
 
 
+def build_world() -> None:
+    """Country borders for the zoom at the start: coarse worldwide, finer in Europe."""
+    europe = box(-25, 34, 45, 72)
+    features = []
+    for resolution, inside, tolerance in (('60M', False, 0.25), ('20M', True, 0.03)):
+        for f in json.loads(get(WORLD.format(resolution)))['features']:
+            geometry = shape(f['geometry']).buffer(0)
+            if geometry.representative_point().within(europe) != inside:
+                continue
+            parts = getattr(geometry.simplify(tolerance), 'geoms', None) or [geometry.simplify(tolerance)]
+            # d3 expects clockwise outlines, otherwise it fills the rest of the globe.
+            kept = [orient(g, -1.0) for g in parts if g.geom_type == 'Polygon' and g.area > (0.02 if inside else 1)]
+            if kept:
+                coordinates = mapping(MultiPolygon(kept))['coordinates']
+                features.append({'type': 'Feature', 'properties': {'europe': inside}, 'geometry': {
+                    'type': 'MultiPolygon', 'coordinates': [[[[round(x, 2), round(y, 2)] for x, y in ring] for ring in polygon] for polygon in coordinates]}})
+    target = ROOT / 'frontend' / 'src' / 'geo' / 'world.json'
+    target.write_text(json.dumps({'type': 'FeatureCollection', 'features': features}, separators=(',', ':')))
+
+
 def build_places() -> None:
     best: dict[tuple[str, str], tuple] = {}
     for code, country in COUNTRIES.items():
@@ -79,3 +101,4 @@ def build_places() -> None:
 if __name__ == '__main__':
     build_places()
     build_map()
+    build_world()
