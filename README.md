@@ -1,11 +1,22 @@
 # SkillAtlas
 
-Collects data, AI and platform jobs in Saarland and Luxembourg from LinkedIn, Indeed and Glassdoor once a day, counts each job once, and compares them with your profile.
+Collects data, AI and platform jobs in Saarland, Luxembourg and around Trier and Kaiserslautern from LinkedIn, Indeed and Glassdoor once a day, counts each job once, and compares them with your profile.
 
-- **Overview:** map with job density as contour lines and a replay of the period, top 5 to apply to, postings per day, main skills and platforms
-- **Deep dive:** seven tabs for skills, your fit, market, conditions, history (up to 10 years), all jobs and the data pipeline
-- **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser
-- **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills
+- **Overview:** map with job density as contour lines and a timeline to narrow the period, top 5 to apply to, postings per day, main skills and platforms
+- **Deep dive:** six tabs for skills, your fit, market, conditions, history (up to 10 years) and all jobs. Everything in the charts can be clicked, see below
+- **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser. Without a choice, the last 30 days are shown
+- **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills, state of the last run
+
+## Selecting in the charts
+
+A click on an element in the deep dive selects it, and all other charts and the job list follow. This selection is separate from the filters at the top.
+
+- Combine as much as you like, on all tabs. Several elements of one chart mean "or", different charts mean "and". Several skills mean jobs that name all of them.
+- Outlines and the first number show the value without the selection.
+- Click an element again to remove it, click beside the elements to clear that chart, or press `Esc` to clear everything.
+- The selection is gone when you leave the deep dive or reload. **Keep as filter** moves it to the filters at the top, where one exists.
+
+## What counts
 
 An ad counts as offline 30 days after it was last seen. You can retire it earlier in the job panel. A repost after that counts as a new job.
 
@@ -74,7 +85,7 @@ Any scheduler works. Example for cron, at 06:15:
 15 6 * * * cd /path/to/SkillAtlas && COMPOSE_FILE=docker-compose.yml:docker-compose.external-db.yml docker compose run --rm jobs >> /var/log/skillatlas.log 2>&1
 ```
 
-The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in the deep dive, and the next run covers the missed period. Two runs at the same time are not possible.
+The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in **Settings > Searches**, and the next run covers the missed period. Two runs at the same time are not possible.
 
 A run takes a while because LinkedIn is queried slowly on purpose. `LINKEDIN_SEARCHES_PER_RUN` limits its searches per run. Those that waited longest go first, and each one covers the whole time since its last success.
 
@@ -85,7 +96,7 @@ A run takes a while because LinkedIn is queried slowly on purpose. `LINKEDIN_SEA
 | `TEXT_RETENTION_DAYS=0` | Job descriptions are kept forever. A number deletes them that many days after the ad was last seen |
 | `RAW_RETENTION_DAYS=30` | Raw scraper data is deleted. This is always on |
 
-Skills, languages, conditions and statistics are kept. The deep dive shows how much space the descriptions need per year, based on your own data.
+Skills, languages, conditions and statistics are kept. **Settings > Searches** shows the size of the database.
 
 ## Resources
 
@@ -101,7 +112,7 @@ The test database needs about 40 to 80 MB more.
 
 ## Tokens
 
-Skills and conditions are extracted with rules, not with the model. The model is used for embeddings of new jobs and for at most one call per run, which classifies unknown terms and companies without an industry. `LLM_DAILY_TOKEN_CAP` limits that call. Usage is shown in the deep dive.
+Skills and conditions are extracted with rules, not with the model. The model is used for embeddings of new jobs and for at most one call per run, which classifies unknown terms and companies without an industry. `LLM_DAILY_TOKEN_CAP` limits that call. Usage is shown in **Settings > Searches**.
 
 ## Login
 
@@ -123,6 +134,10 @@ The backend container must be able to reach Authentik. The reverse proxy must pa
 ## More job boards
 
 JobSpy supports further boards. Add one to `SITES` in `backend/app/pipeline/scrape.py`. It then appears in the source filter and the charts by itself.
+
+## Licences of the data
+
+[NOTICE](NOTICE) lists the sources of map, town coordinates and fonts. If you make the app public, link it there.
 
 ## Note
 

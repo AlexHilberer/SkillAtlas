@@ -1,9 +1,11 @@
 """Shared pieces of the API: request guard and the job filter used by every statistic."""
-from fastapi import HTTPException, Query, Request
+from datetime import date
+
+from fastapi import Depends, HTTPException, Query, Request
 from sqlalchemy import text
 
 NOT_SET = 'none'
-PERIOD_DAYS = 90
+PERIOD_DAYS = 30
 
 
 def guard_writes(request: Request) -> None:
@@ -61,3 +63,46 @@ class JobFilter:
         """Jobs whose text was read, the basis of every share."""
         return [r['id'] for r in rows(db, f'SELECT p.id FROM fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id '
                                           f'WHERE p.has_signals AND {self.where}', **self.params)]
+
+
+class ChartSelection:
+    """What was clicked in the charts, on top of the filter. Each chart can be read without its own selection."""
+
+    def __init__(self, f: JobFilter = Depends(), s_skills: list[int] = Query([], description='jobs that name all of them'),
+                 s_industries: list[str] = Query([]), s_tasks: list[str] = Query([]), s_fit: list[str] = Query([]),
+                 s_levels: list[str] = Query([]), s_years: list[str] = Query([]), s_work: list[str] = Query([]),
+                 s_education: list[str] = Query([]), s_languages: list[str] = Query([], description='required languages'),
+                 s_cities: list[int] = Query([]), s_from: date | None = None, s_to: date | None = None):
+        self.filter = f
+        self.params = f.params | {'s_skills': list(set(s_skills)), 's_industries': s_industries, 's_tasks': s_tasks, 's_fit': s_fit,
+                                  's_levels': s_levels, 's_years': s_years, 's_work': s_work, 's_education': s_education,
+                                  's_languages': s_languages, 's_cities': s_cities, 's_from': s_from, 's_to': s_to}
+        conditions = {
+            'skills': 'p.id IN (SELECT posting_id FROM bridge_posting_skill WHERE skill_id = ANY(:s_skills) '
+                      'GROUP BY posting_id HAVING count(DISTINCT skill_id) = cardinality(:s_skills))',
+            'industries': f"coalesce(c.industry, '{NOT_SET}') = ANY(:s_industries)",
+            'tasks': 'p.id IN (SELECT pr.posting_id FROM posting_responsibility pr JOIN responsibility r '
+                     'ON r.id = pr.responsibility_id WHERE r.name = ANY(:s_tasks))',
+            'fit': 'p.id IN (SELECT posting_id FROM fact_fit WHERE qualification = ANY(:s_fit))',
+            'levels': f"coalesce(p.seniority, '{NOT_SET}') = ANY(:s_levels)",
+            'years': f"coalesce(p.years_min::text, '{NOT_SET}') = ANY(:s_years)",
+            'work': f"coalesce(p.working_model, '{NOT_SET}') = ANY(:s_work)",
+            'education': f"coalesce(p.education, '{NOT_SET}') = ANY(:s_education)",
+            'languages': "p.id IN (SELECT posting_id FROM posting_language WHERE importance = 'required' AND language = ANY(:s_languages))",
+            'cities': 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = ANY(:s_cities))'}
+        self.active = {name: sql for name, sql in conditions.items() if self.params[f's_{name}']}
+        self.has_span = s_from is not None and s_to is not None
+        # A span chosen in the history replaces the period, because it usually lies outside of it.
+        self.base = f'{f.any_time} AND p.posted_on BETWEEN :s_from AND :s_to' if self.has_span else f.where
+
+    def picked(self, skip: str | None = None) -> str:
+        parts = [sql for name, sql in self.active.items() if name != skip]
+        return ' AND '.join(['p.has_signals', *parts]) if parts or self.has_span else 'true'
+
+    @property
+    def where(self) -> str:
+        return f'{self.base} AND {self.picked()}'
+
+    def ids(self, db, where: str) -> list[int]:
+        return [r['id'] for r in rows(db, f'SELECT p.id FROM fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id '
+                                          f'WHERE p.has_signals AND {where}', **self.params)]

@@ -43,13 +43,13 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
       const far = Math.min(w, h) * .4
       let scale = far, x = w / 2, y = h / 2
       if (map?.width) {
-        const view = mapView(matchMedia('(min-width: 768px)').matches), k = map.width / view.width
+        const view = mapView(map.width, map.height)
         const [cx, cy] = view.projection(CENTER)!
-        const near = view.projection.scale() * k / Math.cos(CENTER[1] * Math.PI / 180)
+        const near = view.projection.scale() / Math.cos(CENTER[1] * Math.PI / 180)
         scale = far * (near / far) ** t
         const move = between(t, .15, 1)
-        x += (map.left + cx * k - x) * move
-        y += (map.top + cy * k - y) * move
+        x += (map.left + cx - x) * move
+        y += (map.top + cy - y) * move
       }
       const turn = ease(between(raw, 0, .62)), drift = (now - opened) / 260 * (1 - turn)
       const centre: [number, number] = [START[0] + drift + (CENTER[0] - START[0] - drift) * turn, START[1] + (CENTER[1] - START[1]) * turn]
@@ -166,7 +166,7 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
     return () => { cancelAnimationFrame(frame); document.body.style.overflow = ''; removeEventListener('keydown', key) }
   }, [])
   return (
-    <div className="fixed inset-0 z-50" onClick={() => { onLand(); onDone() }} role="img" aria-label="Zoom from the globe to Saarland and Luxembourg">
+    <div className="fixed inset-0 z-50" onClick={() => { onLand(); onDone() }} role="img" aria-label="Zoom from the globe to the region">
       <canvas ref={canvas} className="h-full w-full" />
       <span className="absolute bottom-6 right-6 font-mono text-[11px] text-muted">Click or press a key to skip</span>
     </div>

@@ -6,12 +6,14 @@ import { DailyLine } from '../charts/DailyLine'
 import { Intro } from '../charts/Intro'
 import { MapTimeline } from '../charts/MapTimeline'
 import { RegionMap } from '../charts/RegionMap'
+import type { Span } from '../charts/SpanSlider'
 import { reducedMotion } from '../charts/theme'
 import { Bars, RequiredLegend } from '../components/Bars'
 import { Score } from '../components/Score'
 import { Card, Loaded, QualificationBadge } from '../components/ui'
-import { day, facts, gapText, plural, siteName } from '../format'
-import { onlyFilters, useChange, type Search } from '../navigation'
+import { day, facts, gapText, plural, shortDay, siteName } from '../format'
+import { onlyFilters, useChange } from '../navigation'
+import { useSelection } from './deepdive/selection'
 
 const SEEN = 'skillatlas.intro'
 
@@ -35,24 +37,27 @@ export function OverviewPage() {
 
 function Hero({ d, live, onIntro }: { d: Overview; live: boolean; onIntro: () => void }) {
   const navigate = useNavigate()
-  const [index, setIndex] = useState(d.daily.length - 1)
+  const { toggle } = useSelection()
   const { jobs, open, companies, repeated_ads, week, week_before, updated_at } = d.kpis
   const last = d.daily.length - 1
+  const [[from, to], setSpan] = useState<Span>([0, last])
+  const everything = from === 0 && to === last
   const until = useMemo(() => { let sum = 0; return d.daily.map(x => sum += x.jobs) }, [d.daily])
-  const count = useCount(live ? index === last ? jobs : until[index] : 0)
+  const shown = everything ? jobs : until[to] - (until[from - 1] ?? 0)
+  const count = useCount(live ? shown : 0)
   const facts: [string, number][] = [['still online', open], ['companies', companies], [`new this week, ${week_before} the week before`, week], ['repeated ads removed', repeated_ads]]
   return (
-    <section className="relative mx-auto max-w-[100rem] overflow-hidden">
-      <div className="pointer-events-none relative z-10 px-4 pt-8 md:absolute md:inset-y-0 md:left-0 md:flex md:w-[40%] md:flex-col md:justify-center md:pb-24 md:pl-12 md:pt-0">
-        <h1><span className="num block text-[6.5rem] leading-[.85] !tracking-[-.07em] md:text-[clamp(8rem,13vw,13rem)]" aria-label={String(jobs)}>{count}</span>
-          <span className="mt-5 block max-w-sm text-lg leading-snug text-muted md:text-xl">data, AI and platform jobs posted in Saarland and Luxembourg {index === last ? `in the last ${d.days === 3650 ? '10 years' : `${d.days} days`}` : `until ${day(d.daily[index].date)}`}</span></h1>
+    <section className="relative overflow-hidden">
+      <div className="pointer-events-none relative z-10 px-4 pt-8 md:absolute md:inset-x-0 md:top-0 md:mx-auto md:flex md:h-[clamp(36rem,54vw,52rem)] md:max-w-[92rem] md:flex-col md:justify-center md:px-8 md:pt-0 [&>*]:md:max-w-[34%]">
+        <h1><span className="num block text-[6.5rem] leading-[.85] !tracking-[-.07em] md:text-[clamp(8rem,13vw,13rem)]" aria-label={String(shown)}>{count}</span>
+          <span className="mt-5 block max-w-sm text-lg leading-snug text-muted md:text-xl">data, AI and platform jobs posted in Saarland, Luxembourg and around Trier and Kaiserslautern {everything ? `in the last ${d.days === 3650 ? '10 years' : `${d.days} days`}` : to === last ? `since ${day(d.daily[from].date)}` : `from ${shortDay(d.daily[from].date)} to ${day(d.daily[to].date)}`}</span></h1>
         {live && <dl className="mt-8 grid max-w-md animate-rise grid-cols-2 gap-x-8 gap-y-5 [animation-delay:500ms]">
           {facts.map(([label, value]) => <div key={label} className="border-l border-market pl-3"><dd className="num text-2xl">{value}</dd><dt className="sub">{label}</dt></div>)}
         </dl>}
       </div>
-      <RegionMap cities={d.cities} age={last - index} live={live} onCity={id => void navigate({ to: '/deep-dive', search: (old: Search) => ({ ...old, cities: [id] }) })} />
-      <div className="px-4 pb-6 md:px-8">
-        <MapTimeline daily={d.daily} index={index} onIndex={setIndex} onIntro={onIntro} />
+      <RegionMap cities={d.cities} ages={[last - to, last - from]} live={live} onCity={id => { toggle({ dim: 'cities', value: id, label: d.cities.find(c => c.id === id)!.name }); void navigate({ to: '/deep-dive', search: onlyFilters }) }} />
+      <div className="mx-auto max-w-[92rem] px-4 pb-6 md:px-8">
+        <MapTimeline daily={d.daily} span={[from, to]} onSpan={setSpan} onIntro={onIntro} />
         <p className="sub mt-3 flex flex-wrap justify-between gap-x-6"><span>Contour lines show how many jobs are nearby. Pulsing towns have new jobs this week.{d.without_place > 0 && ` ${plural(d.without_place, 'job')} without a town on this map.`}</span>
           {updated_at && <span>Last updated {new Date(updated_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>}</p>
       </div>
@@ -106,8 +111,9 @@ function JobRow({ j, rank }: { j: Job; rank: number }) {
 
 function Market({ d }: { d: Overview }) {
   const navigate = useNavigate()
+  const { toggle } = useSelection()
   const bars = (list: Overview['skills']) => list.map(s => ({ key: s.id, name: s.name, jobs: s.jobs, required: s.required, known: s.known,
-    onClick: () => void navigate({ to: '/deep-dive', search: (old: Search) => ({ ...old, skills: [s.id] }) }) }))
+    onClick: () => { toggle({ dim: 'skills', value: s.id, label: s.name }); void navigate({ to: '/deep-dive', search: onlyFilters }) } }))
   return (
     <>
       <Card title="Postings per day"><DailyLine daily={d.daily} since={d.kpis.tracking_since} /></Card>

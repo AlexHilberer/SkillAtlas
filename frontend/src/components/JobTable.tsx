@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, type JobQuery, type Status } from '../api'
+import { api, type JobQuery, type SelectionQuery, type Status } from '../api'
 import { day, siteName, STATUS } from '../format'
 import { useChange } from '../navigation'
 import { Card, Loaded, QualificationBadge, Select } from './ui'
@@ -8,7 +8,7 @@ import { Card, Loaded, QualificationBadge, Select } from './ui'
 const PAGE = 25
 
 /** Every job behind the charts above. Give it a key per filter, so that it starts on the first page again. */
-export function JobTable({ filter }: { filter: JobQuery }) {
+export function JobTable({ filter }: { filter: JobQuery & SelectionQuery }) {
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<string>()

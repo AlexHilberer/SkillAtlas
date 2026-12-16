@@ -3,6 +3,7 @@ import { Link, Outlet, useSearch } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { api } from '../api'
 import { onlyFilters, storeFilters, useChange, type Search } from '../navigation'
+import { SelectionProvider } from '../pages/deepdive/selection'
 import { SettingsDrawer } from '../settings/SettingsDrawer'
 import { FilterBar } from './FilterBar'
 import { Icon } from './Icon'
@@ -39,10 +40,7 @@ export function Layout() {
         </div>
       </header>
       <FilterBar />
-      <main><Outlet /></main>
-      <footer className="mx-auto max-w-[92rem] px-4 py-10 text-xs text-faint md:px-8">
-        Boundaries © EuroGraphics (GISCO) and geoBoundaries. Town coordinates from GeoNames, CC BY 4.0.
-      </footer>
+      <SelectionProvider><main className="pb-16"><Outlet /></main></SelectionProvider>
       {job !== undefined && <JobPanel key={job} id={job} onClose={() => change({ job: undefined })} />}
       {settings && <SettingsDrawer tab={settings} onTab={t => change({ settings: t })} onClose={() => change({ settings: undefined })} />}
     </div>

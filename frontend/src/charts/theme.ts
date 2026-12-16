@@ -1,10 +1,9 @@
-import { GraphChart, HeatmapChart, LineChart, SankeyChart, TreemapChart } from 'echarts/charts'
-import { DataZoomComponent, GridComponent, MarkAreaComponent, TooltipComponent, VisualMapComponent } from 'echarts/components'
+import { GraphChart, LineChart } from 'echarts/charts'
+import { DataZoomComponent, GridComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 
-echarts.use([GraphChart, HeatmapChart, LineChart, SankeyChart, TreemapChart, DataZoomComponent, GridComponent, MarkAreaComponent,
-             TooltipComponent, VisualMapComponent, CanvasRenderer])
+echarts.use([GraphChart, LineChart, DataZoomComponent, GridComponent, MarkAreaComponent, TooltipComponent, CanvasRenderer])
 
 export { echarts }
 /** Amber is the market, blue is me. Both pass the palette check on the surface colour. */

@@ -39,7 +39,7 @@ export function useGlide(target: Map<number, number>): Map<number, number> {
   return shown
 }
 
-/** Job density as contour lines. `peak` is the highest density of the complete data, so that a replay grows towards it. */
+/** Job density as contour lines. `peak` is the highest density of the complete data, so that a shorter span looks lower. */
 export function useTerrain(towns: Town[], jobs: Map<number, number>, all: Map<number, number>, size: [number, number], bandwidth: number): string[] {
   const [width, height] = size
   const contours = useMemo(() => {

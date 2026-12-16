@@ -2,6 +2,7 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 import { useMemo } from 'react'
 import type { DeepDive } from '../api'
 import { plural } from '../format'
+import { useSelection } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
 import { EChart } from './EChart'
 import { C, tip, tooltip } from './theme'
@@ -9,7 +10,7 @@ import { C, tip, tooltip } from './theme'
 type Node = { id: number; name: string; x?: number; y?: number }
 
 /** Calculates positions up front, so that the picture fills the box, labels stay apart and it looks the same every time. */
-function place(skills: { id: number; name: string }[], links: DeepDive['links'], [width, height]: [number, number]) {
+function place(skills: { id: number; name: string }[], links: { a: number; b: number; jobs: number }[], [width, height]: [number, number]) {
   const nodes: Node[] = skills.map(s => ({ id: s.id, name: s.name }))
   const ids = new Set(nodes.map(n => n.id))
   const edges = links.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => ({ source: l.a, target: l.b, jobs: l.jobs }))
@@ -23,32 +24,41 @@ function place(skills: { id: number; name: string }[], links: DeepDive['links'],
   return new Map(nodes.map(n => [n.id, { x: x(n.x!), y: y(n.y!) }]))
 }
 
-/** Skills that appear in the same ads are linked. Size is demand, blue is in my profile. */
-export function SkillNetwork({ d, onSkill }: { d: DeepDive; onSkill: (id: number) => void }) {
+/** Skills that appear in the same ads are linked. Size is demand, blue is in my profile. The places stay when something is selected. */
+export function SkillNetwork({ d }: { d: DeepDive }) {
+  const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
+  const top = JSON.stringify([d.skills.slice(0, wide ? d.network_skills : 18).map(k => [k.id, k.name]), d.links.map(l => [l.a, l.b, l.base])])
+  const at = useMemo(() => {
+    const [skills, links] = JSON.parse(top) as [[number, string][], [number, number, number][]]
+    const shown = new Set(skills.map(k => k[0])), linked = new Set(links.filter(l => shown.has(l[0]) && shown.has(l[1])).flatMap(l => [l[0], l[1]]))
+    return place(skills.filter(k => linked.has(k[0])).map(([id, name]) => ({ id, name })), links.map(([a, b, jobs]) => ({ a, b, jobs })), wide ? [800, 520] : [240, 500])
+  }, [top, wide])
   const option = useMemo(() => {
-    const shown = new Set(d.skills.slice(0, wide ? d.network_skills : 18).map(s => s.id))
-    const linked = new Set(d.links.filter(l => shown.has(l.a) && shown.has(l.b)).flatMap(l => [l.a, l.b]))
-    const nodes = d.skills.filter(s => linked.has(s.id))
-    const most = Math.max(...nodes.map(n => n.jobs), 1), strongest = Math.max(...d.links.map(l => l.jobs), 1)
-    const at = place(nodes, d.links, wide ? [800, 520] : [240, 500])
+    const nodes = d.skills.filter(k => at.has(k.id)), links = d.links.filter(l => at.has(l.a) && at.has(l.b))
+    const most = Math.max(...nodes.map(n => n.jobs), 1), strongest = Math.max(...links.map(l => l.jobs), 1)
     const name = new Map(nodes.map(n => [String(n.id), n.name]))
     return {
       tooltip: { ...tooltip, formatter: (p: { dataType: string; data: { id: string; name: string; jobs: number; known: boolean; source: string; target: string } }) =>
         p.dataType === 'edge' ? tip(`${name.get(p.data.source)} + ${name.get(p.data.target)}`, `together in ${plural(p.data.jobs, 'job')}`)
           : tip(p.data.name, `${p.data.jobs} of ${plural(d.total, 'job')}`, p.data.known ? 'in your profile' : 'not in your profile') },
       series: [{
-        type: 'graph', layout: 'none', preserveAspect: 'contain', roam: 'move', top: 24, bottom: 34, left: 50, right: 50,
-        label: { show: true, position: 'bottom', distance: 3, color: C.ink, fontSize: 11, width: 96, overflow: 'break', lineHeight: 13, textBorderColor: C.surface, textBorderWidth: 3 }, labelLayout: { hideOverlap: true, moveOverlap: 'shiftY' },
+        id: 'network', type: 'graph', layout: 'none', preserveAspect: 'contain', roam: false, top: 24, bottom: 34, left: 66, right: 66,
+        label: { show: true, position: 'bottom', distance: 3, color: C.ink, ...(wide ? { fontSize: 11, width: 130, overflow: 'break' } : { fontSize: 10, width: 76, overflow: 'truncate' }), lineHeight: 13, textBorderColor: C.surface, textBorderWidth: 3 }, labelLayout: { hideOverlap: true, moveOverlap: 'shiftY' },
         emphasis: { focus: 'adjacency', scale: 1.15, lineStyle: { opacity: .9, color: C.marketText }, label: { fontWeight: 'bold' } },
         blur: { itemStyle: { opacity: .12 }, lineStyle: { opacity: .03 }, label: { opacity: .15 } },
-        data: nodes.map(n => ({ id: String(n.id), name: n.name, ...at.get(n.id), jobs: n.jobs, known: n.known, symbolSize: (wide ? 10 : 7) + (wide ? 38 : 24) * Math.sqrt(n.jobs / most),
-          itemStyle: { color: n.known ? C.you : C.market, borderColor: C.surface, borderWidth: 2, shadowBlur: 18, shadowColor: n.known ? '#3b9fe066' : '#d98a1f55' } })),
-        links: d.links.filter(l => name.has(String(l.a)) && name.has(String(l.b))).map(l => ({ source: String(l.a), target: String(l.b), jobs: l.jobs,
-          lineStyle: { color: '#93a0b0', width: .5 + 4 * l.jobs / strongest, opacity: .08 + .4 * l.jobs / strongest, curveness: .12 } })),
+        data: nodes.map(n => {
+          const selected = s.has('skills', n.id)
+          return { id: String(n.id), name: n.name, ...at.get(n.id), jobs: n.jobs, known: n.known, symbolSize: n.jobs ? (wide ? 10 : 7) + (wide ? 38 : 24) * Math.sqrt(n.jobs / most) : 5,
+            label: { color: n.jobs ? C.ink : C.faint, fontWeight: selected ? 'bold' : 'normal' },
+            itemStyle: { color: n.jobs ? n.known ? C.you : C.market : C.line, borderColor: selected ? C.ink : C.surface, borderWidth: selected ? 3 : 2, shadowBlur: n.jobs ? 18 : 0, shadowColor: n.known ? '#3b9fe066' : '#d98a1f55' } }
+        }),
+        links: links.map(l => ({ source: String(l.a), target: String(l.b), jobs: l.jobs,
+          lineStyle: { color: '#93a0b0', width: .5 + 4 * l.jobs / strongest, opacity: l.jobs ? .08 + .4 * l.jobs / strongest : .02, curveness: .12 } })),
       }],
     }
-  }, [d, wide])
-  return <EChart option={option} className="h-[38rem]" label="Network of skills that are asked for together"
-                 onClick={(data, kind) => kind === 'node' && onSkill(Number((data as { id: string }).id))} />
+  }, [d, wide, at, s])
+  const pick = (id: string) => ({ dim: 'skills' as const, value: Number(id), label: d.skills.find(k => k.id === Number(id))!.name })
+  return <EChart keep option={option} className="h-[38rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
+                 onClick={(data, kind) => { const p = data as { id: string; source: string; target: string }; s.toggle(...(kind === 'edge' ? [p.source, p.target] : [p.id]).map(pick)) }} />
 }

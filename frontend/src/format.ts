@@ -46,18 +46,11 @@ export function gapText(gap: string) {
   return kind === 'experience' ? `${value}+ years of experience` : `${EDUCATION[value] ?? value} degree`
 }
 
-export function salary(j: Pick<Job, 'salary_min' | 'salary_max' | 'salary_source'>) {
-  if (!j.salary_min) return null
-  const k = (n: number) => `${Math.round(n / 1000)}k`
-  const range = j.salary_max && j.salary_max !== j.salary_min ? `€${k(j.salary_min)}–${k(j.salary_max)}` : `€${k(j.salary_min)}`
-  return j.salary_source === 'estimated' ? `${range} (estimate)` : range
-}
-
 /** Links come from job boards, so only web addresses are accepted. */
 export const safeUrl = (url: string | null | undefined) => url && /^https?:\/\//i.test(url) ? url : undefined
 
-/** One line with place, level, working model and salary. */
+/** One line with place, level, and working model. */
 export function facts(j: Job) {
   return [j.cities?.map(c => c === 'Unspecified' ? 'Town not stated' : c).join(', '), j.seniority && SENIORITY[j.seniority],
-          j.working_model && WORKING[j.working_model], salary(j)].filter(Boolean).join(' · ')
+          j.working_model && WORKING[j.working_model]].filter(Boolean).join(' · ')
 }

@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import auth
-from .api import companies, deepdive, jobs, overview, pipeline, profile, review, settings as searches
+from .api import companies, deepdive, jobs, overview, profile, review, status, settings as searches
 from .api.common import guard_writes
 from .config import get_settings
 
@@ -24,5 +24,5 @@ def health():
 
 
 app.include_router(auth.router)
-for module in (overview, deepdive, pipeline, jobs, companies, profile, review, searches):
+for module in (overview, deepdive, status, jobs, companies, profile, review, searches):
     app.include_router(module.router, dependencies=[Depends(auth.require_user), Depends(guard_writes)])

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { api, type SearchLocation } from '../api'
 import { Icon } from '../components/Icon'
 import { Card, ErrorText, Loaded, Select } from '../components/ui'
+import { plural, siteName, size } from '../format'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, c[0].toUpperCase() + c.slice(1)] as [string, string])
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true }
@@ -24,6 +25,7 @@ export function SearchSettings() {
   const count = active(query.data?.roles) * active(query.data?.locations)
   return (
     <>
+      <LastRun />
       {query.data && <p className="text-sm text-muted">{`${count} searches per job board: every active term at every active place. LinkedIn allows only a few per run, so its searches take turns.`}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
@@ -49,6 +51,25 @@ export function SearchSettings() {
         </div>)}
       </Loaded>
     </>
+  )
+}
+
+/** Without this nobody would notice that a job board blocks everything. */
+function LastRun() {
+  const h = useQuery({ queryKey: ['health'], queryFn: api.health }).data
+  if (!h) return null
+  const troubled = Object.entries(h.run?.sites ?? {}).filter(([, s]) => s.problems.length)
+  return (
+    <Card title="Last run" className="mb-5" sub={`${(h.llm_tokens + h.embedding_tokens).toLocaleString('en')} tokens used so far, database ${size(h.database_bytes)}`}>
+      {!h.run ? <p className="text-sm text-muted">No finished run yet.</p> : (
+        <div className="space-y-1 text-sm">
+          <p>{new Date(h.run.started_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}, {plural(h.run.new_jobs, 'new job')}</p>
+          {h.run.error && <p className="text-bad">{h.run.error === 'interrupted' ? 'The run was stopped before it finished.' : h.run.error}</p>}
+          {!h.run.error && !troubled.length && <p className="text-you-text">No problems.</p>}
+          {troubled.map(([site, s]) => <details key={site}><summary className="text-market-text">{siteName(site)}: {s.problems.length} of {s.searches} searches were incomplete</summary>
+            <ul className="sub mt-1 space-y-0.5 pl-4"><li>The next run covers the same period again.</li>{s.problems.map(p => <li key={p}>{p}</li>)}</ul></details>)}
+        </div>)}
+    </Card>
   )
 }
 

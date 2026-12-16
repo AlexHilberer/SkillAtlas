@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import BronzePosting, DuplicateCandidate, Posting
 from ..postings import merge_postings, split_source
-from .common import JobFilter, row_or_404, rows
+from .common import ChartSelection, JobFilter, row_or_404, rows
 
 router = APIRouter(prefix='/api')
 COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
-    p.education, p.employment_type, p.workload, p.working_model, p.salary_min, p.salary_max, p.salary_source,
+    p.education, p.employment_type, p.workload, p.working_model,
     p.language AS ad_language, p.posted_on, p.first_seen, p.last_seen, p.status,
     f.score, f.qualification, f.gaps, f.matched, f.missing, f.required_coverage, f.similarity,
     (SELECT array_agg(DISTINCT b.site) FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id
@@ -35,7 +35,7 @@ def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20)
 
 
 @router.get('/jobs')
-def jobs(f: JobFilter = Depends(), q: str = '', status: Literal['open', 'offline', 'retired'] | None = None,
+def jobs(f: ChartSelection = Depends(), q: str = '', status: Literal['open', 'offline', 'retired'] | None = None,
          sort: Literal['fit', 'score', 'posted', 'title', 'company'] = 'fit', company_id: int | None = None,
          limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     where = f.where

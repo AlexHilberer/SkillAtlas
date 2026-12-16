@@ -74,3 +74,11 @@ body { @apply bg-page text-ink antialiased; font-feature-settings: "tnum"; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }
 }
+
+/* Two handles on one track: only the thumbs react, so both stay reachable. The width makes a thumb's centre sit on its value. */
+.handle { position: absolute; inset-block: 0; left: -8px; width: calc(100% + 16px); height: 100%; appearance: none; background: none; pointer-events: none; }
+.handle::-webkit-slider-thumb { appearance: none; pointer-events: auto; cursor: ew-resize; width: 16px; height: 48px; border: 0; border-radius: 0; background: linear-gradient(var(--color-ink), var(--color-ink)) center / 6px 22px no-repeat; }
+.handle::-moz-range-thumb { pointer-events: auto; cursor: ew-resize; width: 16px; height: 48px; border: 0; border-radius: 0; background: linear-gradient(var(--color-ink), var(--color-ink)) center / 6px 22px no-repeat; }
+.handle:focus-visible { outline: none; }
+.handle:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-market-text); }
+.handle:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-market-text); }

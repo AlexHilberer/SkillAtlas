@@ -2,36 +2,40 @@ import type { ReactNode } from 'react'
 import { percent } from '../format'
 import { Icon } from './Icon'
 
-export type Bar = { key: string | number; name: string; jobs: number; required?: number; known?: boolean; onClick?: () => void }
+export type Bar = { key: string | number; name: string; jobs: number; base?: number; required?: number; known?: boolean; selected?: boolean; onClick?: () => void }
 
-/** Ranked bars: share of all jobs, the bright part is required. A check marks what is in my profile. */
-export function Bars({ bars, total, ranks = false, empty = 'None found in these jobs.' }: { bars: Bar[]; total: number; ranks?: boolean; empty?: ReactNode }) {
-  const most = Math.max(...bars.map(b => b.jobs), 1)
+/** Bars with the share of all jobs, the bright part is required. With `baseTotal`, an outline shows the share before the selection. */
+export function Bars({ bars, total, baseTotal, ranks = false, empty = 'None found in these jobs.' }: { bars: Bar[]; total: number; baseTotal?: number; ranks?: boolean; empty?: ReactNode }) {
   if (!bars.length) return <p className="py-6 text-sm text-muted">{empty}</p>
+  const share = (b: Bar) => b.jobs / (total || 1), before = (b: Bar) => baseTotal ? (b.base ?? b.jobs) / baseTotal : share(b)
+  const most = Math.max(...bars.flatMap(b => [share(b), before(b)]), .01)
+  const choosing = bars.some(b => b.selected)
+  const compared = baseTotal !== undefined && bars.some(b => Math.abs(share(b) - before(b)) > .004)
   return (
     <ol className="space-y-1">
       {bars.map((b, i) => {
-        const required = b.required ?? b.jobs
-        const text = `${b.name}: ${b.jobs} of ${total} jobs${b.required === undefined ? '' : `, required in ${b.required}`}${b.known ? ', in your profile' : ''}`
+        const required = Math.min(b.required ?? b.jobs, b.jobs), unset = b.key === 'none'
+        const text = `${b.name}: ${b.jobs} of ${total} jobs${b.required === undefined ? '' : `, required in ${required}`}${b.known ? ', in your profile' : ''}${compared ? `. Without the selection: ${percent(b.base ?? 0, baseTotal!)}` : ''}`
         const row = (
           <>
             <span className="flex items-baseline gap-2 text-sm">
               {ranks && <span className="w-5 shrink-0 text-xs text-faint">{i + 1}</span>}
-              <span className="min-w-0 truncate">{b.name}</span>
+              <span className={`min-w-0 truncate ${unset ? 'text-muted' : ''}`}>{b.name}</span>
               {b.known && <Icon name="check" className="size-3.5 self-center text-you-text" />}
-              <span className="ml-auto pl-2 text-muted">{percent(b.jobs, total)}</span>
+              <span className="num ml-auto pl-2 text-xs text-muted">{compared && <span className="mr-2 text-faint">{percent(b.base ?? 0, baseTotal!)} →</span>}<span className={b.selected ? 'text-ink' : ''}>{percent(b.jobs, total)}</span></span>
             </span>
-            <span className={`mt-1 flex h-1.5 gap-0.5 ${ranks ? 'ml-7' : ''}`} aria-hidden>
-              <span className="flex origin-left animate-grow gap-0.5" style={{ width: `${100 * b.jobs / most}%`, animationDelay: `${i * 45}ms` }}>
-                {required > 0 && <span className=" bg-market" style={{ flex: required }} />}
-                {b.jobs > required && <span className=" bg-market-dim" style={{ flex: b.jobs - required }} />}
+            <span className={`relative mt-1 flex h-2 ${ranks ? 'ml-7' : ''}`} aria-hidden>
+              {compared && <span className="absolute inset-y-0 left-0 border border-[#59636f] transition-[width] duration-500" style={{ width: `${100 * before(b) / most}%` }} />}
+              <span className="flex origin-left animate-grow gap-0.5 transition-[width] duration-500" style={{ width: `${100 * share(b) / most}%`, animationDelay: `${i * 35}ms` }}>
+                {required > 0 && <span className={unset ? 'bg-faint' : 'bg-market'} style={{ flex: required }} />}
+                {b.jobs > required && <span className="bg-market-dim" style={{ flex: b.jobs - required }} />}
               </span>
             </span>
           </>)
-        const className = `block w-full  px-2 py-1.5 text-left ${b.jobs < 5 && total >= 20 ? 'opacity-60' : ''}`
+        const className = `block w-full border-l-2 px-2 py-1.5 text-left transition-opacity ${b.selected ? 'border-ink bg-surface-2' : 'border-transparent'} ${choosing && !b.selected ? 'opacity-45 hover:opacity-100' : ''}`
         return (
           <li key={b.key} title={text}>
-            {b.onClick ? <button className={`${className} hover:bg-surface-2`} onClick={b.onClick}>{row}</button> : <div className={className}>{row}</div>}
+            {b.onClick ? <button className={`${className} hover:bg-surface-2`} aria-pressed={baseTotal === undefined ? undefined : !!b.selected} onClick={b.onClick}>{row}</button> : <div className={className}>{row}</div>}
           </li>)
       })}
     </ol>
@@ -40,15 +44,15 @@ export function Bars({ bars, total, ranks = false, empty = 'None found in these 
 
 export const RequiredLegend = () => (
   <p className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2">
-    <span><i className="mr-1.5 inline-block size-2  bg-market" />required</span>
-    <span><i className="mr-1.5 inline-block size-2  bg-market-dim" />optional or only mentioned</span>
+    <span><i className="mr-1.5 inline-block size-2 bg-market" />required</span>
+    <span><i className="mr-1.5 inline-block size-2 bg-market-dim" />optional or only mentioned</span>
     <span className="inline-flex items-center gap-1"><Icon name="check" className="size-3 text-you-text" />in your profile</span>
   </p>
 )
 
 export const KnownLegend = () => (
   <p className="sub flex flex-wrap gap-x-4">
-    <span><i className="mr-1.5 inline-block size-2.5  bg-you" />in your profile</span>
-    <span><i className="mr-1.5 inline-block size-2.5  bg-market" />not in your profile</span>
+    <span><i className="mr-1.5 inline-block size-2.5 bg-you" />in your profile</span>
+    <span><i className="mr-1.5 inline-block size-2.5 bg-market" />not in your profile</span>
   </p>
 )

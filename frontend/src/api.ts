@@ -14,13 +14,13 @@ export type JobQuery = {
   days?: number; searches?: string[]; sites?: string[]; industries?: string[]; cities?: number[]; languages?: string[]; skills?: number[]
   seniority?: string; working_model?: string
 }
-export type JobList = JobQuery & { q?: string; status?: Status; sort?: string; company_id?: number; offset?: number; limit?: number }
+export type JobList = JobQuery & SelectionQuery & { q?: string; status?: Status; sort?: string; company_id?: number; offset?: number; limit?: number }
 export type Language = { language: string; level: string | null; importance: Importance }
 export type Job = {
   id: number; title: string; company_id: number | null; company: string | null; industry: string | null
   seniority: string | null; years_min: number | null; years_max: number | null; education: string | null
   employment_type: string | null; workload: string | null; working_model: string | null
-  salary_min: number | null; salary_max: number | null; salary_source: string | null; ad_language: string | null
+  ad_language: string | null
   posted_on: string; first_seen: string; last_seen: string; status: Status; sites: string[]
   score: number | null; qualification: Qualification | null; gaps: string[] | null; matched: string[] | null; missing: string[] | null
   required_coverage: number | null; similarity: number | null; cities: string[] | null; languages: Language[] | null
@@ -30,33 +30,30 @@ export type JobDetail = Job & {
   sources: { id: number; site: string; url: string; first_seen: string; last_seen: string; match_rule: string; score: number | null; splittable: boolean }[]
   skills: { id: number; name: string; kind: Kind; category: Category | null; importance: Importance; known: boolean }[]
 }
-export type SkillDemand = { id: number; name: string; kind: Kind; category: Category | null; jobs: number; required: number; known: boolean }
+export type SkillDemand = { id: number; name: string; kind: Kind; category: Category | null; jobs: number; base: number; required: number; known: boolean }
 export type CityJobs = { id: number; name: string; country: string; lat: number; lon: number; jobs: number; companies: number; ages: number[] }
 export type Overview = {
   days: number; sample: number; daily: { date: string; jobs: number }[]; skills: SkillDemand[]; platforms: SkillDemand[]
   kpis: { jobs: number; open: number; companies: number; repeated_ads: number; week: number; week_before: number; tracking_since: string | null; updated_at: string | null }
   cities: CityJobs[]; without_place: number
 }
+/** One element of a chart. `base` counts without what is selected in the charts. */
+export type ChartValue = { name: string; jobs: number; base: number; usual_level?: string | null }
+type Chart = { total: number; items: ChartValue[] }
+type Compared<T> = T & { base: number }
+/** What is selected in the charts, see ChartSelection in the API. */
+export type SelectionQuery = { [k in `s_${'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'languages' | 'cities'}`]?: (string | number)[] } & { s_from?: string; s_to?: string }
 export type DeepDive = {
-  total: number; skills: SkillDemand[]; general: SkillDemand[]; links: { a: number; b: number; jobs: number }[]; network_skills: number
-  gaps: { id: number; name: string; required: number; unlocks: number }[]; qualification: { name: Qualification; jobs: number }[]
-  tasks: Count[]; platform_industry: { platform: string; industry: string; jobs: number }[]; industries: Count[]
-  languages: { language: string; required: number; alternative: number; preferred: number; usual_level: string | null }[]
-  seniority: Unset[]; education: Unset[]; working_model: Unset[]; years: { name: number | null; jobs: number }[]
-  salary: { low: number | null; high: number | null; jobs: number }
+  total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
+  gaps: { id: number; name: string; required: number; unlocks: number }[]; platform_industry: { platform: number; industry: string; jobs: number }[]
+  fit: Chart; tasks: Chart; industries: Chart; levels: Chart; education: Chart; work: Chart; years: Chart; languages: Chart
+  flow: Compared<{ industry: string; level: string; fit: Qualification; jobs: number }>[]
 }
-type Unset = { name: string | null; jobs: number }
-export type History = { step: 'week' | 'month'; tracking_since: string | null; points: { date: string; jobs: number }[] }
+export type History = { step: 'week' | 'month'; tracking_since: string | null; points: { date: string; jobs: number; base: number }[] }
 export type Trend = { name: string; weeks: { week: string; total: number; jobs: number; approximate?: boolean }[] }
-export type Run = {
-  id: number; started_at: string; finished_at: string | null; status: string; error: string | null; counts: Record<string, number>
-  llm_tokens: number; embedding_tokens: number; sites: Record<string, { ok: number; problem: number; rows: number; errors: string[] }>
-}
-export type Pipeline = {
-  sources: { site: string; jobs: number; repeated: number; waiting: number }[]; status: { name: Status; jobs: number }[]
-  counts: { jobs: number; companies: number; skill_links: number; skills: number; learned: number; llm_tokens: number; embedding_tokens: number }
-  merged_by: { rule: string; ads: number }[]; learned: { id: number; name: string; category: Category | null; jobs: number }[]; runs: Run[]
-  storage: { texts: number; bytes_per_text: number; month_jobs: number; database_bytes: number; text_bytes_per_year: number; text_retention_days: number }
+export type Health = {
+  llm_tokens: number; embedding_tokens: number; database_bytes: number
+  run: { started_at: string; status: string; error: string | null; new_jobs: number; sites: Record<string, { searches: number; problems: string[] }> } | null
 }
 export type Profile = {
   summary: string; years_experience: number | null; education: string | null; languages: Record<string, string>; stale: boolean
@@ -112,10 +109,10 @@ export const api = {
   },
   logout: () => req('POST', '/auth/logout'),
   overview: (q: JobQuery) => req<Overview>('GET', `/api/overview${qs(q)}`),
-  history: (q: JobQuery, years: number) => req<History>('GET', `/api/history${qs({ ...q, years })}`),
+  history: (q: JobQuery & SelectionQuery & { years: number }) => req<History>('GET', `/api/history${qs(q)}`),
   filters: () => req<Filters>('GET', '/api/filters'),
-  deepdive: (q: JobQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
-  pipeline: () => req<Pipeline>('GET', '/api/pipeline'),
+  deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
+  health: () => req<Health>('GET', '/api/status'),
   trend: (id: number) => req<Trend>('GET', `/api/trend/${id}`),
   recommendations: (q: JobQuery) => req<Job[]>('GET', `/api/recommendations${qs(q)}`),
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),

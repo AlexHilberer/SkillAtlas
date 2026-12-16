@@ -1,29 +1,35 @@
-import type { DeepDive } from '../../api'
+import type { DeepDive, SkillDemand } from '../../api'
+import { FitFlow } from '../../charts/FitFlow'
 import { Bars, RequiredLegend } from '../../components/Bars'
 import { Card } from '../../components/ui'
-import { plural, QUALIFICATION } from '../../format'
-import { useChange } from '../../navigation'
+import { QUALIFICATION } from '../../format'
+import { useSelection } from './selection'
 
 const ORDER = ['qualified', 'stretch', 'not_yet', 'unclear'] as const
 const COLOUR = { qualified: 'bg-you', stretch: 'bg-market', not_yet: 'bg-[#4d5764]', unclear: 'bg-line' }
 
 export function FitTab({ d }: { d: DeepDive }) {
-  const change = useChange()
-  const onSkill = (id: number) => change({ skills: [id] })
-  const jobs = (name: typeof ORDER[number]) => d.qualification.find(q => q.name === name)?.jobs ?? 0
+  const s = useSelection()
+  const value = (name: string) => d.fit.items.find(q => q.name === name) ?? { jobs: 0, base: 0 }
+  const toggle = (k: typeof ORDER[number]) => s.toggle({ dim: 'fit', value: k, label: QUALIFICATION[k].label })
+  const skill = (k: { id: number; name: string }) => s.toggle({ dim: 'skills', value: k.id, label: k.name })
+  const bar = (k: SkillDemand) => ({ key: k.id, name: k.name, jobs: k.jobs, base: k.base, required: k.required, known: k.known, selected: s.has('skills', k.id), onClick: () => skill(k) })
   return (
     <>
-      <Card open title="Your position" sub={`Among these ${plural(d.total, 'job')}`} className="lg:col-span-6">
-        <div className="flex h-5 gap-0.5" aria-hidden>{ORDER.map(k => jobs(k) > 0 && <span key={k} className={`origin-left animate-grow ${COLOUR[k]}`} style={{ flex: jobs(k) }} />)}</div>
-        <dl className="mt-5 grid grid-cols-2 gap-6 md:grid-cols-4">{ORDER.map(k => (
-          <div key={k}><dd className="num text-4xl">{jobs(k)}</dd><dt className="mt-1 text-sm"><i className={`mr-2 inline-block size-2.5 ${COLOUR[k]}`} />{QUALIFICATION[k].label}</dt><p className="sub mt-1 max-w-60">{QUALIFICATION[k].hint}</p></div>))}</dl>
+      <Card open title="Your position" className="lg:col-span-6" onBlank={() => s.clear('fit')}>
+        <div className="flex h-5 gap-0.5" aria-hidden>{ORDER.map(k => <span key={k} className={`min-w-0 cursor-pointer transition-[flex-grow,opacity] duration-500 ${COLOUR[k]} ${s.uses('fit') && !s.has('fit', k) ? 'opacity-40' : ''}`} data-pick style={{ flexGrow: value(k).jobs, flexBasis: 0 }} onClick={() => toggle(k)} />)}</div>
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">{ORDER.map(k => (
+          <button key={k} aria-pressed={s.has('fit', k)} onClick={() => toggle(k)} className={`flex flex-col border-l-2 p-3 text-left hover:bg-surface-2 ${s.has('fit', k) ? 'border-ink bg-surface-2' : 'border-transparent'} ${s.uses('fit') && !s.has('fit', k) ? 'opacity-50' : ''}`}>
+            <span className="num block text-4xl">{value(k).jobs}{value(k).jobs !== value(k).base && <span className="text-base text-faint"> of {value(k).base}</span>}</span><span className="mt-1 block text-sm"><i className={`mr-2 inline-block size-2.5 ${COLOUR[k]}`} />{QUALIFICATION[k].label}</span><span className="sub mt-1 block max-w-60">{QUALIFICATION[k].hint}</span></button>))}</div>
       </Card>
-      <Card title="What to learn next" sub="Required skills you don't have. Jobs unlocked means: with this one skill you would qualify." className="lg:col-span-3">
+      <Card title="Where your chances are" sub="From the industry over the level to your fit. Select a stage or a band between two of them." className="lg:col-span-6" onBlank={() => (['industries', 'levels', 'fit'] as const).forEach(dim => s.clear(dim))}><FitFlow d={d} /></Card>
+      <Card title="What to learn next" sub="Required skills you don't have. Jobs unlocked means: with this one skill you would qualify." className="lg:col-span-3" onBlank={() => s.clear('skills', d.gaps.map(g => g.id))}>
         {d.gaps.length ? <table className="tbl"><thead><tr><th>Skill</th><th className="!text-right">Required in</th><th className="!text-right">Jobs unlocked</th></tr></thead>
-          <tbody>{d.gaps.map(g => <tr key={g.id}><td><button className="text-left hover:underline" onClick={() => onSkill(g.id)}>{g.name}</button></td><td className="num text-right text-muted">{g.required}</td>
+          <tbody>{d.gaps.map(g => <tr key={g.id} data-pick className={`cursor-pointer hover:bg-surface-2 ${s.has('skills', g.id) ? 'bg-surface-2' : ''}`} onClick={() => skill(g)}>
+            <td><button aria-pressed={s.has('skills', g.id)} className={`text-left ${s.has('skills', g.id) ? 'font-semibold underline underline-offset-4' : ''}`}>{g.name}</button></td><td className="num text-right text-muted">{g.required}</td>
             <td className={`num text-right ${g.unlocks ? 'text-you-text' : 'text-faint'}`}>{g.unlocks ? `+${g.unlocks}` : '0'}</td></tr>)}</tbody></table> : <p className="text-sm text-muted">You have every required skill in these jobs.</p>}
       </Card>
-      <Card title="General skills" sub="What is expected beyond technology" className="lg:col-span-3"><Bars total={d.total} bars={d.general.map(s => ({ key: s.id, name: s.name, jobs: s.jobs, required: s.required, known: s.known, onClick: () => onSkill(s.id) }))} /><RequiredLegend /></Card>
+      <Card title="General skills" sub="What is expected beyond technology" className="lg:col-span-3" onBlank={() => s.clear('skills', d.general.map(k => k.id))}><Bars total={d.total} baseTotal={d.base_total} bars={d.general.map(bar)} /><RequiredLegend /></Card>
     </>
   )
 }

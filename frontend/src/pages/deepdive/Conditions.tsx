@@ -1,23 +1,18 @@
-import type { DeepDive } from '../../api'
-import { Bars } from '../../components/Bars'
-import { Card } from '../../components/ui'
-import { EDUCATION, LANGUAGES, percent, plural, SENIORITY, WORKING } from '../../format'
+import type { ChartValue, DeepDive } from '../../api'
+import { EDUCATION, LANGUAGES, SENIORITY, WORKING } from '../../format'
+import { Facet } from './Facet'
 
-const named = (names: Record<string, string>, values: { name: string | null; jobs: number }[]) => values.map(v => ({ key: v.name ?? '-', name: v.name ? names[v.name] ?? v.name : 'Not stated', jobs: v.jobs }))
+const named = (names: Record<string, string>) => (v: ChartValue) => v.name === 'none' ? 'Not stated' : names[v.name] ?? v.name
 
 export function ConditionsTab({ d }: { d: DeepDive }) {
-  const years = d.years.filter(y => y.name !== null).sort((a, b) => a.name! - b.name!)
+  const years = d.years.items.map(v => v.name).filter(y => y !== 'none').sort((a, b) => Number(a) - Number(b))
   return (
     <>
-      <Card title="Languages" sub="An ad written in a language requires C1 in it" className="lg:col-span-6">
-        {d.languages.length ? <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Language</th><th>Required</th><th>One of several</th><th>Optional</th><th>Usual level</th></tr></thead>
-          <tbody>{d.languages.map(l => <tr key={l.language}><td>{LANGUAGES[l.language] ?? l.language}</td>{[l.required, l.alternative, l.preferred].map((n, i) => <td key={i} className="num" title={plural(n, 'job')}>{n ? percent(n, d.total) : '–'}</td>)}<td className="num">{l.usual_level ?? '–'}</td></tr>)}</tbody></table></div>
-          : <p className="text-sm text-muted">No ad names a language.</p>}
-      </Card>
-      <Card open title="Level" className="lg:col-span-3"><Bars total={d.total} bars={named(SENIORITY, d.seniority)} /></Card>
-      <Card open title="Minimum experience" sub={years.length ? `Stated in ${plural(years.reduce((n, y) => n + y.jobs, 0), 'job')}` : undefined} className="lg:col-span-3"><Bars total={d.total} bars={years.map(y => ({ key: y.name!, name: `${y.name}+ years`, jobs: y.jobs }))} empty="No ad states years of experience." /></Card>
-      <Card open title="Where the work happens" className="lg:col-span-3"><Bars total={d.total} bars={named(WORKING, d.working_model)} /></Card>
-      <Card open title="Lowest accepted degree" className="lg:col-span-3"><Bars total={d.total} bars={named(EDUCATION, d.education)} /></Card>
+      <Facet dim="languages" chart={d.languages} d={d} name={v => LANGUAGES[v.name] ?? v.name} detail={v => v.usual_level ? ` · usually ${v.usual_level}` : ''} title="Required languages" sub="The language of an ad counts as required at C1. Every other language is optional unless the ad asks for it." className="lg:col-span-6" empty="No ad requires a language." />
+      <Facet open dim="levels" chart={d.levels} d={d} name={named(SENIORITY)} order={Object.keys(SENIORITY)} title="Level" className="lg:col-span-3" />
+      <Facet open dim="years" chart={d.years} d={d} name={v => v.name === 'none' ? 'Not stated' : `${v.name}+ years`} order={years} title="Minimum experience" className="lg:col-span-3" />
+      <Facet open dim="work" chart={d.work} d={d} name={named(WORKING)} order={Object.keys(WORKING)} title="Where the work happens" className="lg:col-span-3" />
+      <Facet open dim="education" chart={d.education} d={d} name={named(EDUCATION)} order={Object.keys(EDUCATION)} title="Lowest accepted degree" className="lg:col-span-3" />
     </>
   )
 }

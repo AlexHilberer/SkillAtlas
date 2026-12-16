@@ -4,11 +4,11 @@
 import { chromium } from 'playwright-core'
 
 const [base = 'http://localhost:8020', shots] = process.argv.slice(2)
-const TABS = { Skills: 'How skills connect', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Languages',
-               History: 'Number of postings over the years', Jobs: 'All jobs', Pipeline: 'How the data is made' }
+const TABS = { Skills: 'How skills connect', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Required languages',
+               History: 'Number of postings over the years', Jobs: 'All jobs' }
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : 'chrome' })
 const problems = []
-for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } })) {
+await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } }).map(async ([device, viewport]) => {
   const context = await browser.newContext({ viewport })
   const problem = text => problems.push(`${device}: ${text}`)
   const open = async (url, options) => {
@@ -67,11 +67,17 @@ for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height
     await page.goto(`${base}/`)
     await page.getByRole('heading', { name: 'Top 5 to apply to' }).waitFor()
   })
-  await step('replay', async () => {
-    await page.getByRole('button', { name: /^Play \d+ days/ }).click()
-    await page.getByText(/until \d+ \w+ \d{4}/).waitFor()
-    await page.getByRole('button', { name: 'Pause the replay' }).click()
-    await page.getByRole('slider', { name: 'Show jobs posted until this day' }).press('End')
+  await step('timeline', async () => {
+    const all = await number(), start = page.getByRole('slider', { name: 'Start of the span' }), end = page.getByRole('slider', { name: 'End of the span' })
+    await start.press('PageUp')
+    await page.getByText(/since \d+ \w+ \d{4}/).waitFor()
+    await page.waitForFunction(old => Number(document.querySelector('h1 span').getAttribute('aria-label')) < old, all)
+    await end.press('ArrowLeft')
+    await page.getByText(/from \d+ \w+ to \d+ \w+ \d{4}/).waitFor()
+    const box = await start.boundingBox()
+    await page.mouse.move(box.x + box.width * .6, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x, box.y + 20, { steps: 4 }); await page.mouse.up()
+    if (await start.inputValue() !== '0') problem('dragging the span does not move it to the start')
+    await start.press('Home'); await end.press('End')
     await page.getByText(/in the last \d+ days/).first().waitFor()
   })
   await step('filter is shared and remembered', async () => {
@@ -86,7 +92,7 @@ for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height
     await page.keyboard.press('Escape')
     await page.waitForFunction(old => Number(document.querySelector('h1 span').getAttribute('aria-label')) < old, before)
     await check('filtered')
-    for (const tab of ['Deep dive', 'Pipeline', 'Jobs']) {
+    for (const tab of ['Deep dive', 'Market', 'Jobs']) {
       await page.getByRole('link', { name: tab, exact: true }).click()
       await page.getByRole('button', { name: 'Remove filter English' }).waitFor()
     }
@@ -102,7 +108,8 @@ for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height
   })
   await step('job panel', async () => {
     const jobs = page.locator('ol.divide-y > li')
-    await jobs.first().getByRole('button').click()
+    // Both devices run at once, so each retires a different job.
+    await (device === 'phone' ? jobs.last() : jobs.first()).getByRole('button').click()
     const panel = page.getByRole('dialog', { name: 'Job details' })
     await panel.getByRole('heading', { name: 'Full description' }).waitFor()
     if (!/^https?:/.test(await panel.getByRole('link', { name: /^Open on/ }).first().getAttribute('href'))) problem('no link to the original ad')
@@ -121,6 +128,70 @@ for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height
       await check(`tab-${tab.toLowerCase().replace(' ', '-')}`)
     }
   })
+  await step('chart selection', async () => {
+    const tab = name => page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name }).click()
+    const bar = page.getByRole('status'), tags = bar.getByRole('button', { name: /^Remove / })
+    const count = async selected => { await bar.getByText(selected ? / of \d+ jobs?$/ : /^\d+ jobs?$/).first().waitFor(); await page.waitForLoadState('networkidle'); await page.waitForTimeout(150); return parseInt(await bar.innerText()) }
+    const expectTags = async (n, when) => { await page.waitForTimeout(150); if (await tags.count() !== n) problem(`${await tags.count()} instead of ${n} selected after ${when}`) }
+    await tab('Skills')
+    const all = await count(false)
+    await page.getByRole('button', { name: /^SQL: / }).press('Enter')
+    const one = await count(true)
+    if (one >= all) problem('selecting a skill does not narrow the jobs')
+    await tab('Market')
+    const industry = page.getByRole('listitem').getByRole('button', { name: /^IT & Software/ })
+    await industry.click()
+    await expectTags(2, 'adding an industry')
+    const two = await count(true)
+    if (two >= one) problem('the second chart does not narrow the jobs')
+    await tab('Jobs')
+    await page.getByText(new RegExp(`\\b${two}\\b`)).nth(1).waitFor()
+    await check('selection')
+    await tab('Market')
+    await industry.click()
+    await expectTags(1, 'clicking again')
+    await industry.click()
+    await page.getByRole('heading', { name: 'Who is hiring' }).click()
+    await expectTags(1, 'clicking beside the bars')
+    const cell = page.getByRole('button', { name: /^AWS in IT & Software/ })
+    await cell.click()
+    await expectTags(3, 'a heatmap cell')
+    await page.getByRole('heading', { name: 'Platforms by industry' }).click()
+    await expectTags(1, 'clearing the heatmap, which does not show SQL')
+    await tab('Jobs')
+    await page.getByRole('textbox', { name: 'Title or company' }).or(page.getByRole('searchbox')).first().press('Escape')
+    await expectTags(1, 'Escape in the search box')
+    await tab('Conditions')
+    await page.getByRole('button', { name: /^Senior/ }).click()
+    await expectTags(2, 'adding a level')
+    await page.keyboard.press('Escape')
+    await expectTags(0, 'Escape')
+    await tab('History')
+    await page.getByRole('slider', { name: 'Start of the span' }).press('PageUp')
+    await tags.first().waitFor()
+    const start = await page.getByRole('slider', { name: 'Start of the span' }).inputValue()
+    await tab('Market')
+    await tab('History')
+    await page.waitForTimeout(400)
+    if (await page.getByRole('slider', { name: 'Start of the span' }).inputValue() !== start) problem('the span is lost on a tab change')
+    await tab('Market')
+    await industry.click()
+    await expectTags(2, 'a span and an industry')
+    await page.getByRole('button', { name: 'Keep as filter' }).click()
+    await expectTags(1, 'keeping the industry as filter')
+    await page.getByRole('button', { name: 'Remove filter IT & Software' }).waitFor()
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    await page.getByRole('button', { name: /^Luxembourg: \d+ jobs/ }).press('Enter')
+    await page.waitForURL(/deep-dive/)
+    await expectTags(1, 'opening a town from the map')
+    if (await page.getByRole('button', { name: 'Remove filter Luxembourg' }).count()) problem('a town from the map became a stored filter')
+    await page.getByRole('link', { name: 'Overview', exact: true }).click()
+    await page.getByRole('link', { name: 'Deep dive', exact: true }).click()
+    await count(false)
+    await expectTags(0, 'leaving the deep dive')
+    await page.getByRole('button', { name: 'Remove filter IT & Software' }).waitFor()
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  })
   await step('settings', async () => {
     await page.getByRole('button', { name: /^Settings/ }).click()
     for (const tab of ['My profile', 'Companies', 'Searches', 'Review']) {
@@ -135,7 +206,7 @@ for (const [device, viewport] of Object.entries({ desktop: { width: 1440, height
     if (await intro().count()) problem('the intro plays although motion is reduced')
   })
   await page.close()
-}
+}))
 await browser.close()
 console.log(problems.length ? problems.join('\n') : 'all pages fine')
 process.exit(problems.length ? 1 : 0)

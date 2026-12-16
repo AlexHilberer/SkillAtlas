@@ -23,5 +23,5 @@ export function SkillTrend({ trend }: { trend: Trend }) {
     }
   }, [trend])
   if (trend.weeks.length < 2) return <p className="py-10 text-center text-sm text-muted">This needs jobs from at least two weeks.</p>
-  return <EChart option={option} className="h-56" label={`Weekly share of jobs that name ${trend.name}`} />
+  return <EChart option={option} className="h-56 lg:h-[34rem]" label={`Weekly share of jobs that name ${trend.name}`} />
 }

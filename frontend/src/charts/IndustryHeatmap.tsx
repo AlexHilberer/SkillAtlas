@@ -1,32 +1,34 @@
-import { useMemo } from 'react'
 import type { DeepDive } from '../api'
 import { industryName, percent } from '../format'
+import { useSelection, type Pick } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
-import { EChart } from './EChart'
-import { axis, C, tip, tooltip } from './theme'
 
-const ROWS = 9, COLUMNS = 8, COLUMNS_PHONE = 4
+const ROWS = 9, COLUMNS = 8, COLUMNS_PHONE = 3, BRIGHTEST = .6
 
-/** Share of an industry's jobs that name a platform. Industries with few jobs are marked on the axis. */
+/** Share of an industry's jobs that name a platform. A cell selects both, the headings select one. */
 export function IndustryHeatmap({ d }: { d: DeepDive }) {
+  const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
-  const option = useMemo(() => {
-    const platforms = d.skills.filter(s => s.category === 'platform').slice(0, ROWS).map(s => s.name).reverse()
-    const industries = d.industries.filter(i => i.name !== 'none').slice(0, wide ? COLUMNS : COLUMNS_PHONE)
-    const count = new Map(d.platform_industry.map(p => [`${p.platform}|${p.industry}`, p.jobs]))
-    const cells = industries.flatMap((ind, x) => platforms.map((p, y) => ({ value: [x, y, Math.round(100 * (count.get(`${p}|${ind.name}`) ?? 0) / ind.jobs)],
-      jobs: count.get(`${p}|${ind.name}`) ?? 0, platform: p, industry: ind })))
-    return {
-      grid: { left: 132, right: 10, top: 8, bottom: 96 },
-      tooltip: { ...tooltip, formatter: (p: { data: typeof cells[number] }) => tip(`${p.data.platform} in ${p.data.industry.name}`, `${p.data.jobs} of ${p.data.industry.jobs} jobs (${percent(p.data.jobs, p.data.industry.jobs)})`) },
-      xAxis: { type: 'category', data: industries.map(i => `${industryName(i.name)} (${i.jobs})`), ...axis, splitLine: { show: false }, axisLine: { show: false },
-               axisLabel: { ...axis.axisLabel, rotate: 32, width: 120, overflow: 'truncate', interval: 0 } },
-      yAxis: { type: 'category', data: platforms, ...axis, splitLine: { show: false }, axisLine: { show: false }, axisLabel: { ...axis.axisLabel, width: 122, overflow: 'truncate' } },
-      visualMap: { show: false, min: 0, max: 60, inRange: { color: ['#15191e', '#463214', '#a2681a', '#ffb84d'] } },
-      series: [{ type: 'heatmap', data: cells, itemStyle: { borderColor: C.surface, borderWidth: 3 },
-                 label: { show: true, fontSize: 11, formatter: (p: { data: typeof cells[number] }) => p.data.jobs ? `${p.data.value[2]}%` : '', color: '#fff', textBorderColor: '#0007', textBorderWidth: 2 },
-                 emphasis: { itemStyle: { borderColor: C.ink, borderWidth: 1 } } }],
-    }
-  }, [d, wide])
-  return <EChart option={option} className="h-96" label="Share of jobs per industry that name a platform" />
+  const platforms = d.skills.filter(k => k.category === 'platform').sort((a, b) => b.base - a.base).slice(0, ROWS)
+  const industries = d.industries.items.filter(i => i.name !== 'none').slice(0, wide ? COLUMNS : COLUMNS_PHONE)
+  const jobs = new Map(d.platform_industry.map(c => [`${c.platform}|${c.industry}`, c.jobs]))
+  const platform = (k: typeof platforms[number]): Pick => ({ dim: 'skills', value: k.id, label: k.name })
+  const industry = (name: string): Pick => ({ dim: 'industries', value: name, label: industryName(name) })
+  const heading = (p: Pick) => `font-mono text-[11px] leading-tight hover:text-ink ${s.has(p.dim, p.value) ? 'font-semibold text-ink underline underline-offset-4' : 'text-muted'}`
+  return (
+    <div role="group" aria-label="Share of jobs per industry that name a platform" className="grid gap-[3px]" style={{ gridTemplateColumns: `minmax(5.5rem, 1.5fr) repeat(${industries.length}, minmax(0, 1fr))` }}>
+      <span />
+      {industries.map(i => <button key={i.name} aria-pressed={s.has('industries', i.name)} className={`${heading(industry(i.name))} flex min-w-0 flex-col justify-end pb-2 text-center [overflow-wrap:anywhere]`} onClick={() => s.toggle(industry(i.name))}>{industryName(i.name)}<span className="text-faint">{i.jobs}</span></button>)}
+      {platforms.flatMap(p => [
+        <button key={p.id} aria-pressed={s.has('skills', p.id)} className={`${heading(platform(p))} truncate pr-2 text-right`} onClick={() => s.toggle(platform(p))}>{p.name}</button>,
+        ...industries.map(i => {
+          const n = jobs.get(`${p.id}|${i.name}`) ?? 0, share = i.jobs ? n / i.jobs : 0
+          const selected = s.has('skills', p.id) && s.has('industries', i.name)
+          return (
+            <button key={`${p.id}${i.name}`} disabled={!n && !selected} aria-pressed={selected} aria-label={`${p.name} in ${industryName(i.name)}: ${n} of ${i.jobs} jobs`} title={`${p.name} in ${industryName(i.name)}\n${n} of ${i.jobs} jobs`} onClick={() => s.toggle(platform(p), industry(i.name))}
+                    className={`num h-9 text-[11px] transition-colors duration-500 ${selected ? 'outline-2 outline-ink' : 'enabled:hover:outline enabled:hover:outline-faint'} ${share > .28 ? 'text-page' : 'text-ink'}`}
+                    style={{ background: `color-mix(in oklab, var(--color-market-text) ${Math.round(100 * Math.min(1, share / BRIGHTEST))}%, #15191e)` }}>{n > 0 && percent(n, i.jobs)}</button>)
+        })])}
+    </div>
+  )
 }

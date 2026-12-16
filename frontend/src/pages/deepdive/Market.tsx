@@ -1,19 +1,17 @@
 import type { DeepDive } from '../../api'
 import { IndustryHeatmap } from '../../charts/IndustryHeatmap'
-import { Bars } from '../../components/Bars'
 import { Card } from '../../components/ui'
-import { industryName, plural } from '../../format'
+import { industryName } from '../../format'
+import { Facet } from './Facet'
+import { useSelection } from './selection'
 
 export function MarketTab({ d }: { d: DeepDive }) {
+  const s = useSelection()
   return (
     <>
-      <Card title="Platforms by industry" sub="Share of an industry's jobs that name the platform. The number of jobs is in brackets." className="lg:col-span-4"><IndustryHeatmap d={d} /></Card>
-      <Card open title="Salary" sub="Per year, median of the ads that state one" className="lg:col-span-2">
-        {d.salary.jobs ? <p className="num text-4xl">€{Math.round(d.salary.low! / 1000)}k<span className="text-muted"> to </span>{Math.round(d.salary.high! / 1000)}k<span className="mt-2 block font-sans text-xs font-normal text-muted">from {plural(d.salary.jobs, 'job')}</span></p>
-          : <p className="text-sm text-muted">None of these ads states a salary.</p>}
-      </Card>
-      <Card title="Who is hiring" sub="Jobs per industry" className="lg:col-span-3"><Bars total={d.total} bars={d.industries.slice(0, 12).map(i => ({ key: i.name, name: industryName(i.name), jobs: i.jobs }))} /></Card>
-      <Card title="Typical tasks" className="lg:col-span-3"><Bars total={d.total} bars={d.tasks.map(t => ({ key: t.name, name: t.name, jobs: t.jobs }))} empty="Tasks are recognised with the next run." /></Card>
+      <Card title="Platforms by industry" sub="Share of an industry's jobs that name the platform. Select a cell, a platform or an industry." className="lg:col-span-6" onBlank={() => { s.clear('skills', d.skills.filter(k => k.category === 'platform').map(k => k.id)); s.clear('industries') }}><IndustryHeatmap d={d} /></Card>
+      <Facet dim="industries" chart={d.industries} d={d} name={v => industryName(v.name)} most={12} title="Who is hiring" sub="Share of jobs per industry" className="lg:col-span-3" />
+      <Facet dim="tasks" chart={d.tasks} d={d} name={v => v.name} title="Typical tasks" sub="Share of jobs that describe the task" className="lg:col-span-3" empty="No tasks recognised in these jobs." />
     </>
   )
 }

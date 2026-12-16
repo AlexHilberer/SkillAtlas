@@ -3,7 +3,7 @@ import { useSearch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { api, type Filters, type JobQuery } from '../api'
 import { industryName, LANGUAGES, SENIORITY, siteName, WORKING } from '../format'
-import { activeFilters, NO_FILTER, onlyFilters, useChange } from '../navigation'
+import { activeFilters, DEFAULT_DAYS, NO_FILTER, onlyFilters, useChange } from '../navigation'
 import { Icon } from './Icon'
 import { MultiSelect, type Option } from './MultiSelect'
 import { Select } from './ui'
@@ -64,7 +64,7 @@ export function FilterBar() {
         <button className="btn-light w-full md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="filter" className="size-3.5" />Filters{active.length > 0 && ` (${active.length})`}</button>
         <div className={`${open ? 'mt-3 grid grid-cols-2' : 'hidden'} gap-3 md:mt-0 md:flex md:flex-wrap md:items-end`}>
           {list('searches')}{list('industries')}{list('cities')}{list('languages')}{list('sites')}
-          <Select label="Posted in the last" value={value.days ?? 90} onChange={v => change({ days: v === '90' ? undefined : Number(v) })} options={PERIODS} all={null} />
+          <Select label="Posted in the last" value={value.days ?? DEFAULT_DAYS} onChange={v => change({ days: Number(v) === DEFAULT_DAYS ? undefined : Number(v) })} options={PERIODS} all={null} />
           {(more || hiddenActive) ? <>{list('skills')}
             <Select label="Level" value={value.seniority} onChange={seniority => change({ seniority })} options={Object.entries(SENIORITY)} />
             <Select label="Work" value={value.working_model} onChange={working_model => change({ working_model })} options={Object.entries(WORKING)} /></>

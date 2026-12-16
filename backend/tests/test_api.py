@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
-from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, SkillDecision
+from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, Run, SkillDecision
 from app.pipeline import run as daily
 from app.pipeline import scrape
 from app.taxonomy import find_skill
@@ -29,12 +29,14 @@ def test_writes_need_the_header(client):
     assert client.post('/api/profile/skills', json={'name': 'x'}, headers={'X-Requested-With': ''}).status_code == 403
 
 
-def test_pipeline_shows_failed_sites(client, fake, monkeypatch):  # noqa: F811
+def test_status_shows_failed_sites(client, db, fake, monkeypatch):  # noqa: F811
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: ([], 'blocked') if site == 'linkedin' else ([], None))
     daily.run_daily(get_settings())
-    data = client.get('/api/pipeline').json()
-    assert data['counts']['jobs'] == 2 and data['runs'][0]['status'] == 'partial'
-    assert data['runs'][0]['sites']['linkedin']['problem'] == 14 and data['storage']['bytes_per_text'] > 100
+    run = client.get('/api/status').json()['run']
+    db.add(Run(status='ok', finished_at=datetime.now(timezone.utc)))
+    db.commit()
+    assert client.get('/api/status').json()['run'] == run, 'a run without searches hides the blocked one'
+    assert run['status'] == 'partial' and len(run['sites']['linkedin']['problems']) == 14 and not run['sites']['indeed']['problems']
 
 
 def test_overview_counts_every_day_and_places_cities(client, db):
@@ -42,7 +44,7 @@ def test_overview_counts_every_day_and_places_cities(client, db):
     first.date_posted = date.today() - timedelta(days=3)
     db.commit()
     data = client.get('/api/overview').json()
-    assert len(data['daily']) == 90 and [d['jobs'] for d in data['daily'][-4:]] == [1, 0, 0, 1]
+    assert len(data['daily']) == 30 and [d['jobs'] for d in data['daily'][-4:]] == [1, 0, 0, 1]
     assert {c['name']: round(c['lat']) for c in data['cities']} == {'Saarbrücken': 49, 'Luxembourg': 50}
     assert 'AWS' in [p['name'] for p in data['platforms']] and 'AWS' not in [s['name'] for s in data['skills']]
 
@@ -51,7 +53,7 @@ def test_deepdive_separates_technical_and_general_skills(client):
     data = client.get('/api/deepdive', params={'cities': [c['id'] for c in client.get('/api/filters').json()['cities'] if c['country'] == 'Germany']}).json()
     names = {s['name']: s for s in data['skills']}
     assert data['total'] == 1 and names['Python']['required'] == 1 and 'Ansible' not in names
-    assert {lang['language']: lang['required'] for lang in data['languages']}['de'] == 1
+    assert {lang['name']: lang['jobs'] for lang in data['languages']['items']}['de'] == 1
     assert client.get('/api/deepdive', params={'skills': [names['Databricks']['id']]}).json()['total'] == 1
 
 
@@ -243,3 +245,60 @@ def test_language_filter_hides_jobs_that_need_another_language(client, db):
     db.commit()
     total = lambda *names: client.get('/api/jobs', params={'languages': names}).json()['total']  # noqa: E731
     assert [total(), total('de'), total('en'), total('en', 'fr'), total('de', 'en'), total('lb')] == [2, 1, 0, 1, 2, 0]
+
+
+@pytest.fixture
+def select_in_charts(client, db):
+    """Two jobs: German in Automotive, English in Finance. Returns the values of one chart for a selection."""
+    a, b = db.scalars(select(Company).order_by(Company.id))
+    a.industry, b.industry = 'Automotive', 'Finance'
+    db.commit()
+
+    def read(chart: str | None = None, **selection):
+        data = client.get('/api/deepdive', params=selection).json()
+        return {i['name']: (i['jobs'], i['base']) for i in data[chart]['items']} if chart else data
+    return read
+
+
+def test_a_chart_ignores_its_own_selection_and_follows_the_others(select_in_charts):
+    assert select_in_charts('industries', s_industries='Automotive') == {'Automotive': (1, 1), 'Finance': (1, 1)}
+    assert select_in_charts('languages', s_industries='Finance')['de'] == (0, 1)
+    assert select_in_charts('industries', s_languages='de') == {'Automotive': (1, 1), 'Finance': (0, 1)}
+    assert select_in_charts('industries', s_languages='de', s_industries='Finance') == {'Automotive': (1, 1), 'Finance': (0, 1)}
+    flow = select_in_charts(s_industries='Automotive')['flow']
+    assert {f['industry']: (f['jobs'], f['base']) for f in flow} == {'Automotive': (1, 1), 'Finance': (0, 1)}
+
+
+def test_chart_values_widen_and_skills_narrow_the_selection(client, select_in_charts):
+    assert select_in_charts(s_industries=['Automotive', 'Finance'])['total'] == 2
+    data = select_in_charts()
+    ids = {s['name']: s['id'] for s in data['skills']}
+    assert data['total'] == data['base_total'] == 2
+    both, one = select_in_charts(s_skills=[ids['Databricks'], ids['AWS']]), select_in_charts(s_skills=ids['AWS'])
+    assert (both['total'], one['total'], one['base_total']) == (0, 1, 2)
+    assert {s['id']: s['base'] for s in one['skills']} == {s['id']: s['jobs'] for s in data['skills']}
+    assert client.get('/api/jobs', params={'s_skills': ids['AWS']}).json()['total'] == 1
+
+
+def test_values_that_are_not_stated_can_be_selected(client, db, select_in_charts):
+    first, second = db.scalars(select(Posting).order_by(Posting.id))
+    first.education, second.education = None, 'master'
+    db.commit()
+    assert select_in_charts('education')['none'] == (1, 1)
+    assert select_in_charts(s_education='none')['total'] == client.get('/api/jobs', params={'s_education': 'none'}).json()['total'] == 1
+
+
+def test_filter_and_selection_work_together(client, select_in_charts):
+    data = select_in_charts(industries='Finance', s_languages='de')
+    assert (data['total'], data['base_total']) == (0, 1)
+
+
+def test_history_span_replaces_the_period(client, db, select_in_charts):
+    old = db.scalar(select(Posting).order_by(Posting.id))
+    old.date_posted = date.today() - timedelta(days=700)
+    db.commit()
+    span = {'s_from': (old.date_posted - timedelta(days=5)).isoformat(), 's_to': (old.date_posted + timedelta(days=5)).isoformat()}
+    assert select_in_charts()['total'] == 1 and select_in_charts(**span)['total'] == 1
+    assert client.get('/api/jobs', params=span).json()['jobs'][0]['id'] == old.id
+    points = client.get('/api/history', params=span | {'s_industries': 'Finance'}).json()['points']
+    assert (sum(p['jobs'] for p in points), sum(p['base'] for p in points)) == (1, 2)
