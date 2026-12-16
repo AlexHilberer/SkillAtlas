@@ -1,0 +1,24 @@
+# Test database with pgvector. Deletes everything: docker compose -f docker-compose.dev-db.yml down -v
+name: skillatlas-dev-db
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    container_name: skillatlas-dev-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:-skillatlas}
+      APP_PASSWORD: ${DEV_DB_PASSWORD:-skillatlas}
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5442}:5432"
+    volumes:
+      - dev-db-data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d skillatlas_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dev-db-data:

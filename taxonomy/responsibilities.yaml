@@ -1,0 +1,26 @@
+# Task descriptions are embedded and compared with these texts.
+Build data pipelines: Develop, build and maintain ETL and ELT data pipelines. Entwicklung und Wartung von Datenpipelines.
+Design data architecture: Design the architecture of data platforms, data warehouses and lakehouses. Konzeption von Datenarchitekturen.
+Model data: Create data models, data vault and star schemas. Erstellung von Datenmodellen.
+Integrate systems: Integrate source systems, interfaces and APIs. Anbindung von Quellsystemen und Schnittstellen.
+Ensure data quality: Monitor and improve data quality, governance and lineage. Sicherstellung der Datenqualität und Data Governance.
+Build dashboards and reports: Create dashboards, reports and KPIs for business users. Erstellung von Dashboards und Berichten.
+Analyse data: Analyse data and derive insights and recommendations. Analyse von Daten und Ableitung von Erkenntnissen.
+Train ML models: Develop, train and evaluate machine learning models. Entwicklung und Training von Machine-Learning-Modellen.
+Build AI applications: Develop applications with large language models, RAG and AI agents. Entwicklung von KI-Anwendungen und Agenten.
+Deploy and monitor models: Bring models into production and monitor them. Produktivsetzung und Überwachung von KI-Modellen.
+Operate cloud infrastructure: Set up and operate cloud infrastructure on Azure, AWS or Google Cloud. Aufbau und Betrieb von Cloud-Infrastruktur.
+Run container platforms: Operate Kubernetes clusters and container platforms. Betrieb von Kubernetes-Plattformen.
+Build CI/CD pipelines: Design and maintain CI/CD pipelines and deployment automation. Aufbau von CI/CD-Pipelines.
+Automate infrastructure: Automate infrastructure as code with Terraform and Ansible. Automatisierung der Infrastruktur.
+Monitor and troubleshoot: Monitoring, logging, incident response and troubleshooting. Überwachung, Fehleranalyse und Störungsbehebung.
+Secure systems: Implement security, compliance and access management. Umsetzung von IT-Sicherheit und Compliance.
+Develop software: Develop and maintain software, backend services and APIs. Entwicklung von Software und Backend-Diensten.
+Test and review code: Write automated tests and do code reviews. Automatisierte Tests und Code Reviews.
+Gather requirements: Gather and analyse requirements with business departments. Aufnahme und Analyse von Anforderungen mit Fachbereichen.
+Advise customers: Advise clients, run workshops and support presales. Beratung von Kunden und Durchführung von Workshops.
+Lead projects: Plan and lead projects, budgets and timelines. Leitung und Steuerung von Projekten.
+Lead and mentor people: Lead a team, mentor and coach colleagues. Führung von Teams und Mentoring.
+Document: Write technical documentation and define standards. Erstellung technischer Dokumentation und Standards.
+Support users: User support, training and second level support. Anwendersupport und Schulungen.
+Research new technology: Evaluate new technologies and build prototypes. Evaluierung neuer Technologien und Prototypen.

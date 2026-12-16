@@ -1,0 +1,338 @@
+# Seed dictionary: "Name | alias | alias". A leading ~ marks an ambiguous name: it is matched with exact case
+# and only counts next to another skill. New skills are learned in the database, not here.
+technical:
+  - Python
+  - SQL
+  - T-SQL | TSQL | Transact-SQL
+  - PL/SQL | PLSQL
+  - Java
+  - JavaScript
+  - TypeScript
+  - Scala
+  - ~R
+  - ~C
+  - C++ | cpp
+  - C# | CSharp
+  - .NET | dotnet | .NET Core
+  - ~Go
+  - Golang
+  - Rust
+  - Kotlin
+  - Ruby
+  - PHP
+  - ~Swift
+  - Perl
+  - MATLAB
+  - ~Julia
+  - ~SAS
+  - Bash | Shell Scripting | Shell-Scripting | Shell scripts | Shell-Skripte
+  - PowerShell
+  - ~Groovy
+  - HTML
+  - CSS
+  - YAML
+  - JSON
+  - XML
+  - GraphQL
+  - REST APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST
+  - gRPC
+  - DAX
+  - MDX
+  - Power Query | PowerQuery | M Language
+  - ABAP
+  - VBA
+  - NoSQL
+  - Cypher
+  - SPARQL
+  - Linux | Unix
+  - Windows Server
+  - TCP/IP
+  - Networking | Netzwerktechnik | Netzwerkkenntnisse
+  - Machine Learning | maschinelles Lernen | ML-Modelle | ML models | apprentissage automatique
+  - Deep Learning
+  - Natural Language Processing | NLP
+  - Computer Vision
+  - Large Language Models | LLM | LLMs | Large Language Model
+  - Generative AI | GenAI | Gen AI | Generative KI | IA générative
+  - Retrieval-Augmented Generation | RAG | Retrieval Augmented Generation
+  - Agentic AI | AI Agents | KI-Agenten | Agentic RAG | AI agent | agents IA
+  - Prompt Engineering
+  - Fine-Tuning | Finetuning | Fine Tuning
+  - Reinforcement Learning
+  - Time Series Analysis | Zeitreihenanalyse | Time Series | Zeitreihen | Séries temporelles
+  - Statistics | Statistik | statistiques
+  - Predictive Analytics | Predictive Modeling | Predictive Maintenance
+  - Recommender Systems | Recommendation Systems
+  - Embeddings
+  - Vector Databases | Vector Database | Vektordatenbank | Vektordatenbanken | Vector Store
+  - Knowledge Graphs | Knowledge Graph | Wissensgraph
+  - Model Deployment
+  - Big Data
+  - Relational Databases | relationale Datenbanken | RDBMS | bases de données relationnelles
+  - Stream Processing | Streaming Data | Event Streaming
+  - Cloud Computing | Cloud-Technologien | Cloud Technologies | Cloud Plattformen
+  - Distributed Systems | verteilte Systeme | systèmes distribués
+  - Cryptography | Kryptographie
+  - Identity and Access Management | IAM
+  - Cybersecurity | Cyber Security | IT-Sicherheit | IT Security | cybersécurité
+tool:
+  - Microsoft Azure | Azure
+  - AWS | Amazon Web Services
+  - Google Cloud | GCP | Google Cloud Platform
+  - STACKIT
+  - Oracle Cloud | OCI
+  - Databricks | Azure Databricks
+  - Microsoft Fabric | MS Fabric
+  - Snowflake
+  - BigQuery
+  - Amazon Redshift | Redshift
+  - Azure Synapse | Synapse Analytics | Azure Synapse Analytics
+  - Azure Data Factory | Data Factory | ADF
+  - Azure Data Lake | ADLS
+  - Azure DevOps
+  - Azure Machine Learning | Azure ML
+  - Azure AI Foundry | Microsoft Foundry | Azure OpenAI
+  - Azure Functions
+  - AWS Lambda
+  - AWS Glue
+  - Amazon S3 | AWS S3
+  - Amazon SageMaker | SageMaker
+  - Amazon Bedrock | AWS Bedrock
+  - Vertex AI
+  - Amazon EKS | EKS
+  - Azure Kubernetes Service | AKS
+  - Delta Lake
+  - Apache Iceberg | Iceberg
+  - Apache Hudi
+  - Apache Spark | PySpark | Spark SQL
+  - ~Spark
+  - Apache Kafka | Kafka
+  - Apache Flink | Flink
+  - Apache Airflow | Airflow
+  - Apache NiFi | NiFi
+  - Apache Hadoop | Hadoop
+  - Apache Hive | HiveQL
+  - Dagster
+  - Prefect
+  - dbt | data build tool
+  - Fivetran
+  - Airbyte
+  - Talend
+  - Informatica | PowerCenter
+  - Matillion
+  - SSIS | SQL Server Integration Services
+  - SSRS
+  - SSAS | Analysis Services
+  - Alteryx
+  - KNIME
+  - DataStage
+  - Microsoft SQL Server | SQL Server | MSSQL | MS SQL
+  - PostgreSQL | Postgres
+  - MySQL
+  - MariaDB
+  - Oracle Database | Oracle DB | Oracle-Datenbank | Oracle-Datenbanken
+  - MongoDB
+  - Cassandra
+  - Redis
+  - Elasticsearch | Elastic Stack | ELK | ELK Stack
+  - OpenSearch
+  - Neo4j
+  - ClickHouse
+  - DuckDB
+  - Trino
+  - Teradata
+  - Exasol
+  - IBM Db2 | DB2
+  - Azure Cosmos DB | Cosmos DB | CosmosDB
+  - TimescaleDB
+  - pgvector
+  - Pinecone
+  - Qdrant
+  - Weaviate
+  - SAP
+  - SAP HANA | S/4HANA | SAP S/4HANA | HANA
+  - SAP BW | BW/4HANA | SAP BW/4HANA
+  - SAP Analytics Cloud | SAC
+  - SAP Datasphere | Datasphere
+  - SAP BusinessObjects | BusinessObjects
+  - Salesforce
+  - ServiceNow
+  - Power BI | PowerBI
+  - Tableau
+  - Qlik | Qlik Sense | QlikView | Qlik Cloud
+  - Looker | LookML
+  - Grafana
+  - Apache Superset | Superset
+  - Metabase
+  - IBM Cognos | Cognos
+  - MicroStrategy
+  - Microsoft Excel | MS Excel | Excel
+  - Power Automate
+  - Power Apps | PowerApps
+  - Power Platform
+  - SharePoint
+  - Docker
+  - Podman
+  - Kubernetes | K8s
+  - OpenShift
+  - Helm
+  - Rancher
+  - Istio
+  - Terraform
+  - OpenTofu
+  - Pulumi
+  - Ansible
+  - ~Puppet
+  - ~Chef
+  - CloudFormation
+  - Bicep
+  - Crossplane
+  - Backstage
+  - Jenkins
+  - GitLab CI | GitLab CI/CD | GitLab-CI
+  - GitLab
+  - GitHub Actions
+  - GitHub
+  - Git
+  - Bitbucket
+  - Argo CD | ArgoCD
+  - Flux CD | FluxCD
+  - Tekton
+  - Artifactory
+  - SonarQube
+  - HashiCorp Vault
+  - Prometheus
+  - Datadog
+  - Dynatrace
+  - Splunk
+  - New Relic
+  - OpenTelemetry
+  - Zabbix
+  - Nagios
+  - Nginx
+  - Traefik
+  - RabbitMQ
+  - VMware | vSphere
+  - Proxmox
+  - Hyper-V
+  - Active Directory | Entra ID | Azure AD
+  - Keycloak
+  - PyTorch
+  - TensorFlow
+  - Keras
+  - scikit-learn | sklearn | scikit learn
+  - XGBoost
+  - Hugging Face | HuggingFace
+  - LangChain
+  - LangGraph
+  - LlamaIndex
+  - Semantic Kernel
+  - Microsoft Copilot | Copilot Studio | Copilot
+  - OpenAI
+  - Claude
+  - Ollama
+  - vLLM
+  - MLflow
+  - Kubeflow
+  - Weights & Biases
+  - pandas
+  - NumPy
+  - Polars
+  - SciPy
+  - OpenCV
+  - Jupyter
+  - FastAPI
+  - Flask
+  - Django
+  - Streamlit
+  - Spring Boot | SpringBoot
+  - Node.js | NodeJS
+  - React | React.js | ReactJS
+  - Angular
+  - Vue.js | VueJS
+  - Next.js
+  - JIRA
+  - Confluence
+  - Collibra
+  - Microsoft Purview | Purview
+  - Great Expectations
+  - DataHub
+  - Alation
+  - Cloudera
+  - Dataiku
+  - Dremio
+  - Unity Catalog
+  - Denodo
+  - Celonis
+  - n8n
+  - CUDA
+  - ROS | ROS2
+methodology:
+  - Agile | agiles Arbeiten | agile Methoden | agile Methodiken | agilen Methoden | agilen Umfeld | méthodes agiles | méthodologies agiles
+  - Scrum
+  - Kanban
+  - SAFe
+  - CI/CD | CICD | CI/CD-Pipelines | Continuous Integration | Continuous Delivery | Continuous Deployment
+  - DevOps
+  - DevSecOps
+  - GitOps
+  - DataOps
+  - MLOps
+  - LLMOps
+  - FinOps
+  - Site Reliability Engineering | SRE
+  - Platform Engineering
+  - Infrastructure as Code | IaC | Infrastructure-as-Code
+  - Observability | Observabilité
+  - Incident Management
+  - ITIL
+  - Test Automation | Testautomatisierung | Automated Testing | automatisierte Tests | tests automatisés
+  - Test-Driven Development | TDD
+  - Domain-Driven Design | DDD
+  - Clean Code
+  - Microservices | Microservice | Microservice-Architektur
+  - Event-Driven Architecture | Event-driven
+  - ETL | ELT | ETL/ELT | ETL-Prozesse | ETL-Strecken
+  - Data Modeling | Datenmodellierung | Data Modelling | Datenmodelle | Data Models | modélisation de données | modélisation des données
+  - Data Vault | Data Vault 2.0
+  - Dimensional Modeling | Star Schema | Sternschema | Kimball | Dimensional Modelling
+  - Data Warehousing | Data Warehouse | DWH | Data-Warehouse | Data Warehouses | entrepôt de données
+  - Data Lakehouse | Lakehouse
+  - Data Lake | Data Lakes
+  - Medallion Architecture | Medallion
+  - Data Mesh
+  - Data Governance | gouvernance des données
+  - Data Quality | Datenqualität | qualité des données
+  - Data Lineage
+  - Data Catalog | Datenkatalog
+  - Master Data Management | MDM | Stammdatenmanagement
+  - Data Visualization | Datenvisualisierung | Data Visualisation | visualisation de données
+  - Business Intelligence
+  - Self-Service BI | Self-Service Analytics
+  - Data Privacy | Datenschutz | DSGVO | GDPR | RGPD
+  - EU AI Act | AI Act
+  - A/B Testing | A/B-Tests
+  - Data Analysis | Datenanalyse | Data Analytics | Datenanalysen | analyse de données
+  - Feature Engineering
+  - Requirements Engineering | Anforderungsanalyse | Requirements Analysis | Anforderungsmanagement
+  - Project Management | Projektmanagement | gestion de projet
+  - Software Architecture | Softwarearchitektur | Software-Architektur
+  - High Availability | Hochverfügbarkeit | haute disponibilité
+  - ISO 27001
+  - Zero Trust
+soft:
+  - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication
+  - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe
+  - Leadership | Führungskompetenz | Führungserfahrung | leadership skills
+  - Problem Solving | Problemlösungskompetenz | problem-solving | Problemlösungsfähigkeit | lösungsorientiert | résolution de problèmes
+  - Analytical Thinking | analytisches Denken | analytische Fähigkeiten | analytical skills | analytische Denkweise | analytical mindset | esprit d'analyse | esprit analytique
+  - Independence | Eigenverantwortung | selbstständige Arbeitsweise | selbständige Arbeitsweise | eigenverantwortlich | eigenverantwortliches Arbeiten | Eigeninitiative | autonomie | autonome | self-driven | work independently
+  - Structured Working | strukturierte Arbeitsweise | strukturiert | strukturierte | rigueur
+  - Customer Focus | Kundenorientierung | kundenorientiert | customer-oriented | orientation client
+  - Stakeholder Management
+  - Mentoring | Coaching
+  - Creativity | Kreativität | créativité
+  - Flexibility | Flexibilität
+  - Willingness to Learn | Lernbereitschaft | eager to learn | Wissbegierde | curiosité | willingness to learn
+  - Reliability | Zuverlässigkeit | zuverlässig
+  - Presentation Skills | Präsentationsfähigkeiten | Präsentationsstärke

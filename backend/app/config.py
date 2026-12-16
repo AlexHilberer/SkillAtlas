@@ -1,0 +1,41 @@
+"""App settings from the project .env (repo root) and real environment variables (env wins)."""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=REPO_ROOT / '.env', extra='ignore')
+
+    database_url: str
+    model_endpoint: str = ''        # Foundry resource, e.g. https://<resource>.services.ai.azure.com
+    model_api_key: str = ''
+    model_name: str = 'gpt-6-luna'
+    model_embeddings_deployment: str = 'text-embedding-3-small'
+    llm_daily_token_cap: int = 20000
+    results_per_search: int = 50
+    search_pause_seconds: float = 20
+    raw_retention_days: int = 30    # original posting payload
+    text_retention_days: int = 30   # cleaned posting text, 0 = keep forever
+    taxonomy_dir: Path = REPO_ROOT / 'taxonomy'
+    oidc_issuer: str = ''           # empty = login disabled
+    oidc_client_id: str = ''
+    oidc_client_secret: str = ''
+    oidc_redirect_uri: str = ''
+    session_secret: str = ''
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.oidc_issuer)
+
+    @property
+    def models_enabled(self) -> bool:
+        return bool(self.model_endpoint and self.model_api_key)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

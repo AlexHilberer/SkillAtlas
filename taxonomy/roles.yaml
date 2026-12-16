@@ -1,0 +1,17 @@
+# First matching pattern wins, checked in this order against the job title (case-insensitive regex).
+- {name: MLOps Engineer, patterns: ['\bml\s?ops', '\bllm\s?ops']}
+- {name: AI Engineer, patterns: ['\b(gen)?(ai|ki|ia)\b.*(engineer|developer|entwickler|ingenieur|ingénieur|architect|specialist|spezialist)', '(engineer|developer|entwickler|ingenieur|ingénieur|architect).*\b(gen)?(ai|ki|ia)\b', '\bllm\b', 'generative', 'agentic']}
+- {name: ML Engineer, patterns: ['machine[\s-]?learning', '\bml\b', 'deep[\s-]?learning', 'computer vision']}
+- {name: BI Engineer, patterns: ['business[\s-]?intelligence', '\bbi\b', 'power\s?bi', 'tableau', '\b(dwh|data\s?warehouse)\b']}
+- {name: Analytics Engineer, patterns: ['analytics engineer']}
+- {name: Data Scientist, patterns: ['data\s?scien']}
+- {name: Data Architect, patterns: ['(data|daten).{0,12}archite[ck]t']}
+- {name: Data Engineer, patterns: ['\b(big\s)?data[\s-]*(platform\s|plattform\s)?(engineer|developer|entwickler|ingenieur|ingénieur|ops)', 'ingénieur.*(data|données)', 'dateningenieur', '\betl\b', 'databricks', 'snowflake']}
+- {name: Data Analyst, patterns: ['data analy', 'datenanaly', 'analyste.*données']}
+- {name: Platform Engineer, patterns: ['plat+form.{0,12}(engineer|ingenieur|ingénieur)']}
+- {name: Site Reliability Engineer, patterns: ['site[\s-]?reliability', '\bsre\b']}
+- {name: DevOps Engineer, patterns: ['dev\s?(sec)?\s?ops', 'kubernetes', 'ci/cd']}
+- {name: Cloud Engineer, patterns: ['cloud']}
+- {name: Security Engineer, patterns: ['secur', 'sicherheit', 'sécurité']}
+- {name: System Administrator, patterns: ['administrat', 'sysadmin', 'system\s?engineer', 'systemingenieur', 'ingénieur système']}
+- {name: Software Engineer, patterns: ['software', 'full[\s-]?stack', 'back[\s-]?end', 'front[\s-]?end', '(java|python|\.net|c\+\+|c#|web).*(developer|entwickler|engineer|développeur)', 'développeur', 'entwickler', 'developer']}

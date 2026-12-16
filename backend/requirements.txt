@@ -1,0 +1,7 @@
+# Shared by the API and the jobs image.
+alembic==1.20.1
+pgvector>=0.5,<1
+psycopg[binary]==3.3.10
+pydantic-settings==2.16.4
+PyYAML==6.0.4
+SQLAlchemy==2.1.10

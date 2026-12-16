@@ -1,0 +1,31 @@
+import pytest
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import ProgrammingError
+
+from app import taxonomy
+from app.models import DictionaryState, SearchLocation, Skill, SkillAlias
+
+
+def test_role_is_restricted_like_production(db):
+    with pytest.raises(ProgrammingError, match='permission denied'):
+        db.execute(text('CREATE SCHEMA forbidden'))
+
+
+def test_seed_is_loaded_once(db):
+    count = db.scalar(select(func.count()).select_from(Skill))
+    assert count > 280
+    taxonomy.sync(db)
+    assert db.scalar(select(func.count()).select_from(Skill)) == count
+    assert db.get(DictionaryState, 1).version == 1
+    assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg'}
+
+
+def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):
+    """Two seed entries sharing an alias would silently lose one."""
+    owner = {a.key: a.skill_id for a in db.scalars(select(SkillAlias))}
+    ids = {s.name: s.id for s in db.scalars(select(Skill))}
+    for entries in taxonomy.load('skills').values():
+        for entry in entries:
+            names = [n.strip() for n in entry.lstrip('~').split('|')]
+            for n in names:
+                assert owner[n.lower()] == ids[names[0]], f'{n} of {names[0]}'

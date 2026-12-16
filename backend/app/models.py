@@ -1,0 +1,289 @@
+"""Tables by layer: configuration, bronze (raw), silver (one row per real job), dictionary."""
+from datetime import date, datetime
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (ARRAY, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, Text,
+                        UniqueConstraint, func, text as sql)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+EMBEDDING_DIM = 512
+
+
+def fk(target: str, ondelete: str = 'CASCADE', **kw):
+    return mapped_column(ForeignKey(target, ondelete=ondelete), **kw)
+
+
+def timestamp(**kw):
+    return mapped_column(DateTime(timezone=True), **kw)
+
+
+# ---- configuration
+
+class Role(Base):
+    __tablename__ = 'role'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    title_patterns: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default='{}')
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class SearchRole(Base):
+    __tablename__ = 'search_role'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    term: Mapped[str] = mapped_column(Text, unique=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
+
+
+class SearchLocation(Base):
+    __tablename__ = 'search_location'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    linkedin_location: Mapped[str] = mapped_column(Text)
+    indeed_country: Mapped[str] = mapped_column(Text)
+    indeed_location: Mapped[str | None] = mapped_column(Text)
+    radius_km: Mapped[int] = mapped_column(Integer, server_default='40')
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
+
+
+class Profile(Base):
+    __tablename__ = 'profile'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    summary: Mapped[str] = mapped_column(Text, server_default='')
+    years_experience: Mapped[float | None] = mapped_column(Float)
+    seniority: Mapped[str | None] = mapped_column(Text)
+    education: Mapped[str | None] = mapped_column(Text)
+    languages: Mapped[dict] = mapped_column(JSONB, server_default='{}')  # {"de": "C2"}
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class ProfileSkill(Base):
+    __tablename__ = 'profile_skill'
+    skill_id: Mapped[int] = fk('skill.id', primary_key=True)
+
+
+# ---- bronze
+
+class Run(Base):
+    __tablename__ = 'run'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    started_at: Mapped[datetime] = timestamp(server_default=func.now())
+    finished_at: Mapped[datetime | None] = timestamp()
+    status: Mapped[str] = mapped_column(Text, server_default='running')  # running | ok | partial | failed
+    error: Mapped[str | None] = mapped_column(Text)
+    counts: Mapped[dict] = mapped_column(JSONB, server_default='{}')
+    llm_tokens: Mapped[int] = mapped_column(Integer, server_default='0')
+    embedding_tokens: Mapped[int] = mapped_column(Integer, server_default='0')
+    searches: Mapped[list['RunSearch']] = relationship(order_by='RunSearch.id')
+
+
+class RunSearch(Base):
+    __tablename__ = 'run_search'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[int] = fk('run.id')
+    search_role_id: Mapped[int] = fk('search_role.id')
+    search_location_id: Mapped[int] = fk('search_location.id')
+    site: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)  # ok | partial | failed | skipped
+    started_at: Mapped[datetime] = timestamp()
+    hours_old: Mapped[int] = mapped_column(Integer)
+    rows: Mapped[int] = mapped_column(Integer, server_default='0')
+    new_rows: Mapped[int] = mapped_column(Integer, server_default='0')
+    error: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (Index('ix_run_search_last', 'search_role_id', 'search_location_id', 'site', 'started_at'),)
+
+
+class BronzePosting(Base):
+    __tablename__ = 'bronze_posting'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    site: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict | None] = mapped_column(JSONB)
+    payload_hash: Mapped[str] = mapped_column(Text)
+    processed: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    first_seen: Mapped[datetime] = timestamp(server_default=func.now())
+    last_seen: Mapped[datetime] = timestamp(server_default=func.now())
+    __table_args__ = (UniqueConstraint('site', 'source_id'),)
+
+
+# ---- silver
+
+class Company(Base):
+    __tablename__ = 'silver_company'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
+    industry_source: Mapped[str | None] = mapped_column(Text)  # source | llm
+    industry_raw: Mapped[str | None] = mapped_column(Text)
+    size: Mapped[str | None] = mapped_column(Text)
+    revenue: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+
+
+class CompanyAlias(Base):
+    __tablename__ = 'company_alias'
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    company_id: Mapped[int] = fk('silver_company.id', index=True)
+
+
+class CompanyOverride(Base):
+    """Values entered in the web app. Scrapes never write here."""
+    __tablename__ = 'company_override'
+    company_id: Mapped[int] = fk('silver_company.id', primary_key=True)
+    name: Mapped[str | None] = mapped_column(Text)
+    industry: Mapped[str | None] = mapped_column(Text)
+    size: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class City(Base):
+    __tablename__ = 'city'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    region: Mapped[str | None] = mapped_column(Text)
+    country: Mapped[str] = mapped_column(Text)
+    __table_args__ = (UniqueConstraint('name', 'country'),)
+
+
+class Posting(Base):
+    __tablename__ = 'silver_posting'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    title_key: Mapped[str] = mapped_column(Text)
+    company_id: Mapped[int | None] = fk('silver_company.id', 'SET NULL', index=True)
+    role_id: Mapped[int | None] = fk('role.id', 'SET NULL', index=True)
+    role_source: Mapped[str | None] = mapped_column(Text)  # title | embedding | manual
+    seniority: Mapped[str | None] = mapped_column(Text)
+    years_min: Mapped[int | None] = mapped_column(Integer)
+    years_max: Mapped[int | None] = mapped_column(Integer)
+    education: Mapped[str | None] = mapped_column(Text)
+    employment_type: Mapped[str | None] = mapped_column(Text)
+    workload: Mapped[str | None] = mapped_column(Text)
+    working_model: Mapped[str | None] = mapped_column(Text)
+    salary_min: Mapped[int | None] = mapped_column(Integer)  # EUR per year
+    salary_max: Mapped[int | None] = mapped_column(Integer)
+    salary_source: Mapped[str | None] = mapped_column(Text)  # source | text | estimated
+    language: Mapped[str | None] = mapped_column(Text)
+    minhash: Mapped[list[int] | None] = mapped_column(ARRAY(BigInteger))
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+    date_posted: Mapped[date | None] = mapped_column(Date)
+    first_seen: Mapped[datetime] = timestamp()
+    last_seen: Mapped[datetime] = timestamp()
+    text: Mapped[str | None] = mapped_column(Text)  # cleaned markdown, emptied after the retention period
+    extracted_version: Mapped[int | None] = mapped_column(Integer)  # dictionary version, NULL = extract again
+    terms_counted: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    company: Mapped[Company | None] = relationship()
+    __table_args__ = (Index('ix_silver_posting_first_seen', 'first_seen'),)
+
+
+class PostingSource(Base):
+    __tablename__ = 'silver_posting_source'
+    bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)
+    posting_id: Mapped[int] = fk('silver_posting.id', index=True)
+    match_rule: Mapped[str] = mapped_column(Text)  # new | text | title_city | embedding | manual
+    score: Mapped[float | None] = mapped_column(Float)
+
+
+class DuplicateCandidate(Base):
+    __tablename__ = 'duplicate_candidate'
+    posting_a: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    posting_b: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    text_similarity: Mapped[float] = mapped_column(Float)
+    cosine: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(Text, server_default='pending')  # pending | different
+
+
+class PostingCity(Base):
+    __tablename__ = 'posting_city'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    city_id: Mapped[int] = fk('city.id', primary_key=True, index=True)
+
+
+class PostingSkill(Base):
+    __tablename__ = 'posting_skill'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    skill_id: Mapped[int] = fk('skill.id', primary_key=True, index=True)
+    importance: Mapped[str] = mapped_column(Text)  # required | preferred | unspecified
+    dictionary_version: Mapped[int] = mapped_column(Integer)
+
+
+class PostingLanguage(Base):
+    __tablename__ = 'posting_language'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    language: Mapped[str] = mapped_column(Text, primary_key=True)
+    level: Mapped[str | None] = mapped_column(Text)  # A1..C2
+    importance: Mapped[str] = mapped_column(Text)
+
+
+class Responsibility(Base):
+    __tablename__ = 'responsibility'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    description: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class PostingResponsibility(Base):
+    __tablename__ = 'posting_responsibility'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    responsibility_id: Mapped[int] = fk('responsibility.id', primary_key=True, index=True)
+    score: Mapped[float] = mapped_column(Float)
+
+
+# ---- dictionary
+
+class DictionaryState(Base):
+    __tablename__ = 'dictionary_state'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    version: Mapped[int] = mapped_column(Integer)
+    seed_hash: Mapped[str] = mapped_column(Text)
+
+
+class Skill(Base):
+    __tablename__ = 'skill'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    kind: Mapped[str] = mapped_column(Text)  # technical | tool | methodology | soft
+    ambiguous: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    origin: Mapped[str] = mapped_column(Text)  # seed | llm | manual
+    active: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
+    created_at: Mapped[datetime] = timestamp(server_default=func.now())
+    aliases: Mapped[list['SkillAlias']] = relationship(cascade='all, delete-orphan', passive_deletes=True)
+
+
+class SkillAlias(Base):
+    __tablename__ = 'skill_alias'
+    key: Mapped[str] = mapped_column(Text, primary_key=True)  # lower case
+    alias: Mapped[str] = mapped_column(Text)
+    skill_id: Mapped[int] = fk('skill.id', index=True)
+
+
+class SkillDecision(Base):
+    """One verdict per term, kept forever so that no term is sent to the LLM twice."""
+    __tablename__ = 'skill_decision'
+    term: Mapped[str] = mapped_column(Text, primary_key=True)  # lower case
+    display: Mapped[str] = mapped_column(Text)
+    verdict: Mapped[str] = mapped_column(Text)  # skill | alias | noise
+    target: Mapped[str | None] = mapped_column(Text)  # canonical skill name
+    kind: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[float] = mapped_column(Float)
+    postings: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text)  # applied | pending | rejected
+    decided_by: Mapped[str] = mapped_column(Text)  # llm | user
+    decided_at: Mapped[datetime] = timestamp(server_default=func.now())
+
+
+class TermWeek(Base):
+    """Weekly job counts of terms the dictionary does not know. Role 0 = other."""
+    __tablename__ = 'term_week'
+    term: Mapped[str] = mapped_column(Text, primary_key=True)
+    role_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[date] = mapped_column(Date, primary_key=True)
+    postings: Mapped[int] = mapped_column(Integer)
