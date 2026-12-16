@@ -37,25 +37,50 @@ VIEWS = {
         GROUP BY p.role, p.role_id, p.week, s.id, s.name, s.kind""",
     'gold_job_fit': """
         WITH weighted AS (
-            SELECT ps.posting_id, s.name, u.skill_id IS NOT NULL AS known,
+            SELECT ps.posting_id, s.name, ps.importance, u.skill_id IS NOT NULL AS known,
                    CASE ps.importance WHEN 'required' THEN 3 WHEN 'preferred' THEN 1 ELSE 2 END AS weight
             FROM posting_skill ps
             JOIN skill s ON s.id = ps.skill_id AND s.active AND s.kind <> 'soft'
             LEFT JOIN profile_skill u ON u.skill_id = ps.skill_id),
-        coverage AS (
-            SELECT posting_id,
-                   sum(weight) FILTER (WHERE known)::float / sum(weight) AS coverage,
+        skills AS (
+            SELECT posting_id, count(*) AS skills,
+                   coalesce(sum(weight) FILTER (WHERE known), 0)::float / sum(weight) AS coverage,
+                   avg(known::int) FILTER (WHERE importance = 'required')::float AS required_coverage,
                    coalesce(array_agg(name ORDER BY weight DESC, name) FILTER (WHERE known), '{}') AS matched,
                    coalesce(array_agg(name ORDER BY weight DESC, name) FILTER (WHERE NOT known), '{}') AS missing
             FROM weighted GROUP BY posting_id),
-        similarity AS (
-            SELECT p.id AS posting_id,
-                   least(1, greatest(0, (1 - (p.embedding <=> f.embedding) - 0.2) / 0.5)) AS similarity
+        spoken AS (
+            SELECT l.posting_id, l.language, l.level, l.importance,
+                   coalesce(f.languages ->> l.language >= coalesce(l.level, 'A1'), false) AS met
+            FROM posting_language l CROSS JOIN profile f WHERE f.id = 1),
+        language_gaps AS (
+            SELECT posting_id, array_agg('language:' || language || coalesce(' ' || level, '') ORDER BY language) AS gaps
+            FROM spoken s
+            WHERE NOT met AND (importance = 'required' OR (importance = 'alternative' AND NOT EXISTS (
+                SELECT 1 FROM spoken o WHERE o.posting_id = s.posting_id AND o.importance = 'alternative' AND o.met)))
+            GROUP BY posting_id),
+        rated AS (
+            SELECT p.id AS posting_id, coalesce(k.skills, 0) AS skills, coalesce(k.coverage, 0) AS coverage,
+                   coalesce(k.required_coverage, k.coverage, 0) AS required_coverage,
+                   coalesce(k.matched, '{}') AS matched, coalesce(k.missing, '{}') AS missing,
+                   least(1, greatest(0, (1 - (p.embedding <=> f.embedding) - 0.2) / 0.5)) AS similarity,
+                   coalesce(g.gaps, '{}')
+                   || CASE WHEN p.years_min > coalesce(f.years_experience, 0) + 1
+                           THEN ARRAY['experience:' || p.years_min] ELSE '{}' END
+                   || CASE WHEN array_position(ARRAY['vocational', 'bachelor', 'master', 'phd'], p.education)
+                           > coalesce(array_position(ARRAY['vocational', 'bachelor', 'master', 'phd'], f.education), 0)
+                           THEN ARRAY['education:' || p.education] ELSE '{}' END AS gaps
             FROM silver_posting p CROSS JOIN profile f
-            WHERE f.id = 1 AND p.embedding IS NOT NULL AND f.embedding IS NOT NULL)
-        SELECT c.posting_id, coalesce(c.coverage, 0) AS coverage, s.similarity, c.matched, c.missing,
-               round((100 * (0.7 * coalesce(c.coverage, 0) + 0.3 * coalesce(s.similarity, 0)))::numeric)::int AS score
-        FROM coverage c LEFT JOIN similarity s ON s.posting_id = c.posting_id""",
+            LEFT JOIN skills k ON k.posting_id = p.id
+            LEFT JOIN language_gaps g ON g.posting_id = p.id
+            WHERE f.id = 1 AND p.extracted_version IS NOT NULL)
+        SELECT posting_id, skills, coverage, required_coverage, matched, missing, similarity, gaps,
+               round((100 * (0.7 * coverage + 0.3 * coalesce(similarity, 0)))::numeric)::int AS score,
+               CASE WHEN skills < 3 THEN 'unclear'
+                    WHEN required_coverage >= 0.6 AND cardinality(gaps) = 0 THEN 'qualified'
+                    WHEN required_coverage >= 0.4 AND cardinality(gaps) <= 1 THEN 'stretch'
+                    ELSE 'not_yet' END AS qualification
+        FROM rated""",
 }
 
 

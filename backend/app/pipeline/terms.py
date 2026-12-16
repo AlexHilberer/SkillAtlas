@@ -2,6 +2,7 @@
 import re
 
 from .clean import Line
+from .signals import DEGREES, LANGUAGE
 from .skills import Matcher
 
 WORD = r"[A-Za-zÀ-ÿ][\wÀ-ÿ+#./\-]*[\wÀ-ÿ+#]|[A-Z]"
@@ -16,7 +17,7 @@ def candidate_terms(lines: list[Line], matcher: Matcher) -> dict[str, str]:
     for line in lines:
         if line.section not in ('requirements', 'preferred', 'tasks'):
             continue
-        for n, chunk in enumerate(re.split(r'[,;:()!?"“”„]|\.\s|\s[–\-/&]\s', line.text)):
+        for n, chunk in enumerate(re.split(r'[,;:()!?"“”„]|\.\s|\s[–\-/&]\s', _hide_known(line.text, matcher))):
             words = re.findall(WORD, chunk)
             if n == 0 and words and not _is_distinctive(words[0]):
                 words = words[1:]
@@ -26,9 +27,16 @@ def candidate_terms(lines: list[Line], matcher: Matcher) -> dict[str, str]:
                     if not all(_looks_like_name(w) for w in gram) or gram[0].lower() in LEADING or gram[-1].lower() in LEADING:
                         continue
                     term = ' '.join(gram)
-                    if len(term) > 1 and not matcher.find(term):
+                    if len(term) > 1 and term.lower() not in matcher.skill_ids:
                         found.setdefault(term.lower(), term)
     return found
+
+
+def _hide_known(text: str, matcher: Matcher) -> str:
+    """Removes known skills, languages and degrees, so that their parts are not taken for new terms."""
+    for pattern in (matcher.plain, LANGUAGE, *DEGREES.values()):
+        text = pattern.sub(' , ', text)
+    return text
 
 
 def _looks_like_name(word: str) -> bool:

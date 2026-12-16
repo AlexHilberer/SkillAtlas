@@ -91,3 +91,13 @@ def test_second_run_adds_nothing(db):
     assert jobs(db, ('indeed', payload())) == 1
     db.expire_all()
     assert before < db.scalar(select(Posting)).last_seen <= datetime.now(timezone.utc)
+
+
+def test_translated_ad_with_the_same_title_is_merged(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, description=ENGLISH))) == 2
+    extract(db)
+    for posting in db.scalars(select(Posting)):
+        posting.embedding = [1.0] + [0.0] * 511
+    db.flush()
+    resolve_with_embeddings(db)
+    assert db.scalar(select(func.count()).select_from(Posting)) == 1

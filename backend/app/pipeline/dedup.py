@@ -27,6 +27,7 @@ MAYBE_SAME_TEXT = 0.5
 SAME_TITLE = 85
 SAME_MEANING = 0.95
 TRANSLATION_MEANING = 0.7
+SAME_TITLE_TRANSLATION = 0.85
 
 
 def minhash(text: str) -> list[int]:
@@ -192,7 +193,8 @@ def resolve_with_embeddings(db) -> dict:
         if a is None or b is None or a.embedding is None or b.embedding is None:
             continue
         pair.cosine = cosine(a.embedding, b.embedding)
-        if pair.cosine >= SAME_MEANING:
+        translated = a.language != b.language and a.title_key == b.title_key
+        if pair.cosine >= (SAME_TITLE_TRANSLATION if translated else SAME_MEANING):
             merge_postings(db, keep=a, drop=b, rule='embedding', score=pair.cosine)
             merged += 1
     db.flush()
@@ -200,7 +202,7 @@ def resolve_with_embeddings(db) -> dict:
 
 
 def _propose_translations(db) -> None:
-    """Same company and city, different language, similar meaning. Never merged automatically."""
+    """Same company and city, different language, similar meaning."""
     recent = datetime.now(timezone.utc) - timedelta(days=2)
     for new in db.scalars(select(Posting).where(Posting.first_seen >= recent, Posting.embedding.is_not(None))).all():
         others = db.scalars(select(Posting).where(

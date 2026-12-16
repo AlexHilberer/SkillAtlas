@@ -1,0 +1,55 @@
+"""Commands:
+  python -m app.cli run                          migrate, then the whole daily run
+  python -m app.cli process                      the daily run without scraping
+  python -m app.cli migrate                      create or update the tables
+  python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
+import logging
+import sys
+from pathlib import Path
+
+from sqlalchemy import text
+
+from .config import REPO_ROOT, get_settings
+from .db import engine, session_scope
+
+MIGRATION_LOCK_ID = 715002
+
+
+def migrate() -> None:
+    """The API and the jobs container may start together, so only one migrates at a time."""
+    from alembic import command
+    from alembic.config import Config
+
+    from . import taxonomy
+    with engine().connect() as lock:
+        lock.execute(text('SELECT pg_advisory_xact_lock(:id)'), {'id': MIGRATION_LOCK_ID})
+        command.upgrade(Config(str(REPO_ROOT / 'backend' / 'alembic.ini')), 'head')
+        with session_scope() as db:
+            taxonomy.sync(db)
+
+
+def main(args: list[str]) -> int:
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
+    logging.getLogger('alembic.runtime.plugins').setLevel(logging.WARNING)
+    if args in (['run'], ['process']):
+        from .pipeline.run import run_daily
+        migrate()
+        status = run_daily(get_settings(), with_scrape=args == ['run'])
+        print(f'run finished: {status}')
+        return 1 if status == 'failed' else 0
+    if args == ['migrate']:
+        migrate()
+        return 0
+    if len(args) == 2 and args[0] == 'import-profile':
+        from .profile_import import import_profile
+        migrate()
+        with session_scope() as db:
+            result = import_profile(db, Path(args[1]))
+        print(result)
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
