@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { api, type SearchLocation } from '../api'
+import { Icon } from '../components/Icon'
+import { Card, ErrorText, Loaded, Page, Select } from '../components/ui'
+
+const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, c[0].toUpperCase() + c.slice(1)] as [string, string])
+const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true }
+
+export function SearchesPage() {
+  const query = useQuery({ queryKey: ['searches'], queryFn: api.searches })
+  const qc = useQueryClient()
+  const done = { onSuccess: (d: Awaited<ReturnType<typeof api.searches>>) => qc.setQueryData(['searches'], d) }
+  const save = useMutation({ mutationFn: (v: { kind: 'roles' | 'locations'; id: number | null; body: unknown }) => api.saveSearch(v.kind, v.id, v.body), ...done })
+  const remove = useMutation({ mutationFn: (v: { kind: 'roles' | 'locations'; id: number }) => api.deleteSearch(v.kind, v.id), ...done })
+  const [term, setTerm] = useState('')
+  const [place, setPlace] = useState(NEW)
+  const addRole = (e: FormEvent) => { e.preventDefault(); save.mutate({ kind: 'roles', id: null, body: { term } }, { onSuccess: () => setTerm('') }) }
+  const addPlace = (e: FormEvent) => {
+    e.preventDefault()
+    save.mutate({ kind: 'locations', id: null, body: { ...place, indeed_location: place.indeed_location || null } }, { onSuccess: () => setPlace(NEW) })
+  }
+  const active = (list?: { enabled: boolean }[]) => list?.filter(x => x.enabled).length ?? 0
+  const count = active(query.data?.roles) * active(query.data?.locations) * 2
+  return (
+    <Page title="Searches" sub={query.data && `${count} searches per run: every active role at every active place, on LinkedIn and Indeed`}>
+      <ErrorText error={save.error ?? remove.error} />
+      <Loaded query={query}>{d => (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card title="Roles to search for" sub="More searches mean more requests and a higher risk that LinkedIn blocks them">
+            <ul className="divide-y divide-line">{d.roles.map(r => (
+              <Entry key={r.id} name={r.term} enabled={r.enabled} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
+            <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">New role<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder="For example Cloud Architect" /></label><button className="btn" disabled={save.isPending}>Add</button></form>
+          </Card>
+          <Card title="Places">
+            <ul className="divide-y divide-line">{d.locations.map(l => (
+              <Entry key={l.id} name={l.name} detail={`LinkedIn: ${l.linkedin_location}. Indeed: ${l.indeed_location ?? 'whole country'}, ${l.radius_km} km`} enabled={l.enabled}
+                     onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
+            <form onSubmit={addPlace} className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className="label">Name<input className="input" required minLength={2} value={place.name} onChange={e => setPlace({ ...place, name: e.target.value })} placeholder="Trier" /></label>
+              <label className="label">Place on LinkedIn<input className="input" required minLength={2} value={place.linkedin_location} onChange={e => setPlace({ ...place, linkedin_location: e.target.value })} placeholder="Trier, Germany" /></label>
+              <Select label="Country on Indeed" all={null} value={place.indeed_country} onChange={v => setPlace({ ...place, indeed_country: v ?? 'germany' })} options={COUNTRIES} />
+              <label className="label">City on Indeed (empty: whole country)<input className="input" value={place.indeed_location ?? ''} onChange={e => setPlace({ ...place, indeed_location: e.target.value })} placeholder="Trier" /></label>
+              <label className="label">Radius in km<input className="input" type="number" min={0} max={200} value={place.radius_km} onChange={e => setPlace({ ...place, radius_km: Number(e.target.value) })} /></label>
+              <button className="btn self-end" disabled={save.isPending}>Add place</button>
+            </form>
+          </Card>
+        </div>)}
+      </Loaded>
+    </Page>
+  )
+}
+
+function Entry({ name, detail, enabled, onToggle, onDelete }: { name: string; detail?: string; enabled: boolean; onToggle: () => void; onDelete: () => void }) {
+  return (
+    <li className="flex items-center gap-3 py-2 text-sm">
+      <label className="flex min-w-0 flex-1 items-center gap-3"><input type="checkbox" className="size-4 accent-accent" checked={enabled} onChange={onToggle} />
+        <span className={enabled ? '' : 'text-muted'}>{name}{detail && <span className="sub block">{detail}</span>}</span></label>
+      <button className="p-1 text-faint hover:text-ink" aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete the search “${name}”? Collected jobs stay.`)) onDelete() }}><Icon name="trash" /></button>
+    </li>
+  )
+}

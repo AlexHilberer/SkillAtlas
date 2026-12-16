@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-page: #0e131c;
+  --color-surface: #151b27;
+  --color-surface-2: #1d2533;
+  --color-line: #2a3343;
+  --color-ink: #e8ebf2;
+  --color-muted: #a0a9ba;
+  --color-faint: #7d879a;
+  --color-accent: #3987e5;
+  --color-accent-dim: #1c5cab;
+  --color-link: #7db3f2;
+  --color-good: #4cc38a;
+  --color-warn: #f0b13c;
+  --color-bad: #f08080;
+}
+
+html { color-scheme: dark; }
+body { @apply bg-page text-ink antialiased; font-feature-settings: "tnum"; }
+
+@layer base {
+  button, a, select, summary { @apply cursor-pointer; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+}
+
+@layer components {
+  .card { @apply rounded-xl bg-surface border border-line p-4 md:p-5; }
+  .title { @apply text-sm font-semibold text-ink; }
+  .sub { @apply text-xs text-muted; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-white bg-[#2268c4] hover:bg-[#2a74d3] disabled:opacity-40; }
+  .btn-light { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-ink bg-surface-2 border border-line hover:border-faint disabled:opacity-40; }
+  .input { @apply max-w-full rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm text-ink placeholder:text-faint; }
+  .link { @apply text-link hover:underline; }
+  .badge { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium; }
+  .chip { @apply inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-2 py-1 text-xs; }
+  .tbl { @apply w-full text-sm; }
+  .tbl th { @apply text-left text-xs font-medium text-muted border-b border-line px-2 py-2; }
+  .tbl td { @apply border-b border-line px-2 py-2 align-top; }
+  .label { @apply flex min-w-0 max-w-full flex-col gap-1 text-xs text-muted; }
+}
+
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}

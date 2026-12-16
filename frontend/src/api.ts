@@ -1,0 +1,123 @@
+// Typed client for the API.
+export type Importance = 'required' | 'alternative' | 'preferred' | 'unspecified'
+export type Kind = 'technical' | 'tool' | 'methodology' | 'soft'
+export type Qualification = 'qualified' | 'stretch' | 'not_yet' | 'unclear'
+export type Filters = {
+  roles: { id: number; name: string; jobs: number }[]; cities: { id: number; name: string; country: string; jobs: number }[]
+  industries: string[]; languages: string[]
+}
+export type JobQuery = {
+  role_id?: number; city_id?: number; country?: string; seniority?: string; industry?: string; working_model?: string
+  language?: string; days?: number; q?: string; qualification?: string; sort?: string; company_id?: number; skill_id?: number; offset?: number
+}
+export type Language = { language: string; level: string | null; importance: Importance }
+export type Job = {
+  id: number; title: string; company_id: number | null; company: string | null; industry: string | null; role: string
+  seniority: string | null; years_min: number | null; years_max: number | null; education: string | null
+  employment_type: string | null; workload: string | null; working_model: string | null
+  salary_min: number | null; salary_max: number | null; salary_source: string | null; ad_language: string | null
+  date_posted: string | null; first_seen: string; last_seen: string; score: number | null; qualification: Qualification | null
+  gaps: string[] | null; matched: string[] | null; missing: string[] | null; required_coverage: number | null; similarity: number | null
+  cities: string[] | null; languages: Language[] | null
+}
+export type JobDetail = Job & {
+  text: string | null; responsibilities: string[]
+  sources: { id: number; site: string; url: string; first_seen: string; last_seen: string; match_rule: string; score: number | null; splittable: boolean }[]
+  skills: { id: number; name: string; kind: Kind; importance: Importance; known: boolean }[]
+}
+export type SkillDemand = { id: number; name: string; kind: Kind; origin: string; jobs: number; required: number; preferred: number; known: boolean }
+type Count = { name: string | null; jobs: number }
+export type Demand = {
+  total: number; skills: SkillDemand[]; responsibilities: { name: string; jobs: number }[]; pairs: { a: string; b: string; jobs: number }[]
+  languages: { language: string; required: number; alternative: number; preferred: number; usual_level: string | null }[]
+  seniority: Count[]; education: Count[]; working_model: Count[]; employment_type: Count[]
+  experience: { median: number | null; jobs: number }; salary: { low: number | null; high: number | null; jobs: number }
+}
+export type Trend = { name: string; weeks: { week: string; total: number; jobs: number; approximate?: boolean }[] }
+export type Run = {
+  id: number; started_at: string; finished_at: string | null; status: string; error: string | null; counts: Record<string, number>
+  llm_tokens: number; embedding_tokens: number; sites: Record<string, { ok: number; problem: number; rows: number; errors: string[] }>
+}
+export type Overview = {
+  kpis: { new_week: number; new_month: number; jobs: number; companies: number; sources: number; skills: number; learned_skills: number }
+  qualification: Partial<Record<Qualification, number>>; roles: { role_id: number | null; role: string; jobs: number }[]
+  emerging: { enough_history: boolean; skills: { id: number; name: string; jobs: number; share: number; share_before: number | null }[] }
+  learned: { id: number; name: string; kind: Kind; created_at: string; jobs: number }[]; runs: Run[]
+  storage: { texts: number; bytes_per_text: number; text_bytes: number; month_jobs: number; database_bytes: number; jobs_per_year: number; text_bytes_per_year: number; text_retention_days: number }
+}
+export type Profile = {
+  summary: string; years_experience: number | null; education: string | null; languages: Record<string, string>; stale: boolean
+  skills: { id: number; name: string; kind: Kind; jobs: number }[]
+}
+export type Override = { name?: string | null; industry?: string | null; size?: string | null; website?: string | null; address?: string | null; notes?: string | null }
+export type Company = {
+  id: number; name: string; industry: string | null; industry_source: string | null; size: string | null; revenue: string | null
+  website: string | null; address: string | null; description: string | null; notes: string | null; jobs: number; cities: string[] | null
+}
+export type CompanyDetail = Omit<Company, 'jobs' | 'cities'> & {
+  scraped: Override & { industry_raw: string | null }; override: Override; aliases: string[]; skills: { name: string; jobs: number }[]
+}
+export type Decision = { term: string; display: string; verdict: string; target: string | null; kind: Kind | null; confidence: number; postings: number; status: string; decided_by: string }
+export type Duplicate = {
+  posting_a: number; posting_b: number; text_similarity: number; cosine: number | null; title_a: string; title_b: string
+  company_a: string | null; company_b: string | null; language_a: string | null; language_b: string | null
+}
+export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[] }
+export type SearchRole = { id: number; term: string; enabled: boolean }
+export type SearchLocation = { id: number; name: string; linkedin_location: string; indeed_country: string; indeed_location: string | null; radius_km: number; enabled: boolean }
+export type Searches = { roles: SearchRole[]; locations: SearchLocation[] }
+export type Me = { enabled: boolean; user: { name: string | null; email: string | null } | null }
+
+async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method, headers: { 'X-Requested-With': 'SkillAtlas', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const detail = await res.json().then(j => typeof j.detail === 'string' ? j.detail : j.detail?.[0]?.msg, () => null)
+    throw new Error(detail ?? `The server answered with ${res.status}`)
+  }
+  return res.json()
+}
+
+const qs = (p: Record<string, string | number | undefined>) => {
+  const s = new URLSearchParams()
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== '') s.set(k, String(v))
+  return s.size ? `?${s}` : ''
+}
+const term = (t: string) => t.split('/').map(encodeURIComponent).join('/')
+
+export const api = {
+  me: async (): Promise<Me | null> => {
+    const res = await fetch('/api/auth/me')
+    if (res.status === 401) return null
+    if (!res.ok) throw new Error(`The server answered with ${res.status}`)
+    return res.json()
+  },
+  logout: () => req('POST', '/auth/logout'),
+  overview: () => req<Overview>('GET', '/api/overview'),
+  filters: () => req<Filters>('GET', '/api/filters'),
+  demand: (q: JobQuery) => req<Demand>('GET', `/api/demand${qs(q)}`),
+  trend: (id: number, role_id?: number) => req<Trend>('GET', `/api/trend/${id}${qs({ role_id })}`),
+  jobs: (q: JobQuery) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
+  job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
+  learnNext: (q: JobQuery) => req<{ id: number; name: string; jobs: number; required: number }[]>('GET', `/api/learn-next${qs(q)}`),
+  mergeJobs: (keep: number, drop: number) => req('POST', `/api/jobs/${keep}/merge/${drop}`),
+  different: (a: number, b: number) => req('POST', `/api/duplicates/${a}/${b}/different`),
+  split: (id: number) => req('POST', `/api/sources/${id}/split`),
+  companies: (q: { q?: string; industry?: string }) => req<{ companies: Company[]; industries: string[] }>('GET', `/api/companies${qs(q)}`),
+  company: (id: number) => req<CompanyDetail>('GET', `/api/companies/${id}`),
+  saveCompany: (id: number, body: Override) => req<CompanyDetail>('PUT', `/api/companies/${id}`, body),
+  mergeCompanies: (keep: number, drop: number) => req('POST', `/api/companies/${keep}/merge/${drop}`),
+  profile: () => req<Profile>('GET', '/api/profile'),
+  saveProfile: (body: Pick<Profile, 'summary' | 'years_experience' | 'education' | 'languages'>) => req<Profile>('PUT', '/api/profile', body),
+  addSkill: (name: string, kind: Kind) => req<Profile>('POST', '/api/profile/skills', { name, kind }),
+  removeSkill: (id: number) => req<Profile>('DELETE', `/api/profile/skills/${id}`),
+  dictionary: (q: string) => req<{ id: number; name: string; kind: Kind; jobs: number }[]>('GET', `/api/dictionary${qs({ q })}`),
+  review: () => req<Review>('GET', '/api/review'),
+  accept: (t: string, body: { target: string; kind: Kind }) => req<Review>('POST', `/api/decisions/${term(t)}/accept`, body),
+  reject: (t: string) => req<Review>('POST', `/api/decisions/${term(t)}/reject`),
+  searches: () => req<Searches>('GET', '/api/searches'),
+  saveSearch: (kind: 'roles' | 'locations', id: number | null, body: unknown) => req<Searches>(id ? 'PUT' : 'POST', `/api/searches/${kind}${id ? `/${id}` : ''}`, body),
+  deleteSearch: (kind: 'roles' | 'locations', id: number) => req<Searches>('DELETE', `/api/searches/${kind}/${id}`),
+}
