@@ -1,0 +1,17 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: [self-hosted, deploy]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sync files
+        run: rsync -a --inplace --exclude .git ./ "$DEPLOY_PATH/"
+      - name: Start
+        run: flock /home/pi/runner-work/.deploy.lock bash -c 'cd "$DEPLOY_PATH" && export COMPOSE_FILE=docker-compose.yml:docker-compose.external-db.yml && docker compose --profile jobs build && docker compose up -d --remove-orphans'

@@ -135,7 +135,7 @@ Without `OIDC_ISSUER` there is no login, so keep `WEB_BIND=127.0.0.1`. Any OpenI
 | `OIDC_ALLOWED_EMAILS` | your email in Authentik. Everybody else is rejected |
 | `SESSION_SECRET` | at least 32 random characters, for example from `openssl rand -hex 32` |
 
-The backend container must be able to reach Authentik. The reverse proxy must pass on `Host` and `X-Forwarded-Proto`.
+The backend container must be able to reach Authentik (`docker-compose.yml` maps `auth.hilberer.dev` to the host for the homelab). The reverse proxy must pass on `Host` and `X-Forwarded-Proto`.
 
 ## More job boards
 

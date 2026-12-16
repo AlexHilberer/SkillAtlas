@@ -29,6 +29,8 @@ services:
       OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       OIDC_ALLOWED_EMAILS: ${OIDC_ALLOWED_EMAILS:-}
+    extra_hosts:
+      - "auth.hilberer.dev:host-gateway"
 
   jobs:
     build:
