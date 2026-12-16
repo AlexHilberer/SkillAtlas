@@ -6,6 +6,7 @@ import pytest
 os.environ['DATABASE_URL'] = os.environ.get(
     'TEST_DATABASE_URL', 'postgresql+psycopg://skillatlas:skillatlas@localhost:5442/skillatlas_test')
 os.environ['SEARCH_PAUSE_SECONDS'] = '0'
+os.environ['LINKEDIN_DETAIL_PAUSE_SECONDS'] = '0'
 os.environ['MODEL_ENDPOINT'] = 'https://foundry.invalid'
 os.environ['MODEL_API_KEY'] = 'test-key'
 os.environ['TEXT_RETENTION_DAYS'] = '30'

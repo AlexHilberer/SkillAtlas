@@ -1,3 +1,4 @@
 -r requirements.txt
-python-jobspy>=1.5,<2
+# Below 1.6 because pipeline/linkedin_details.py calls a private JobSpy method.
+python-jobspy>=1.5,<1.6
 rapidfuzz>=3.14,<4

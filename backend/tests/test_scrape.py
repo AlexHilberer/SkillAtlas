@@ -1,0 +1,90 @@
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.models import BronzePosting, Run, RunSearch
+from app.pipeline import scrape
+from app.pipeline.linkedin_details import fetch_details
+
+
+def row(site='indeed', n=1, **kw):
+    return {'id': f'{site}-{n}', 'job_url': f'https://example.org/{site}/{n}', 'title': 'Data Engineer',
+            'company': 'Muster GmbH', 'location': 'Saarbrücken, SL, Germany', 'description': 'Python', **kw}
+
+
+@pytest.fixture
+def run(db):
+    r = Run()
+    db.add(r)
+    db.commit()
+    return r
+
+
+def searches(db, site):
+    return db.scalars(select(RunSearch).where(RunSearch.site == site).order_by(RunSearch.id)).all()
+
+
+def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: ([], 'status code 429') if site == 'linkedin' else ([row()], None))
+    totals = scrape.scrape(db, get_settings(), run.id)
+    assert {s.status for s in searches(db, 'indeed')} == {'ok'}
+    assert [s.status for s in searches(db, 'linkedin')][:3] == ['failed', 'failed', 'skipped']
+    assert totals['new_sources'] == 1
+
+
+def test_window_reaches_back_to_the_last_successful_search(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    first = searches(db, 'indeed')[0]
+    assert first.hours_old == scrape.MAX_WINDOW_HOURS
+    first.started_at = datetime.now(timezone.utc) - timedelta(hours=49.5)
+    db.add(RunSearch(run_id=run.id, search_role_id=first.search_role_id, search_location_id=first.search_location_id,
+                     site='indeed', status='failed', hours_old=1, started_at=datetime.now(timezone.utc)))
+    db.commit()
+    assert scrape._window_hours(db, first.search_role_id, first.search_location_id, 'indeed') == 56
+
+
+def test_sighting_without_description_keeps_the_stored_text(db):
+    assert scrape.store(db, 'linkedin', row('linkedin')) is True
+    db.commit()
+    assert scrape.store(db, 'linkedin', row('linkedin', description=None)) is False
+    assert db.scalar(select(BronzePosting)).payload['description'] == 'Python'
+
+
+def test_details_are_retried_later_and_fetched_once(db):
+    for n in (1, 2):
+        scrape.store(db, 'linkedin', row('linkedin', n, description=None))
+    db.commit()
+    calls = []
+
+    def fetch_one(source_id):
+        calls.append(source_id)
+        blocked = calls.count(source_id) == 1 and source_id == 'linkedin-1'
+        return ({}, True) if blocked else ({'description': 'SQL', 'salary_source': None}, False)
+
+    assert fetch_details(db, get_settings(), fetch_one) == {'details': 2, 'details_waiting': 0}
+    assert calls.count('linkedin-2') == 1 and calls.count('linkedin-1') == 2
+    assert fetch_details(db, get_settings(), fetch_one)['details'] == 0
+
+
+def test_details_stop_when_blocked_for_good(db):
+    for n in range(9):
+        scrape.store(db, 'linkedin', row('linkedin', n, description=None))
+    db.commit()
+    calls = []
+    result = fetch_details(db, get_settings(), lambda i: (calls.append(i) or {}, True))
+    assert result == {'details': 0, 'details_waiting': 9} and len(calls) == 5
+
+
+def test_fetch_reads_errors_from_jobspy_attributes(monkeypatch):
+    import jobspy
+    import pandas as pd
+    df = pd.DataFrame([row(min_amount=float('nan'), emails=['a@example.org'])])
+    df.attrs['errors'] = {'indeed': 'blocked'}
+    monkeypatch.setattr(jobspy, 'scrape_jobs', lambda **kw: df)
+    location = SimpleNamespace(linkedin_location='', indeed_location='', indeed_country='germany', radius_km=40)
+    rows, error = scrape.fetch('indeed', 'x', location, 24, 5)
+    assert error == 'blocked' and 'min_amount' not in rows[0] and 'emails' not in rows[0]
