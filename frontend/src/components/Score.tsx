@@ -1,9 +1,15 @@
+import type { CSSProperties } from 'react'
+
 /** Fit score from 0 to 100: 70% skills, 30% similarity of content. */
 export function Score({ score, large = false }: { score: number | null; large?: boolean }) {
+  const share = (score ?? 0) / 100
   return (
-    <span role="img" aria-label={score === null ? 'No fit score' : `Fit score ${score} of 100`} title="Fit score: 70% skills, 30% similarity of content" className={`block shrink-0 ${large ? 'w-24' : 'w-16'}`}>
-      <span className={`num block leading-none ${large ? 'text-5xl' : 'text-3xl'}`}>{score ?? '–'}</span>
-      <span className="mt-2 flex gap-0.5">{Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-1.5 flex-1 ${(score ?? 0) >= i * 10 + 5 ? 'bg-you' : 'bg-line'}`} />)}</span>
-    </span>
+    <svg viewBox="0 0 64 64" role="img" aria-label={score === null ? 'No fit score' : `Fit score ${score} of 100`} className={`shrink-0 ${large ? 'size-24' : 'size-16'}`}>
+      <title>Fit score: 70% skills, 30% similarity of content</title>
+      <circle cx="32" cy="32" r="28" className="fill-none stroke-line" strokeWidth="3.5" />
+      {share > 0 && <circle cx="32" cy="32" r="28" pathLength={1} className="animate-ring fill-none stroke-you" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${share} 1`}
+                            style={{ '--share': share } as CSSProperties} transform="rotate(-90 32 32)" />}
+      <text x="32" y="39" textAnchor="middle" className="fill-ink text-[20px] font-medium">{score ?? '–'}</text>
+    </svg>
   )
 }

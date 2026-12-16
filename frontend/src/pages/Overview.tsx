@@ -11,7 +11,7 @@ import { reducedMotion } from '../charts/theme'
 import { Bars, RequiredLegend } from '../components/Bars'
 import { Score } from '../components/Score'
 import { Card, Loaded, QualificationBadge } from '../components/ui'
-import { day, facts, gapText, plural, shortDay, siteName } from '../format'
+import { ago, day, facts, match, plural, shortDay, siteName } from '../format'
 import { onlyFilters, useChange } from '../navigation'
 import { useSelection } from './deepdive/selection'
 
@@ -80,8 +80,8 @@ function useCount(target: number) {
 function TopJobs({ filter, days }: { filter: JobQuery; days: number }) {
   const query = useQuery({ queryKey: ['recommendations', filter], queryFn: () => api.recommendations(filter), placeholderData: keepPreviousData })
   return (
-    <Card title="Top 5 to apply to" sub={`Best match with your profile among the jobs of the last ${days} days that are still online`}>
-      <Loaded query={query}>{jobs => jobs.length ? <ol className="divide-y divide-line border-t border-line">{jobs.map((j, i) => <JobRow key={j.id} j={j} rank={i + 1} />)}</ol>
+    <Card open title="Top 5 to apply to" sub={`Best match with your profile among the jobs of the last ${days} days that are still online`}>
+      <Loaded query={query}>{jobs => jobs.length ? <ol className="divide-y divide-line">{jobs.map((j, i) => <JobRow key={j.id} j={j} rank={i + 1} />)}</ol>
         : <p className="py-10 text-center text-sm text-muted">No open job matches your filters. Remove one or choose a longer period.</p>}</Loaded>
     </Card>
   )
@@ -89,21 +89,19 @@ function TopJobs({ filter, days }: { filter: JobQuery; days: number }) {
 
 function JobRow({ j, rank }: { j: Job; rank: number }) {
   const change = useChange()
+  const { have, missing } = match(j)
   return (
     <li className="animate-rise" style={{ animationDelay: `${rank * 60}ms` }}>
-      <button onClick={() => change({ job: j.id })} className="group -mx-3 flex w-[calc(100%+1.5rem)] items-start gap-5 px-3 py-5 text-left hover:bg-surface-2 md:items-center md:gap-8">
-        <span className="num hidden w-6 text-sm text-faint group-hover:text-market-text md:block">{rank}</span>
+      <button onClick={() => change({ job: j.id })} className="group -mx-3 flex w-[calc(100%+1.5rem)] items-start gap-5 px-3 py-6 text-left hover:bg-surface md:items-center md:gap-7">
         <Score score={j.score} />
         <span className="min-w-0 flex-1">
-          <span className="block text-base font-medium leading-snug group-hover:underline md:text-lg">{j.title}</span>
-          <span className="mt-0.5 block text-sm text-muted">{j.company ?? 'Company not named'}{j.industry && ` · ${j.industry}`} · {facts(j)}</span>
-          <span className="mt-1.5 block text-sm">
-            {!!j.matched?.length && <span className="text-you-text">{j.matched.length} of {j.matched.length + (j.missing?.length ?? 0)} skills match</span>}
-            {!!j.missing?.length && <span className="text-muted"> · missing {j.missing.slice(0, 3).join(', ')}{j.missing.length > 3 && ` and ${j.missing.length - 3} more`}</span>}
-            {!!j.gaps?.length && <span className="text-market-text"> · needs {j.gaps.map(gapText).join(', ')}</span>}
-          </span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span className="text-lg font-medium leading-snug group-hover:underline md:text-xl">{j.title}</span>
+            {j.qualification !== 'qualified' && <QualificationBadge value={j.qualification} />}</span>
+          <span className="mt-1 block text-sm text-muted">{j.company ?? 'Company not named'} · {facts(j)}</span>
+          <span className="mt-2 block text-sm leading-relaxed"><span className="text-you-text">{have}</span> <span className="text-muted">{missing}</span></span>
+          <span className="mt-1 block text-xs text-muted md:hidden">{ago(j.posted_on)}</span>
         </span>
-        <span className="hidden shrink-0 flex-col items-end gap-1.5 text-xs text-muted sm:flex"><QualificationBadge value={j.qualification} /><span>{day(j.posted_on)}</span><span>{j.sites.map(siteName).join(', ')}</span></span>
+        <span className="hidden shrink-0 text-right text-sm text-muted md:block">{ago(j.posted_on)}<span className="mt-1 block text-xs text-faint">{j.sites.map(siteName).join(', ')}</span></span>
       </button>
     </li>
   )

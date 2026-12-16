@@ -49,6 +49,24 @@ export function gapText(gap: string) {
 /** Links come from job boards, so only web addresses are accepted. */
 export const safeUrl = (url: string | null | undefined) => url && /^https?:\/\//i.test(url) ? url : undefined
 
+const AGO = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+/** "yesterday", "5 days ago" or "2 weeks ago". */
+export function ago(date: string) {
+  const days = Math.max(0, Math.floor((Date.now() - Date.parse(date)) / 86_400_000))
+  return days < 14 ? AGO.format(-days, 'day') : days < 60 ? AGO.format(-Math.round(days / 7), 'week') : AGO.format(-Math.round(days / 30), 'month')
+}
+
+const AND = new Intl.ListFormat('en', { type: 'conjunction' })
+/** What I have and what is missing for a job, as sentences. */
+export function match(j: Job): { have?: string; missing?: string } {
+  const have = j.matched?.length ?? 0, missing = j.missing ?? [], gaps = (j.gaps ?? []).map(gapText), all = have + missing.length
+  const names = missing.length > 4 ? [...missing.slice(0, 3), `${missing.length - 3} more`] : missing
+  return {
+    have: !all ? undefined : missing.length ? `You have ${have} of the ${all} skills.` : all === 1 ? 'You have the one skill it asks for.' : `You have all ${all} skills.`,
+    missing: [names.length && `Missing: ${AND.format(names)}.`, gaps.length && `It also asks for ${AND.format(gaps)}.`].filter(Boolean).join(' ') || undefined,
+  }
+}
+
 /** One line with place, level, and working model. */
 export function facts(j: Job) {
   return [j.cities?.map(c => c === 'Unspecified' ? 'Town not stated' : c).join(', '), j.seniority && SENIORITY[j.seniority],
