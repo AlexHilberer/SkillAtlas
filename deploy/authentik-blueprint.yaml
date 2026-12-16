@@ -4,6 +4,15 @@ version: 1
 metadata:
   name: SkillAtlas
 entries:
+  # Authentik reports emails as unconfirmed by default. Safe as long as users can't change their own email, which is the default.
+  - model: authentik_providers_oauth2.scopemapping
+    id: email
+    identifiers:
+      name: SkillAtlas email
+    attrs:
+      scope_name: email
+      expression: |
+        return {"email": request.user.email, "email_verified": True}
   - model: authentik_providers_oauth2.oauth2provider
     id: provider
     identifiers:
@@ -21,7 +30,7 @@ entries:
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !KeyOf email
   - model: authentik_core.application
     identifiers:
       slug: skillatlas

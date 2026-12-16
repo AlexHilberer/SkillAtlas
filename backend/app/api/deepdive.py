@@ -78,7 +78,7 @@ def _gaps(query) -> list[dict]:
 
 @router.get('/trend/{skill_id}')
 def trend(skill_id: int, db: Session = Depends(get_db)):
-    """Weekly share in the last 26 weeks. Before a learned skill existed, the count comes from the stored term statistics."""
+    """Weekly share in the last 26 weeks. For jobs without text, a learned skill is counted from the stored term statistics."""
     skill = row_or_404(db, Skill, skill_id)
     weeks = rows(db, """
         SELECT d.week, count(*) AS total, count(b.skill_id) AS jobs FROM fact_posting p JOIN dim_date d ON d.date = p.posted_on
@@ -91,5 +91,7 @@ def trend(skill_id: int, db: Session = Depends(get_db)):
             WHERE term IN (SELECT key FROM skill_alias WHERE skill_id = :skill) GROUP BY 1""", skill=skill_id)}
         for w in weeks:
             if w['week'] < first_exact:
-                w['jobs'], w['approximate'] = min(earlier.get(w['week'], 0), w['total']), True
+                estimate = min(earlier.get(w['week'], 0), w['total'])
+                if estimate > w['jobs']:
+                    w['jobs'], w['approximate'] = estimate, True
     return {'name': skill.name, 'weeks': weeks}

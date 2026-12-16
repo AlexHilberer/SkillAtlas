@@ -167,3 +167,15 @@ def test_trend_uses_term_statistics_before_a_skill_was_learned(client, db):
     db.commit()
     week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
     assert (week['jobs'], week['total'], week['approximate']) == (1, 1, True)
+
+
+def test_trend_keeps_exact_counts_of_a_learned_skill(client, db):
+    from app.models import PostingSkill
+    from app.taxonomy import add_skill
+    posting = db.scalar(select(Posting).order_by(Posting.id))
+    posting.first_seen = datetime.now(timezone.utc) - timedelta(weeks=10)
+    skill = add_skill(db, 'Quuxer', 'tool', origin='llm')
+    db.add(PostingSkill(posting_id=posting.id, skill_id=skill.id, importance='required', dictionary_version=1))
+    db.commit()
+    week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
+    assert week['jobs'] == 1 and not week.get('approximate')

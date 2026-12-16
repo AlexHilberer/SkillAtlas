@@ -8,18 +8,21 @@ Priority: explicit user instruction > this file > agent defaults.
 
 ## Project
 
-- **Name:**
-- **Purpose:** <one sentence>
-- **Stack:**
-- **Entry point(s):**
+- **Name:** SkillAtlas
+- **Purpose:** Scrape LinkedIn and Indeed daily, count each job once, and show what the market asks for and which jobs fit the user.
+- **Stack:** Python 3.11, FastAPI, SQLAlchemy 2, Alembic, Postgres + pgvector; React 19, TypeScript, Vite, Tailwind 4, ECharts, d3-geo; Microsoft Foundry for embeddings and one small LLM call per run.
+- **Entry point(s):** `backend/app/cli.py` (jobs), `backend/app/main.py` (API), `frontend/src/main.tsx`
 
 ## Commands
 
-- **Install:**
-- **Dev:**
-- **Test:**
-- **Lint / format:**
-- **Build:**
+- **Install:** `cd backend && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`; `cd frontend && npm ci`
+- **Test database:** `docker compose -f docker-compose.dev-db.yml up -d` (port 5442, databases `skillatlas` and `skillatlas_test`)
+- **Dev:** `cd backend && .venv/bin/uvicorn app.main:app --port 8021`; `cd frontend && npm run dev`
+- **Daily run:** `cd backend && .venv/bin/python -m app.cli run` (`process` skips scraping, `backfill 90` reaches back 90 days). Export `.env` first.
+- **Test:** `cd backend && .venv/bin/python -m pytest -q` (needs the test database); `cd frontend && CHROME=<chrome> node e2e/smoke.mjs http://localhost:8020`
+- **Lint / format:** `cd frontend && npm run lint`
+- **Build:** `docker compose --profile jobs build`
+- **Schema changes:** edit `models.py`, add a migration, then `alembic check`
 
 ---
 
@@ -123,7 +126,29 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 | Path | Purpose |
 |------|---------|
-|      |         |
+| `backend/app/pipeline/` | Daily run, in order: `scrape` → `clean` + `dedup` → `extract` → `embed` → `discover` → `purge`, driven by `run.py` |
+| `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
+| `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms. One LLM call per run decides them, and decisions are stored |
+| `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
+| `backend/app/api/` | `overview`, `deepdive`, `pipeline` (statistics), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
+| `backend/app/foundry.py` | The only code that calls the model |
+| `backend/alembic/` | Migrations. `0003` holds the current star schema views |
+| `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates map and coordinates |
+| `frontend/src/` | `pages/` (Overview, DeepDive), `charts/` one file per chart, `settings/` drawer tabs, `components/`, `navigation.ts` (filters and open panels live in the address) |
+| `deploy/` | Authentik blueprint for the OIDC login |
+| `docker-compose*.yml` | `frontend`, `backend`, `jobs`. Overlays choose the database |
+
+- Layers: `bronze_*`, `silver_*`, and gold as a star schema of views (`fact_posting`, `fact_fit`, `dim_*`, `bridge_*`). Prefixes instead of schemas, because the project role of `central_postgres` owns one schema and cannot create others.
+- The backend image has no JobSpy, pandas or rapidfuzz. API modules must not import them.
+- Only the jobs container gets the model key.
+- `company_override` and review decisions always win over scraped or model values.
+- `fact_fit` is separate from `fact_posting`, so statistics don't compute fit scores.
+- Search terms (`search_role`) only find ads. Jobs are never grouped by them.
+- Job status: `retired` (set by hand), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job.
+- Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
+- A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data.
+- Colours carry meaning: amber is the market, teal is the user's profile.
+- The CSP allows no outside resources. Fonts and map are bundled.
 
 ## Conventions
 
@@ -132,6 +157,10 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - **Error handling:** Validate input at system boundaries (CLI args, files, network, external APIs), and trust internal code. Fail fast with specific error types and messages that name the bad value. Keep the cause when wrapping errors. Never swallow errors silently (no empty catch blocks). Catch only what you can handle, and let the rest propagate.
 - **Testing:** Use the test framework the project already uses. Every behavior change comes with a test. Tests are fast, deterministic, offline and independent of each other. Test behavior through public interfaces, not implementation details. Mock only at external boundaries (network, time, filesystem, subprocess).
 - **Dependencies:** Prefer the standard library, then existing dependencies. Add a new one only if it saves substantial code, is actively maintained, and has a compatible license. Declare it in the project's manifest (`pyproject.toml`, `package.json`, `pom.xml`/`build.gradle`, `.csproj`) with a version constraint, use the lock file of the existing package manager, and keep dev-only tools out of the runtime dependencies. Record every new dependency and why it was added in this file.
+  - `python-jobspy` (jobs only): LinkedIn and Indeed scraping. `rapidfuzz` (jobs only): fuzzy titles. `pgvector`: vector column type.
+  - `authlib`, `itsdangerous`: optional OIDC login. `httpx`: HTTP client for Foundry.
+  - `echarts`: network, treemap, heatmap, flow and line charts. `d3-geo`, `d3-contour`: map projection and density contours. `d3-force`: fixed layout of the skill network.
+  - `playwright-core` (dev): browser smoke test.
 
 ---
 
@@ -139,22 +168,29 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ### Known issues
 
-- <issue>. Impact: <impact>. Location: <location>
+- LinkedIn answers with 429 after a few searches. Impact: those searches are stored as `partial` or `failed`, and the next run covers the same period again. Location: `pipeline/scrape.py`
+- Job boards don't say when a job closes, and a search rarely returns an old ad again. Impact: "offline" usually means 30 days after the ad was found.
+- After a dictionary change, skills in older postings appear only after the next run.
 
 ### Attempted and rejected
 
-- **Approach:** <what was tried>
-  **Result:** <why it failed>
+- **Approach:** Merge jobs on embedding similarity alone.
+  **Result:** Separate jobs at one company reach 0.98. The title must match too.
+- **Approach:** Temporary tables in migrations.
+  **Result:** The production role may not create them.
+- **Approach:** Session-level advisory locks.
+  **Result:** They survive in the connection pool. Use `pg_advisory_xact_lock`.
 
 ### Workarounds
 
-- **Problem:** <what>
-  **Workaround:** <how>
-  **Location:** `path/to/file`
-  **Remove when:** <condition>
+- **Problem:** JobSpy fetches LinkedIn details without pauses, and about half are blocked.
+  **Workaround:** Own slow loop around JobSpy's private detail method, so the version is pinned below 1.6.
+  **Location:** `backend/app/pipeline/linkedin_details.py`
+  **Remove when:** JobSpy can pause between detail requests.
 
 ---
 
 ## Open Tasks
 
-- [ ] <task> (reason: <reason>)
+- [ ] Tune duplicate thresholds on about 100 hand-labelled pairs (reason: current values come from about 100 jobs)
+- [ ] Set up the external schedule and the `central_postgres` role (reason: done outside this repo)

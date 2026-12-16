@@ -184,8 +184,11 @@ def resolve_with_embeddings(db) -> dict:
     """Decides grey-zone pairs by meaning and proposes likely translations for review."""
     merged = 0
     _propose_translations(db)
+    open_jobs = select(Posting.id).where(Posting.is_open())
     for pair in db.scalars(select(DuplicateCandidate).where(DuplicateCandidate.status == 'pending',
-                                                            DuplicateCandidate.cosine.is_(None))).all():
+                                                            DuplicateCandidate.cosine.is_(None),
+                                                            DuplicateCandidate.posting_a.in_(open_jobs),
+                                                            DuplicateCandidate.posting_b.in_(open_jobs))).all():
         a, b = db.get(Posting, pair.posting_a), db.get(Posting, pair.posting_b)
         if a is None or b is None or a.embedding is None or b.embedding is None:
             continue

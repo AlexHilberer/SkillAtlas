@@ -122,3 +122,25 @@ def test_repost_of_a_closed_job_is_a_new_job(db, closed):
         setattr(db.scalar(select(Posting)), key, value)
     db.commit()
     assert jobs(db, ('indeed', payload(2))) == 2
+
+
+def test_retired_job_is_not_merged_by_meaning(db):
+    grey_zone_pair(db)
+    for posting in db.scalars(select(Posting)):
+        posting.embedding = [1.0] + [0.0] * 511
+    db.scalar(select(Posting).order_by(Posting.id)).retired_at = datetime.now(timezone.utc)
+    db.flush()
+    resolve_with_embeddings(db)
+    assert db.scalar(select(func.count()).select_from(Posting)) == 2
+
+
+def test_split_gives_both_jobs_the_dates_of_their_own_ads(db):
+    jobs(db, ('indeed', payload()), ('linkedin', payload(2, **LINKEDIN)))
+    ads = {b.site: b for b in db.scalars(select(BronzePosting))}
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    ads['indeed'].first_seen = ads['indeed'].last_seen = old
+    db.flush()
+    split_source(db, ads['linkedin'].id)
+    db.flush()
+    kept = db.get(Posting, db.get(PostingSource, ads['indeed'].id).posting_id)
+    assert kept.last_seen == old and db.get(Posting, db.get(PostingSource, ads['linkedin'].id).posting_id).last_seen > old

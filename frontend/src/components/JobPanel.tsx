@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type JobDetail } from '../api'
-import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, siteName, STATUS } from '../format'
+import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, safeUrl, siteName, STATUS } from '../format'
 import { Drawer } from './Drawer'
 import { Icon } from './Icon'
 import { PostingText } from './PostingText'
@@ -34,7 +34,7 @@ function Content({ j }: { j: JobDetail }) {
         <p className="mt-1 text-sm text-muted">Posted {day(j.posted_on)} · <span title={STATUS[j.status].hint} className={j.status === 'open' ? 'text-you-text' : 'text-bad'}>{STATUS[j.status].label}</span></p>
       </header>
       <div className="mt-5 flex flex-wrap gap-2">
-        {j.sources.map((s, i) => <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className={j.status === 'open' ? 'btn' : 'btn-light'}>Open on {siteName(s.site)}{j.sources.filter(o => o.site === s.site).length > 1 && `, ad ${j.sources.slice(0, i + 1).filter(o => o.site === s.site).length}`}<Icon name="external" className="size-3.5" /></a>)}
+        {j.sources.map((s, i) => <a key={s.id} href={safeUrl(s.url)} target="_blank" rel="noreferrer" className={j.status === 'open' ? 'btn' : 'btn-light'}>Open on {siteName(s.site)}{j.sources.filter(o => o.site === s.site).length > 1 && `, ad ${j.sources.slice(0, i + 1).filter(o => o.site === s.site).length}`}<Icon name="external" className="size-3.5" /></a>)}
         {j.status === 'open'
           ? <button className="btn-light" disabled={status.isPending} title="Removes the job from your recommendations. It stays in the statistics." onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />Retire: no longer online</button>
           : <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />{j.status === 'retired' ? 'Undo retire' : 'Still online'}</button>}

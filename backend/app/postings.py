@@ -39,6 +39,11 @@ def split_source(db, bronze_id: int) -> bool:
     posting = db.get(Posting, new_id)
     posting.title, posting.text = bronze.payload['title'], bronze.payload.get('description')
     posting.first_seen, posting.last_seen = bronze.first_seen, bronze.last_seen
+    db.flush()
+    rest = select(func.min(BronzePosting.first_seen), func.max(BronzePosting.last_seen)).join(
+        PostingSource, PostingSource.bronze_id == BronzePosting.id).where(PostingSource.posting_id == old_id)
+    old = db.get(Posting, old_id)
+    old.first_seen, old.last_seen = db.execute(rest).one()
     posting.extracted_version, posting.embedding, posting.terms_counted, posting.retired_at = None, None, True, None
     db.execute(insert(PostingCity).from_select(
         ['posting_id', 'city_id'], select(new_id, PostingCity.city_id).where(PostingCity.posting_id == old_id)))

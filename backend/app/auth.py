@@ -22,6 +22,18 @@ def _client(issuer: str, client_id: str, client_secret: str):
         client_kwargs={'scope': 'openid profile email', 'code_challenge_method': 'S256'})
 
 
+def check_settings(s) -> None:
+    """A half configured login must stop the start, because without an issuer everything is open."""
+    if not s.auth_enabled:
+        if s.oidc_client_id or s.oidc_client_secret or s.oidc_allowed_emails or s.oidc_redirect_uri:
+            raise RuntimeError('OIDC_ISSUER is empty, but other OIDC settings are set')
+        return
+    if len(s.session_secret) < 32:
+        raise RuntimeError('SESSION_SECRET (>= 32 chars) is required when OIDC_ISSUER is set')
+    if not s.allowed_emails:
+        raise RuntimeError('OIDC_ALLOWED_EMAILS is required when OIDC_ISSUER is set, else every user of the provider has access')
+
+
 def client():
     s = get_settings()
     return _client(s.oidc_issuer, s.oidc_client_id, s.oidc_client_secret)
@@ -65,6 +77,9 @@ async def callback(request: Request):
     claims = token.get('userinfo') or {}
     user = {'sub': claims.get('sub'), 'name': claims.get('name') or claims.get('preferred_username'),
             'email': claims.get('email')}
+    if claims.get('email_verified') is not True:
+        log.warning('login rejected, the provider does not confirm the email (email_verified)')
+        return RedirectResponse('/?error=not_allowed')
     if not _allowed(user):
         log.warning('login rejected, the email is not in OIDC_ALLOWED_EMAILS')
         return RedirectResponse('/?error=not_allowed')
