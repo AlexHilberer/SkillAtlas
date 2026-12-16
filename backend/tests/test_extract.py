@@ -118,6 +118,8 @@ def test_languages_of_a_text(text, expected):
     ('Cloud/DevOps Engineer – Rejoins une entreprise AI native', 'cloud'), ('Systemadministrator (m/w/d)', 'cloud'),
     ('System Manager Data Center Windows', 'cloud'), ('Security Engineer', 'cloud'), ('Analyste de données', 'analytics'),
     ('Enterprise Data Governance Lead', 'data'), ('Senior Fullstack Entwickler (m/w/d)', 'software'),
-    ('Mechanical Engineer - Fire suppression', 'engineering'), ('Senior Product Owner (m/w/d)', 'consulting'), ('In-house Legal Counsel', 'other')])
+    ('Mechanical Engineer - Fire suppression', 'engineering'), ('Senior Product Owner (m/w/d)', 'consulting'), ('In-house Legal Counsel', 'other'),
+    ('Development Lead C#/.NET', 'software'), ('Consultant C++', 'software'), ('Senior Lead Researcher – Polymer Chemist', 'other'),
+    ('Data Center - Supply Chain Manager', 'data'), ('Senior Engineer, Embedded Software / Linux', 'software')])
 def test_job_type_from_the_title(title, expected):
     assert signals.job_type(title) == expected

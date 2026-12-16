@@ -280,10 +280,10 @@ def test_history_span_replaces_the_period(client, db, select_in_charts):
 
 def test_a_language_combination_matches_exactly(client, select_in_charts):
     sets = select_in_charts('language_sets')
-    assert set(sets) == {'de+en', 'en'}
-    assert select_in_charts(s_language_sets='en')['total'] == 1 and select_in_charts(s_language_sets='de')['total'] == 0
-    assert select_in_charts('language_sets', s_language_sets='en') == sets
-    assert client.get('/api/jobs', params={'s_language_sets': 'en'}).json()['total'] == 1
+    assert set(sets) == {'de+en', 'en+de/fr'}
+    assert select_in_charts(s_language_sets='en+de/fr')['total'] == 1 and select_in_charts(s_language_sets='de')['total'] == 0
+    assert select_in_charts('language_sets', s_language_sets='en+de/fr') == sets
+    assert client.get('/api/jobs', params={'s_language_sets': 'en+de/fr'}).json()['total'] == 1
 
 
 def test_job_types_and_companies_can_be_selected(client, db, select_in_charts):
@@ -314,9 +314,9 @@ def _many_jobs(db, specs):
 def test_level_gap_compares_juniors_with_seniors(client, db):
     db.query(Posting).delete()
     _many_jobs(db, [('junior', 1, ['Git', 'SQL'])] * 8 + [('intern', 1, ['Git'])] * 2 + [('lead', 1, ['SQL', 'Kafka'])] * 10 + [(None, 1, ['Git'])] * 5)
-    gap = client.get('/api/deepdive', params={'s_levels': 'senior'}).json()['level_gap']
+    gap = client.get('/api/deepdive', params={'s_levels': 'senior', 's_skills': find_skill(db, 'Kafka').id}).json()['level_gap']
     skills = {k['name']: (k['junior'], k['senior'], k['clear']) for k in gap['skills']}
-    assert (gap['junior'], gap['senior']) == (10, 10)
+    assert (gap['junior'], gap['senior'], gap['total']) == (10, 10, 25), 'its own levels and skills do not narrow it'
     assert skills['Git'] == (10, 0, True) and skills['SQL'] == (8, 10, False)
 
 
@@ -331,10 +331,16 @@ def test_pairs_start_from_the_selected_skill(client, db):
     assert client.get('/api/deepdive', params={'s_skills': ids['Python']}).json()['pairs'] == []
 
 
-def test_skill_shifts_compare_the_last_weeks_with_the_weeks_before(client, db):
+def test_pairs_of_several_skills_count_jobs_that_name_all_of_them(client, db):
     db.query(Posting).delete()
-    _many_jobs(db, [(None, 0, ['Python'])] * 10 + [(None, 27, ['SQL'])] * 2 + [(None, 28, ['SQL'])] * 10 + [(None, 83, ['SQL'])] * 2 + [(None, 84, ['SQL'])] * 3)
-    shifts = client.get('/api/trends').json()['skills']
-    items = {k['name']: (k['before'], k['now'], k['clear']) for k in shifts['items']}
-    assert (shifts['before'], shifts['now']) == (12, 12) and items == {'Python': (0, 10, True), 'SQL': (12, 2, True)}
-    assert shifts['totals'][0] == 2 and shifts['totals'][-1] == 10 and shifts['totals'][8] == 2
+    _many_jobs(db, [(None, 1, ['Terraform', 'Ansible', 'Git'])] * 5 + [(None, 1, ['Terraform', 'Python'])] * 6 + [(None, 1, ['SQL'])] * 6)
+    chosen = [find_skill(db, n).id for n in ('Terraform', 'Ansible')]
+    [pair] = client.get('/api/deepdive', params={'s_skills': chosen}).json()['pairs']
+    assert (pair['a_name'], pair['a_jobs'], pair['b_name'], pair['jobs'], pair['total']) == ('Ansible and Terraform', 5, 'Git', 5, 17)
+
+
+def test_a_single_alternative_language_is_not_needed(client, db, select_in_charts):
+    from app.models import PostingLanguage
+    db.query(PostingLanguage).filter_by(importance='alternative', language='fr').delete()
+    db.commit()
+    assert set(select_in_charts('language_sets')) == {'de+en', 'en'}

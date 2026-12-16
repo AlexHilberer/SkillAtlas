@@ -8,11 +8,11 @@ export function Columns({ columns, total, baseTotal, choosing, label }: { column
   const most = Math.max(...columns.flatMap(c => [part(c) + lift(c), c.below === undefined ? before(c) : 0]), .01)
   const compared = columns.some(c => c.below === undefined && Math.abs(part(c) - before(c)) > .004)
   return (
-    <div role="group" aria-label={label} className="flex items-end gap-1 sm:gap-2">{columns.map(c => {
+    <div role="group" aria-label={label} className="flex gap-1 sm:gap-2">{columns.map(c => {
       const text = `${c.label}: ${c.jobs} of ${total} jobs${compared ? `. Without the selection: ${percent(c.base, baseTotal)}` : ''}`
       return (
         <button key={c.key} disabled={!c.onClick} aria-pressed={!!c.selected} aria-label={text} title={text} onClick={c.onClick}
-                className={`group flex min-w-0 flex-1 flex-col border-b-2 pb-2 transition-opacity enabled:hover:opacity-100 ${c.selected ? 'border-ink' : 'border-transparent'} ${choosing && !c.selected ? 'opacity-45' : ''}`}>
+                className={`group flex min-w-0 flex-1 flex-col justify-start border-b-2 pb-2 transition-opacity enabled:hover:opacity-100 ${c.selected ? 'border-ink' : 'border-transparent'} ${choosing && !c.selected ? 'opacity-45' : ''}`}>
           <span className="relative block h-44 w-full">
             {compared && c.below === undefined && <span className="absolute inset-x-0 bottom-0 border border-[#59636f] transition-[height] duration-500" style={{ height: `${88 * before(c) / most}%` }} />}
             {!!c.below && <span className="absolute inset-x-0 bottom-0 bg-market-dim/60 transition-[height] duration-500" style={{ height: `${88 * lift(c) / most}%` }} />}

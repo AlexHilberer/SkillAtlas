@@ -38,7 +38,7 @@ def trends(s: ChartSelection = Depends(), years: int = Query(1, ge=1, le=10), db
     params = s.params | {'step': _step(years), 'years': years}
 
     def jobs(skip: str) -> str:
-        return f'p.has_signals AND {s.filter.any_time} AND {s.picked(skip=skip)}'
+        return f'p.has_signals AND {s.filter.any_time} AND {s.picked(skip)}'
 
     dates = [r['d'] for r in rows(db, f'SELECT d::date AS d FROM {BUCKETS} d ORDER BY 1', **params)]
 

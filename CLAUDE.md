@@ -147,7 +147,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Search terms (`search_role`) find ads and can be filtered by (`bronze_posting_search` records which term found an ad). They are not job categories.
 - The language of an ad is required at C1, in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
 - All endpoints share one filter, `JobFilter` in `api/common.py`. `/api/history` ignores its period. The default period is 30 days, in `PERIOD_DAYS` and in `navigation.ts`.
-- The deep dive has two separate layers: filters (address, stored) and the chart selection (memory only, parameters `s_*`, `ChartSelection` in `api/common.py`). A chart ignores its own selection, skills are the exception. `jobs` follows the selection, `base` never does.
+- The deep dive has two separate layers: filters (address, stored) and the chart selection (memory only, parameters `s_*`, `ChartSelection` in `api/common.py`). A chart ignores its own selection. Skill charts are the exception, except for junior against senior and the pairs. `jobs` follows the selection, `base` never does.
 - Job types come from the title by ordered rules (`signals.JOB_TYPES`, first match wins). `cli migrate` updates stored jobs, so a rule change needs no scrape. The type can't be corrected by hand.
 - `/api/trends` ignores the period and compares the last 4 weeks with the 8 before. `differs` in `api/common.py` decides what counts as chance, also for junior against senior.
 - Executive and director count as `lead`.

@@ -20,7 +20,7 @@ def deepdive(s: ChartSelection = Depends(), db: Session = Depends(get_db)):
     """Every value comes twice: "base" for the filter alone and "jobs" with what was clicked in the other charts."""
     base = s.ids(db, s.base)
     selected = s.ids(db, s.where) if s.active else base
-    without_own = {name: s.ids(db, f'{s.base} AND {s.picked(skip=name)}') if len(s.active) > 1 else base for name in s.active}
+    without_own = {name: s.ids(db, f'{s.base} AND {s.picked(name)}') if len(s.active) > 1 else base for name in s.active}
 
     def both(sql: str, ids: list[int], key: tuple[str, ...], **params) -> list[dict]:
         result = rows(db, sql, ids=base, **params)
@@ -61,7 +61,7 @@ def deepdive(s: ChartSelection = Depends(), db: Session = Depends(get_db)):
         'education': column('education', 'p.education'), 'work': column('work', 'p.working_model'), 'years': column('years', 'p.years_min'),
         'language_sets': chart('language_sets', f'SELECT {LANGUAGE_SET} AS name, count(*) AS jobs FROM fact_posting p WHERE p.id = ANY(:ids) GROUP BY 1'),
         'job_types': chart('job_types', "SELECT coalesce(job_type, 'other') AS name, count(*) AS jobs FROM fact_posting WHERE id = ANY(:ids) GROUP BY 1"),
-        'level_gap': _level_gap(db, without_own.get('levels', selected)),
+        'level_gap': _level_gap(db, s.ids(db, f"{s.base} AND {s.picked('levels', 'skills')}")),
         'pairs': _pairs(db, without_own.get('skills', selected), s.params['s_skills']),
         'flow': both(f"""
             SELECT coalesce(c.industry, '{NOT_SET}') AS industry, coalesce(p.seniority, '{NOT_SET}') AS level, f.qualification AS fit,
@@ -89,7 +89,7 @@ def _gaps(query) -> list[dict]:
 def _level_gap(db, ids: list[int]) -> dict:
     """Share of junior and of senior jobs that name a skill. Jobs in between or without a level are left out."""
     level = """CASE WHEN p.seniority IN ('intern', 'junior') THEN 'junior' WHEN p.seniority IN ('senior', 'lead') THEN 'senior' END"""
-    total = rows(db, f"""SELECT count(*) FILTER (WHERE level = 'junior') AS junior, count(*) FILTER (WHERE level = 'senior') AS senior
+    total = rows(db, f"""SELECT count(*) AS total, count(*) FILTER (WHERE level = 'junior') AS junior, count(*) FILTER (WHERE level = 'senior') AS senior
                          FROM (SELECT {level} AS level FROM fact_posting p WHERE p.id = ANY(:ids)) x""", ids=ids)[0]
     skills = rows(db, f"""
         SELECT s.id, s.name, EXISTS (SELECT 1 FROM profile_skill u WHERE u.skill_id = s.id) AS known,
@@ -101,16 +101,26 @@ def _level_gap(db, ids: list[int]) -> dict:
 
 
 def _pairs(db, ids: list[int], chosen: list[int]) -> list[dict]:
-    """Skills that come together more often than their own demand explains. Starts from the chosen skills, if there are any."""
+    """Skills that come together more often than their own demand explains. With chosen skills: what the jobs that name all of them also name."""
     total = len(ids)
-    found = rows(db, """
-        WITH named AS (SELECT b.posting_id, s.id, s.name FROM bridge_posting_skill b JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
-                       WHERE b.posting_id = ANY(:ids)),
-             demand AS (SELECT id, name, count(*) AS jobs FROM named GROUP BY 1, 2 HAVING count(*) >= :least)
-        SELECT a.id AS a, a.name AS a_name, a.jobs AS a_jobs, b.id AS b, b.name AS b_name, b.jobs AS b_jobs, count(*) AS jobs
-        FROM named x JOIN named y ON y.posting_id = x.posting_id AND y.id <> x.id JOIN demand a ON a.id = x.id JOIN demand b ON b.id = y.id
-        WHERE cardinality(CAST(:chosen AS int[])) = 0 OR a.id = ANY(CAST(:chosen AS int[]))
-        GROUP BY 1, 2, 3, 4, 5, 6 HAVING count(*) >= :least""", ids=ids, chosen=chosen, least=PAIR_JOBS if chosen else max(PAIR_JOBS, total * PAIR_SHARE))
+    if chosen:
+        found = rows(db, """
+            WITH named AS (SELECT b.posting_id, s.id, s.name, s.kind FROM bridge_posting_skill b JOIN dim_skill s ON s.id = b.skill_id WHERE b.posting_id = ANY(:ids)),
+                 picked AS (SELECT posting_id FROM named WHERE id = ANY(:chosen) GROUP BY 1 HAVING count(*) = cardinality(CAST(:chosen AS int[])))
+            SELECT CAST(:first AS int) AS a, (SELECT string_agg(name, ' and ' ORDER BY name) FROM dim_skill WHERE id = ANY(:chosen)) AS a_name,
+                   (SELECT count(*) FROM picked) AS a_jobs, id AS b, name AS b_name, count(*) AS b_jobs,
+                   count(*) FILTER (WHERE posting_id IN (SELECT posting_id FROM picked)) AS jobs
+            FROM named WHERE kind <> 'soft' AND id <> ALL(:chosen)
+            GROUP BY id, name HAVING count(*) FILTER (WHERE posting_id IN (SELECT posting_id FROM picked)) >= :least""",
+                     ids=ids, chosen=chosen, first=chosen[0], least=PAIR_JOBS)
+    else:
+        found = rows(db, """
+            WITH named AS (SELECT b.posting_id, s.id, s.name FROM bridge_posting_skill b JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
+                           WHERE b.posting_id = ANY(:ids)),
+                 demand AS (SELECT id, name, count(*) AS jobs FROM named GROUP BY 1, 2 HAVING count(*) >= :least)
+            SELECT a.id AS a, a.name AS a_name, a.jobs AS a_jobs, b.id AS b, b.name AS b_name, b.jobs AS b_jobs, count(*) AS jobs
+            FROM named x JOIN named y ON y.posting_id = x.posting_id AND y.id <> x.id JOIN demand a ON a.id = x.id JOIN demand b ON b.id = y.id
+            GROUP BY 1, 2, 3, 4, 5, 6 HAVING count(*) >= :least""", ids=ids, least=max(PAIR_JOBS, total * PAIR_SHARE))
     gain = {(p['a'], p['b']): at_least(p['jobs'], p['a_jobs']) - p['b_jobs'] / total for p in found}
     pairs, uses = [], {}
     for p in sorted(found, key=lambda p: (-gain[p['a'], p['b']], p['a_name'], p['b_name'])):
@@ -118,7 +128,7 @@ def _pairs(db, ids: list[int], chosen: list[int]) -> list[dict]:
         same_thing = names[0] in names[1] or names[1] in names[0]
         mirrored = any((q['a'], q['b']) == (p['b'], p['a']) for q in pairs)
         often_shown = not chosen and max(uses.get(p['a'], 0), uses.get(p['b'], 0)) >= 2
-        if gain[p['a'], p['b']] <= 0 or same_thing or mirrored or often_shown or p['b'] in chosen:
+        if gain[p['a'], p['b']] <= 0 or same_thing or mirrored or often_shown:
             continue
         pairs.append(p)
         uses[p['a']], uses[p['b']] = uses.get(p['a'], 0) + 1, uses.get(p['b'], 0) + 1

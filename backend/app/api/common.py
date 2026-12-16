@@ -7,8 +7,11 @@ from sqlalchemy import text
 NOT_SET = 'none'
 PERIOD_DAYS = 30
 CONFIDENCE = 1.96
-LANGUAGE_SET = f"""coalesce((SELECT string_agg(l.language, '+' ORDER BY l.language) FROM posting_language l
-                             WHERE l.posting_id = p.id AND l.importance = 'required'), '{NOT_SET}')"""
+# "en+de/fr" is English and one of German or French. A single alternative means the ad's own language is enough.
+LANGUAGE_SET = f"""(SELECT coalesce(nullif(concat_ws('+', string_agg(l.language, '+' ORDER BY l.language) FILTER (WHERE l.importance = 'required'),
+                         CASE WHEN count(*) FILTER (WHERE l.importance = 'alternative') > 1
+                              THEN string_agg(l.language, '/' ORDER BY l.language) FILTER (WHERE l.importance = 'alternative') END), ''), '{NOT_SET}')
+                     FROM posting_language l WHERE l.posting_id = p.id)"""
 
 
 def guard_writes(request: Request) -> None:
@@ -88,7 +91,7 @@ class ChartSelection:
     def __init__(self, f: JobFilter = Depends(), s_skills: list[int] = Query([], description='jobs that name all of them'),
                  s_industries: list[str] = Query([]), s_tasks: list[str] = Query([]), s_fit: list[str] = Query([]),
                  s_levels: list[str] = Query([]), s_years: list[str] = Query([]), s_work: list[str] = Query([]),
-                 s_education: list[str] = Query([]), s_language_sets: list[str] = Query([], description='exactly these required languages, like de+en'),
+                 s_education: list[str] = Query([]), s_language_sets: list[str] = Query([], description='exactly these languages, like de+en or en+de/fr'),
                  s_job_types: list[str] = Query([]), s_companies: list[int] = Query([]),
                  s_cities: list[int] = Query([]), s_from: date | None = None, s_to: date | None = None):
         self.filter = f
@@ -115,8 +118,8 @@ class ChartSelection:
         # A span chosen in the history replaces the period, because it usually lies outside of it.
         self.base = f'{f.any_time} AND p.posted_on BETWEEN :s_from AND :s_to' if self.has_span else f.where
 
-    def picked(self, skip: str | None = None) -> str:
-        parts = [sql for name, sql in self.active.items() if name != skip]
+    def picked(self, *skip: str) -> str:
+        parts = [sql for name, sql in self.active.items() if name not in skip]
         return ' AND '.join(['p.has_signals', *parts]) if parts or self.has_span else 'true'
 
     @property

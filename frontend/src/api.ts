@@ -47,7 +47,7 @@ export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
   gaps: { id: number; name: string; required: number; unlocks: number }[]; platform_industry: { platform: number; industry: string; jobs: number }[]
   fit: Chart; tasks: Chart; industries: Chart; levels: Chart; education: Chart; work: Chart; years: Chart; language_sets: Chart; job_types: Chart
-  level_gap: { junior: number; senior: number; skills: { id: number; name: string; known: boolean; junior: number; senior: number; clear: boolean }[] }
+  level_gap: { total: number; junior: number; senior: number; skills: { id: number; name: string; known: boolean; junior: number; senior: number; clear: boolean }[] }
   pairs: { a: number; a_name: string; a_jobs: number; b: number; b_name: string; b_jobs: number; jobs: number; total: number }[]
   flow: Compared<{ industry: string; level: string; fit: Qualification; jobs: number }>[]
 }

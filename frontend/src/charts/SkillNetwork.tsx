@@ -60,6 +60,11 @@ export function SkillNetwork({ d }: { d: DeepDive }) {
     }
   }, [d, wide, at, s])
   const pick = (id: string) => ({ dim: 'skills' as const, value: Number(id), label: d.skills.find(k => k.id === Number(id))!.name })
-  return <EChart keep option={option} className="h-[40rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
+  return (
+    <div className="relative">
+      {/* The canvas has no focusable parts, so the keyboard gets these buttons. */}
+      <div className="absolute left-0 top-0 z-10">{d.skills.filter(k => at.has(k.id)).map(k => <button key={k.id} aria-pressed={s.has('skills', k.id)} className="chip sr-only focus-visible:not-sr-only" onClick={() => s.toggle(pick(String(k.id)))}>{k.name} in the network</button>)}</div>
+      <EChart keep option={option} className="h-[40rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
                  onClick={(data, kind) => { const p = data as { id: string; source: string; target: string }; s.toggle(...(kind === 'edge' ? [p.source, p.target] : [p.id]).map(pick)) }} />
+    </div>)
 }

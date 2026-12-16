@@ -30,12 +30,12 @@ JOB_TYPES = [
     ('analytics', rx(r'(?<!soc )analyst|analytics|\bbi\b|business intelligence|power ?bi|tableau|reporting|\banalyse')),
     ('engineering', rx(r'mechanic|maschinenbau|\bcivil\b|electronic|elektr|chemical|process engineer|spacecraft|flight|radar|missile|aviation|\bphy\b|cryogenic|robotics(?!.*software)'
                        r'|\br&d\b|\bmep\b|constellation|geoscience|cooling')),
-    ('cloud', rx(r'devops|devsecops|\bsre\b|reliability|platform|plateforme|plattform|cloud|kubernetes|openshift|infrastru[ck]t|administrat|\badmin\b|linux|data ?cent(er|re)|security|\bsoc\b|cyber'
-                 r'|\b(system|network|systems|netzwerk|it-system)[\s\-]*(engineer|ingenieur|specialist)|\baws\b|\bazure\b')),
+    ('cloud', rx(r'^(?!.*(embedded|supply chain)).*?(devops|devsecops|\bsre\b|reliability|platform|plateforme|plattform|cloud|kubernetes|openshift|infrastru[ck]t|administrat|\badmin\b|linux|data ?cent(er|re)|security|\bsoc\b|cyber'
+                 r'|\b(system|network|systems|netzwerk|it-system)[\s\-]*(engineer|ingenieur|specialist)|\baws\b|\bazure\b)')),
     ('data', rx(r'\bdata\b|\bdaten|données|\bdatenbank|database|\bsql\b|\bfabric\b|\bdbt\b|databricks|snowflake')),
-    ('software', rx(r'software|developer|entwickl|développeur|full[\s\-]?stack|front[\s\-]?end|back[\s\-]?end|programm(er|ierer)|\b(java|python|web|\.net|c\+\+|sap)\b'
+    ('software', rx(r'software|developer|entwickl|développeur|full[\s\-]?stack|front[\s\-]?end|back[\s\-]?end|programm(er|ierer)|\b(java|python|web|sap)\b|(?<!\w)(\.net|c\+\+|c#)(?!\w)'
                     r'|test(ing)?\b.{0,12}\bengineer|\bqa\b|engineer|ingenieur|ingénieur')),
-    ('consulting', rx(r'consult|berater|beratung|archite[ck]t|manager|management|\bowner\b|scrum|project|projekt|\bpmo?\b|lead|head of|leiter')),
+    ('consulting', rx(r'consult|berater|beratung|archite[ck]t|manager|management|\bowner\b|scrum|project|projekt|\bpmo?\b|\blead(?!.*research)|head of|leiter')),
 ]
 YEARS = rx(r'(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|bis|to|à|and|und)\s*(\d{1,2})\s*\+?)?\s*(?:jahre?n?|years?|yrs?|ans|années)\b')
 EXPERIENCE = rx(r'erfahrung|experience|expérience|tätigkeit|beruf|background')

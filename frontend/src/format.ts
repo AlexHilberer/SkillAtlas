@@ -3,10 +3,10 @@ import type { Category, Job, Qualification, Status } from './api'
 export const LANGUAGES: Record<string, string> = {
   de: 'German', en: 'English', fr: 'French', lb: 'Luxembourgish', nl: 'Dutch', it: 'Italian', es: 'Spanish', pl: 'Polish', pt: 'Portuguese',
 }
-/** "de+en" becomes "German + English". */
+/** "en+de/fr" becomes "English + German or French". */
 export const languageSet = (set: string) => {
-  const names = set.split('+').map(code => LANGUAGES[code] ?? code)
-  return set === 'none' ? 'Not stated' : names.length > 1 ? names.join(' + ') : `${names[0]} only`
+  const names = set.split('+').map(part => part.split('/').map(code => LANGUAGES[code] ?? code).join(' or '))
+  return set === 'none' ? 'Not stated' : names.length > 1 ? names.join(' + ') : set.includes('/') ? names[0] : `${names[0]} only`
 }
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 export const SENIORITY: Record<string, string> = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', lead: 'Lead' }
