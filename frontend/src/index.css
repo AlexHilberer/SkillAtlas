@@ -13,6 +13,7 @@
   --color-market: #d98a1f;
   --color-market-dim: #70491a;
   --color-market-text: #ffb84d;
+  --color-unfit: #c2566b;
   --color-you: #3b9fe0;
   --color-you-text: #82c9f7;
   --color-bad: #ff8d7d;
@@ -53,6 +54,7 @@ body { @apply bg-page text-ink antialiased; font-feature-settings: "tnum"; }
     background-repeat: no-repeat;
     background-origin: border-box;
   }
+  .hatched { background: repeating-linear-gradient(135deg, #9aa5b1 0 2px, #3a424d 2px 6px); }
   .open { @apply min-w-0 border-t border-line pt-5; }
   .title { @apply font-mono text-[15px] font-medium leading-snug tracking-tight; }
   .sub { @apply text-xs leading-relaxed text-muted; }

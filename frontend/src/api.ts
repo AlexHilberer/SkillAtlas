@@ -38,19 +38,25 @@ export type Overview = {
   cities: CityJobs[]; without_place: number
 }
 /** One element of a chart. `base` counts without what is selected in the charts. */
-export type ChartValue = { name: string; jobs: number; base: number; usual_level?: string | null }
+export type ChartValue = { name: string; jobs: number; base: number }
 type Chart = { total: number; items: ChartValue[] }
 type Compared<T> = T & { base: number }
 /** What is selected in the charts, see ChartSelection in the API. */
-export type SelectionQuery = { [k in `s_${'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'languages' | 'cities'}`]?: (string | number)[] } & { s_from?: string; s_to?: string }
+export type SelectionQuery = { [k in `s_${'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'language_sets' | 'job_types' | 'companies' | 'cities'}`]?: (string | number)[] } & { s_from?: string; s_to?: string }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
   gaps: { id: number; name: string; required: number; unlocks: number }[]; platform_industry: { platform: number; industry: string; jobs: number }[]
-  fit: Chart; tasks: Chart; industries: Chart; levels: Chart; education: Chart; work: Chart; years: Chart; languages: Chart
+  fit: Chart; tasks: Chart; industries: Chart; levels: Chart; education: Chart; work: Chart; years: Chart; language_sets: Chart; job_types: Chart
+  level_gap: { junior: number; senior: number; skills: { id: number; name: string; known: boolean; junior: number; senior: number; clear: boolean }[] }
+  pairs: { a: number; a_name: string; a_jobs: number; b: number; b_name: string; b_jobs: number; jobs: number; total: number }[]
   flow: Compared<{ industry: string; level: string; fit: Qualification; jobs: number }>[]
 }
 export type History = { step: 'week' | 'month'; tracking_since: string | null; points: { date: string; jobs: number; base: number }[] }
-export type Trend = { name: string; weeks: { week: string; total: number; jobs: number; approximate?: boolean }[] }
+export type TrendLine = { key: string | number; name: string; total: number; jobs: number[] }
+export type Trends = {
+  step: History['step']; dates: string[]; job_types: TrendLine[]; companies: TrendLine[]
+  skills: { before: number; now: number; totals: number[]; items: { id: number; name: string; known: boolean; before: number; now: number; weeks: number[]; clear: boolean }[] }
+}
 export type Health = {
   llm_tokens: number; embedding_tokens: number; database_bytes: number
   run: { started_at: string; status: string; error: string | null; new_jobs: number; sites: Record<string, { searches: number; problems: string[] }> } | null
@@ -113,7 +119,7 @@ export const api = {
   filters: () => req<Filters>('GET', '/api/filters'),
   deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   health: () => req<Health>('GET', '/api/status'),
-  trend: (id: number) => req<Trend>('GET', `/api/trend/${id}`),
+  trends: (q: JobQuery & SelectionQuery & { years: number }) => req<Trends>('GET', `/api/trends${qs(q)}`),
   recommendations: (q: JobQuery) => req<Job[]>('GET', `/api/recommendations${qs(q)}`),
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),

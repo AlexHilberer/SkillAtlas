@@ -20,6 +20,7 @@ export function readSearch(s: Record<string, unknown>): Search {
   for (const k of ['days', 'job'] as const) if (s[k] !== undefined && Number.isInteger(Number(s[k]))) out[k] = Number(s[k])
   if (out.days !== undefined && (out.days < 1 || out.days > MOST_DAYS || out.days === DEFAULT_DAYS)) out.days = undefined
   for (const k of TEXTS) if (typeof s[k] === 'string' && s[k]) out[k] = s[k]
+  if (out.seniority === 'executive') out.seniority = 'lead'  // one level since the job types came
   for (const k of TEXT_LISTS) if (Array.isArray(s[k]) && s[k].length) out[k] = s[k].map(String)
   for (const k of NUMBER_LISTS) if (Array.isArray(s[k])) { const ids = s[k].map(Number).filter(Number.isInteger); if (ids.length) out[k] = ids }
   out.settings = SETTINGS_TABS.find(t => t === s.settings)

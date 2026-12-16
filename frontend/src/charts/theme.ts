@@ -7,7 +7,7 @@ echarts.use([GraphChart, LineChart, DataZoomComponent, GridComponent, MarkAreaCo
 
 export { echarts }
 /** Amber is the market, blue is me. Both pass the palette check on the surface colour. */
-export const C = { market: '#d98a1f', marketText: '#ffb84d', you: '#3b9fe0', youText: '#82c9f7', ink: '#e9ecef', muted: '#a0a9b4',
+export const C = { market: '#d98a1f', marketText: '#ffb84d', unfit: '#c2566b', you: '#3b9fe0', youText: '#82c9f7', ink: '#e9ecef', muted: '#a0a9b4',
                    faint: '#7c8693', line: '#272d35', surface: '#101317', surface2: '#191d23', page: '#090b0e' }
 export const FONT = "'Geist Mono Variable', monospace"
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches

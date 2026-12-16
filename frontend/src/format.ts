@@ -3,9 +3,18 @@ import type { Category, Job, Qualification, Status } from './api'
 export const LANGUAGES: Record<string, string> = {
   de: 'German', en: 'English', fr: 'French', lb: 'Luxembourgish', nl: 'Dutch', it: 'Italian', es: 'Spanish', pl: 'Polish', pt: 'Portuguese',
 }
+/** "de+en" becomes "German + English". */
+export const languageSet = (set: string) => {
+  const names = set.split('+').map(code => LANGUAGES[code] ?? code)
+  return set === 'none' ? 'Not stated' : names.length > 1 ? names.join(' + ') : `${names[0]} only`
+}
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
-export const SENIORITY: Record<string, string> = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', lead: 'Lead', executive: 'Executive' }
+export const SENIORITY: Record<string, string> = { intern: 'Intern', junior: 'Junior', mid: 'Mid-level', senior: 'Senior', lead: 'Lead' }
 export const EDUCATION: Record<string, string> = { vocational: 'Vocational training', bachelor: 'Bachelor', master: 'Master', phd: 'PhD' }
+export const JOB_TYPES: Record<string, string> = {
+  data_engineering: 'Data engineering', ai: 'AI and ML', analytics: 'BI and analysis', data: 'Data management', cloud: 'Cloud and IT operations',
+  software: 'Software', engineering: 'Other engineering', consulting: 'Consulting and management', other: 'Other',
+}
 export const WORKING: Record<string, string> = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site' }
 export const EMPLOYMENT: Record<string, string> = {
   permanent: 'Permanent', temporary: 'Temporary', freelance: 'Freelance', internship: 'Internship', working_student: 'Working student',
@@ -27,12 +36,12 @@ export const KINDS = { technical: 'Technical', tool: 'Tool or platform', methodo
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
   qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'border-you/60 text-you-text' },
   stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'border-market/60 text-market-text' },
-  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'border-line text-muted' },
-  unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'border-line text-faint' },
+  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'border-unfit/70 text-[#e58f9e]' },
+  unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'border-faint/60 text-muted' },
 }
 
 export const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-export const percent = (part: number, whole: number) => whole ? `${Math.round(100 * part / whole)}%` : '–'
+export const percent = (part: number, whole: number) => !whole ? '–' : part > 0 && part / whole < .005 ? '<1%' : `${Math.round(100 * part / whole)}%`
 export const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '–'
 export const size = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.round(bytes / 1e3)} KB`
 export const plural = (n: number, word: string) => `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`

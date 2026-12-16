@@ -130,9 +130,9 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms. One LLM call per run decides them, and decisions are stored |
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
-| `backend/app/api/` | `overview`, `deepdive` (statistics), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
+| `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/foundry.py` | The only code that calls the model |
-| `backend/alembic/` | Migrations. `0003` and `0004` hold the current star schema views |
+| `backend/alembic/` | Migrations. `0003`, `0004` and `0006` hold the current star schema views |
 | `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates region map, world map and coordinates from the authorities' data |
 | `NOTICE` | Credits for map data, coordinates and fonts. Every new source goes here |
 | `frontend/src/` | `pages/` (Overview, `deepdive/` one file per tab), `charts/` one file per chart, `Intro.tsx` zoom from the globe, `useTerrain.ts` map animation, `pages/deepdive/selection.tsx` (what is selected in the charts), `settings/` drawer tabs, `components/`, `navigation.ts` (filters and open panels live in the address, filters also in localStorage, the address wins) |
@@ -148,11 +148,15 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - The language of an ad is required at C1, in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
 - All endpoints share one filter, `JobFilter` in `api/common.py`. `/api/history` ignores its period. The default period is 30 days, in `PERIOD_DAYS` and in `navigation.ts`.
 - The deep dive has two separate layers: filters (address, stored) and the chart selection (memory only, parameters `s_*`, `ChartSelection` in `api/common.py`). A chart ignores its own selection, skills are the exception. `jobs` follows the selection, `base` never does.
+- Job types come from the title by ordered rules (`signals.JOB_TYPES`, first match wins). `cli migrate` updates stored jobs, so a rule change needs no scrape. The type can't be corrected by hand.
+- `/api/trends` ignores the period and compares the last 4 weeks with the 8 before. `differs` in `api/common.py` decides what counts as chance, also for junior against senior.
+- Executive and director count as `lead`.
 - Salaries are stored but not shown anywhere in the app.
 - Job status: `retired` (set by hand), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
 - A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. LinkedIn runs only `LINKEDIN_SEARCHES_PER_RUN` searches per run, longest waiting first. A backfill runs all of them.
 - Colours carry meaning: amber is the market, blue is the user's profile, white is selected.
+- Fit has its own colours: blue qualified, amber stretch, red (`unfit`) not yet, hatched grey unclear.
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
 - The CSP allows no outside resources. Fonts and map are bundled.
 
@@ -180,6 +184,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Job boards don't say when a job closes, and a search rarely returns an old ad again. Impact: "offline" usually means 30 days after the ad was found.
 - Glassdoor has no Luxembourg site in JobSpy. Its Luxembourg searches go through glassdoor.de (`GLASSDOOR_COUNTRIES`).
 - A job split by hand has no skills until the next run. Until then the job list shows it, but the charts and their counts don't.
+- Ads that closed before daily collection started (16 Dec 2026) are missing. Impact: trends are not reliable until about March 2027, and the History tab says so.
 - After a dictionary change, skills in older postings appear only after the next run.
 
 ### Attempted and rejected

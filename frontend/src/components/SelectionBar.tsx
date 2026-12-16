@@ -4,7 +4,7 @@ import { onlyFilters, useChange } from '../navigation'
 import { useSelection, type Dimension } from '../pages/deepdive/selection'
 import { Icon } from './Icon'
 
-const NAMES: Partial<Record<Dimension, string>> = { fit: 'Fit', levels: 'Level', years: 'Experience', work: 'Work', education: 'Degree', languages: 'Needs' }
+const NAMES: Partial<Record<Dimension, string>> = { fit: 'Fit', levels: 'Level', years: 'Experience', work: 'Work', education: 'Degree', language_sets: 'Needs', job_types: 'Type' }
 
 const MOST_TAGS = 4
 
@@ -34,7 +34,7 @@ export function SelectionBar({ jobs, of, filter }: { jobs: number; of: number; f
         {s.period && <button className="chip !border-ink font-mono hover:bg-line" aria-label={`Remove ${s.period.label} from the selection`} onClick={() => s.setPeriod(undefined)}>{s.period.label}<Icon name="close" className="size-3" /></button>}
         <span className="ml-auto flex gap-4 font-mono">{movable.length > 0 && <button className="link" title="Moves it to the filters at the top, which are remembered" onClick={keep}>Keep as filter</button>}
           <button className="link" title="Esc" onClick={s.clearAll}>Clear</button></span></>}
-      {!s.isEmpty && jobs < 20 && <span className="w-full text-muted">{jobs ? 'A small sample, so read shares with care.' : 'No job fits this combination. Remove one part of it.'}</span>}
+      {!s.isEmpty && jobs < 20 && <span className="w-full text-muted">{jobs ? 'A small sample, so read shares with care.' : 'No job fits this combination. Remove one part of it or choose a longer period.'}</span>}
     </div>
   )
 }

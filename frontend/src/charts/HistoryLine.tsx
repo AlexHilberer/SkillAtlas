@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { History } from '../api'
-import { day, plural } from '../format'
+import { day, plural, shortDay } from '../format'
 import { EChart } from './EChart'
 import { axis, C, tip, tooltip } from './theme'
 
@@ -17,7 +17,7 @@ export function HistoryLine({ history, compare, onPoint, onBlank }: { history: H
       tooltip: { ...tooltip, trigger: 'axis', axisPointer: { lineStyle: { color: C.marketText } }, formatter: (p: { dataIndex: number }[]) => {
         const at = points[p[0].dataIndex]
         return tip(step === 'month' ? monthYear(at.date) : `Week of ${day(at.date)}`, compare ? `${at.jobs} of ${plural(at.base, 'job')} posted` : `${plural(at.jobs, 'job')} posted`) } },
-      xAxis: { type: 'category', data: points.map(p => p.date), boundaryGap: false, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: monthYear, hideOverlap: true } },
+      xAxis: { type: 'category', data: points.map(p => p.date), boundaryGap: false, ...axis, splitLine: { show: false }, axisLabel: { ...axis.axisLabel, formatter: step === 'month' ? monthYear : shortDay, hideOverlap: true } },
       yAxis: { type: 'value', minInterval: 1, ...axis, axisLine: { show: false } },
       series: [
         ...(compare ? [{ ...line, id: 'base', data: points.map(p => p.base), showSymbol: false, lineStyle: { color: C.faint, width: 1.5, type: [3, 4] }, itemStyle: { color: C.faint } }] : []),

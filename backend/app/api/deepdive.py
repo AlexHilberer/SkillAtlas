@@ -1,18 +1,18 @@
 """Second page: everything about the jobs that match the filter and what was clicked in the charts."""
-from datetime import timedelta
-
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Skill
-from .common import NOT_SET, ChartSelection, row_or_404, rows
+from .common import LANGUAGE_SET, NOT_SET, ChartSelection, at_least, differs, rows
 from .overview import DEMAND
 
 router = APIRouter(prefix='/api')
-APPROXIMATE_BEFORE = timedelta(days=30)
 NETWORK_SKILLS = 36
 NETWORK_LINKS = 110
+PAIRS = 10
+PAIR_JOBS = 5
+PAIR_SHARE = .04
+LEVEL_SKILL_JOBS = 4
 
 
 @router.get('/deepdive')
@@ -59,9 +59,10 @@ def deepdive(s: ChartSelection = Depends(), db: Session = Depends(get_db)):
             WHERE p.id = ANY(:ids) GROUP BY 1, 2""", without_own.get('industries', selected), ('platform', 'industry')),
         'industries': column('industries', 'c.industry'), 'levels': column('levels', 'p.seniority'),
         'education': column('education', 'p.education'), 'work': column('work', 'p.working_model'), 'years': column('years', 'p.years_min'),
-        'languages': chart('languages', """
-            SELECT language AS name, count(*) AS jobs, mode() WITHIN GROUP (ORDER BY level) AS usual_level
-            FROM posting_language WHERE importance = 'required' AND posting_id = ANY(:ids) GROUP BY 1"""),
+        'language_sets': chart('language_sets', f'SELECT {LANGUAGE_SET} AS name, count(*) AS jobs FROM fact_posting p WHERE p.id = ANY(:ids) GROUP BY 1'),
+        'job_types': chart('job_types', "SELECT coalesce(job_type, 'other') AS name, count(*) AS jobs FROM fact_posting WHERE id = ANY(:ids) GROUP BY 1"),
+        'level_gap': _level_gap(db, without_own.get('levels', selected)),
+        'pairs': _pairs(db, without_own.get('skills', selected), s.params['s_skills']),
         'flow': both(f"""
             SELECT coalesce(c.industry, '{NOT_SET}') AS industry, coalesce(p.seniority, '{NOT_SET}') AS level, f.qualification AS fit,
                    count(*) AS jobs FROM fact_posting p JOIN fact_fit f ON f.posting_id = p.id LEFT JOIN dim_company c ON c.id = p.company_id
@@ -85,36 +86,42 @@ def _gaps(query) -> list[dict]:
         FROM need n WHERE NOT n.known GROUP BY 1, 2 ORDER BY unlocks DESC, required DESC, n.name LIMIT 12""")
 
 
-@router.get('/trend/{skill_id}')
-def trend(skill_id: int, db: Session = Depends(get_db)):
-    """Weekly share in the last 26 weeks. For jobs without text, a learned skill is counted from the stored term statistics."""
-    skill = row_or_404(db, Skill, skill_id)
-    weeks = rows(db, """
-        SELECT d.week, count(*) AS total, count(b.skill_id) AS jobs FROM fact_posting p JOIN dim_date d ON d.date = p.posted_on
-        LEFT JOIN bridge_posting_skill b ON b.posting_id = p.id AND b.skill_id = :skill
-        WHERE p.has_signals AND p.posted_on > current_date - 182 GROUP BY 1 ORDER BY 1""", skill=skill_id)
-    if skill.origin != 'seed':
-        first_exact = (skill.created_at - APPROXIMATE_BEFORE).date()
-        earlier = {r['week']: r['jobs'] for r in rows(db, """
-            SELECT week, max(postings) AS jobs FROM term_week
-            WHERE term IN (SELECT key FROM skill_alias WHERE skill_id = :skill) GROUP BY 1""", skill=skill_id)}
-        for w in weeks:
-            if w['week'] < first_exact:
-                estimate = min(earlier.get(w['week'], 0), w['total'])
-                if estimate > w['jobs']:
-                    w['jobs'], w['approximate'] = estimate, True
-    return {'name': skill.name, 'weeks': weeks}
+def _level_gap(db, ids: list[int]) -> dict:
+    """Share of junior and of senior jobs that name a skill. Jobs in between or without a level are left out."""
+    level = """CASE WHEN p.seniority IN ('intern', 'junior') THEN 'junior' WHEN p.seniority IN ('senior', 'lead') THEN 'senior' END"""
+    total = rows(db, f"""SELECT count(*) FILTER (WHERE level = 'junior') AS junior, count(*) FILTER (WHERE level = 'senior') AS senior
+                         FROM (SELECT {level} AS level FROM fact_posting p WHERE p.id = ANY(:ids)) x""", ids=ids)[0]
+    skills = rows(db, f"""
+        SELECT s.id, s.name, EXISTS (SELECT 1 FROM profile_skill u WHERE u.skill_id = s.id) AS known,
+               count(*) FILTER (WHERE level = 'junior') AS junior, count(*) FILTER (WHERE level = 'senior') AS senior
+        FROM (SELECT p.id, {level} AS level FROM fact_posting p WHERE p.id = ANY(:ids)) x
+        JOIN bridge_posting_skill b ON b.posting_id = x.id JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
+        WHERE level IS NOT NULL GROUP BY s.id, s.name HAVING count(*) >= :least ORDER BY count(*) DESC, s.name""", ids=ids, least=LEVEL_SKILL_JOBS)
+    return total | {'skills': [k | {'clear': differs(k['junior'], total['junior'], k['senior'], total['senior'])} for k in skills]}
 
 
-@router.get('/history')
-def history(s: ChartSelection = Depends(), years: int = Query(10, ge=1, le=10), db: Session = Depends(get_db)):
-    """Postings per week or month as far back as asked. The period of the filter and the span chosen here do not apply."""
-    step = 'week' if years == 1 else 'month'
-    return {
-        'step': step, 'tracking_since': rows(db, 'SELECT min(started_at)::date AS day FROM run')[0]['day'],
-        'points': rows(db, f"""
-            SELECT d::date AS date, count(j.id) FILTER (WHERE j.picked) AS jobs, count(j.id) AS base
-            FROM generate_series(date_trunc(:step, current_date - make_interval(years => :years)), current_date, ('1 ' || :step)::interval) d
-            LEFT JOIN (SELECT p.id, date_trunc(:step, p.posted_on) AS at, {s.picked()} AS picked FROM fact_posting p
-                       LEFT JOIN dim_company c ON c.id = p.company_id WHERE {s.filter.any_time}) j ON j.at = d
-            GROUP BY 1 ORDER BY 1""", **(s.params | {'step': step, 'years': years}))}
+def _pairs(db, ids: list[int], chosen: list[int]) -> list[dict]:
+    """Skills that come together more often than their own demand explains. Starts from the chosen skills, if there are any."""
+    total = len(ids)
+    found = rows(db, """
+        WITH named AS (SELECT b.posting_id, s.id, s.name FROM bridge_posting_skill b JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
+                       WHERE b.posting_id = ANY(:ids)),
+             demand AS (SELECT id, name, count(*) AS jobs FROM named GROUP BY 1, 2 HAVING count(*) >= :least)
+        SELECT a.id AS a, a.name AS a_name, a.jobs AS a_jobs, b.id AS b, b.name AS b_name, b.jobs AS b_jobs, count(*) AS jobs
+        FROM named x JOIN named y ON y.posting_id = x.posting_id AND y.id <> x.id JOIN demand a ON a.id = x.id JOIN demand b ON b.id = y.id
+        WHERE cardinality(CAST(:chosen AS int[])) = 0 OR a.id = ANY(CAST(:chosen AS int[]))
+        GROUP BY 1, 2, 3, 4, 5, 6 HAVING count(*) >= :least""", ids=ids, chosen=chosen, least=PAIR_JOBS if chosen else max(PAIR_JOBS, total * PAIR_SHARE))
+    gain = {(p['a'], p['b']): at_least(p['jobs'], p['a_jobs']) - p['b_jobs'] / total for p in found}
+    pairs, uses = [], {}
+    for p in sorted(found, key=lambda p: (-gain[p['a'], p['b']], p['a_name'], p['b_name'])):
+        names = p['a_name'].lower(), p['b_name'].lower()
+        same_thing = names[0] in names[1] or names[1] in names[0]
+        mirrored = any((q['a'], q['b']) == (p['b'], p['a']) for q in pairs)
+        often_shown = not chosen and max(uses.get(p['a'], 0), uses.get(p['b'], 0)) >= 2
+        if gain[p['a'], p['b']] <= 0 or same_thing or mirrored or often_shown or p['b'] in chosen:
+            continue
+        pairs.append(p)
+        uses[p['a']], uses[p['b']] = uses.get(p['a'], 0) + 1, uses.get(p['b'], 0) + 1
+        if len(pairs) == PAIRS:
+            break
+    return [p | {'total': total} for p in pairs]

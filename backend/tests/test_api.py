@@ -53,7 +53,7 @@ def test_deepdive_separates_technical_and_general_skills(client):
     data = client.get('/api/deepdive', params={'cities': [c['id'] for c in client.get('/api/filters').json()['cities'] if c['country'] == 'Germany']}).json()
     names = {s['name']: s for s in data['skills']}
     assert data['total'] == 1 and names['Python']['required'] == 1 and 'Ansible' not in names
-    assert {lang['name']: lang['jobs'] for lang in data['languages']['items']}['de'] == 1
+    assert [i['jobs'] for i in data['language_sets']['items'] if 'de' in i['name']] == [1]
     assert client.get('/api/deepdive', params={'skills': [names['Databricks']['id']]}).json()['total'] == 1
 
 
@@ -157,32 +157,6 @@ def test_searches_are_editable(client):
     assert len(client.delete(f'/api/searches/roles/{roles[-1]["id"]}').json()['roles']) == len(roles) - 1
 
 
-def test_trend_uses_term_statistics_before_a_skill_was_learned(client, db):
-    from app.models import TermWeek
-    from app.taxonomy import add_skill
-    old = datetime.now(timezone.utc) - timedelta(weeks=10)
-    monday = (old - timedelta(days=old.weekday())).date()
-    posting = db.scalar(select(Posting).order_by(Posting.id))
-    posting.first_seen = old
-    skill = add_skill(db, 'Quuxer', 'tool', origin='llm')
-    db.add(TermWeek(term='quuxer', week=monday, postings=1))
-    db.commit()
-    week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
-    assert (week['jobs'], week['total'], week['approximate']) == (1, 1, True)
-
-
-def test_trend_keeps_exact_counts_of_a_learned_skill(client, db):
-    from app.models import PostingSkill
-    from app.taxonomy import add_skill
-    posting = db.scalar(select(Posting).order_by(Posting.id))
-    posting.first_seen = datetime.now(timezone.utc) - timedelta(weeks=10)
-    skill = add_skill(db, 'Quuxer', 'tool', origin='llm')
-    db.add(PostingSkill(posting_id=posting.id, skill_id=skill.id, importance='required', dictionary_version=1))
-    db.commit()
-    week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
-    assert week['jobs'] == 1 and not week.get('approximate')
-
-
 def test_filter_by_search_term_controls_both_pages(client, fake, db, monkeypatch):  # noqa: F811
     from app.models import PostingSearch
     ads = {'Data Engineer': [payload()], 'AI Engineer': [payload(), payload(3, title='AI Engineer', description=ENGLISH)]}
@@ -219,7 +193,7 @@ def test_history_reaches_back_ten_years(client, db):
     old.date_posted = date.today() - timedelta(days=365 * 6)
     db.commit()
     data = client.get('/api/history').json()
-    assert data['step'] == 'month' and len(data['points']) == 121
+    assert data['step'] == 'month' and len(data['points']) == 73, 'starts with the first job'
     assert [p['jobs'] for p in data['points'] if p['date'] == old.date_posted.replace(day=1).isoformat()] == [1]
     total = lambda **q: sum(p['jobs'] for p in client.get('/api/history', params=q).json()['points'])  # noqa: E731
     cities = [c['id'] for c in client.get('/api/filters').json()['cities']]
@@ -262,9 +236,9 @@ def select_in_charts(client, db):
 
 def test_a_chart_ignores_its_own_selection_and_follows_the_others(select_in_charts):
     assert select_in_charts('industries', s_industries='Automotive') == {'Automotive': (1, 1), 'Finance': (1, 1)}
-    assert select_in_charts('languages', s_industries='Finance')['de'] == (0, 1)
-    assert select_in_charts('industries', s_languages='de') == {'Automotive': (1, 1), 'Finance': (0, 1)}
-    assert select_in_charts('industries', s_languages='de', s_industries='Finance') == {'Automotive': (1, 1), 'Finance': (0, 1)}
+    assert select_in_charts('language_sets', s_industries='Finance')['de+en'] == (0, 1)
+    assert select_in_charts('industries', s_language_sets='de+en') == {'Automotive': (1, 1), 'Finance': (0, 1)}
+    assert select_in_charts('industries', s_language_sets='de+en', s_industries='Finance') == {'Automotive': (1, 1), 'Finance': (0, 1)}
     flow = select_in_charts(s_industries='Automotive')['flow']
     assert {f['industry']: (f['jobs'], f['base']) for f in flow} == {'Automotive': (1, 1), 'Finance': (0, 1)}
 
@@ -289,7 +263,7 @@ def test_values_that_are_not_stated_can_be_selected(client, db, select_in_charts
 
 
 def test_filter_and_selection_work_together(client, select_in_charts):
-    data = select_in_charts(industries='Finance', s_languages='de')
+    data = select_in_charts(industries='Finance', s_language_sets='de+en')
     assert (data['total'], data['base_total']) == (0, 1)
 
 
@@ -302,3 +276,65 @@ def test_history_span_replaces_the_period(client, db, select_in_charts):
     assert client.get('/api/jobs', params=span).json()['jobs'][0]['id'] == old.id
     points = client.get('/api/history', params=span | {'s_industries': 'Finance'}).json()['points']
     assert (sum(p['jobs'] for p in points), sum(p['base'] for p in points)) == (1, 2)
+
+
+def test_a_language_combination_matches_exactly(client, select_in_charts):
+    sets = select_in_charts('language_sets')
+    assert set(sets) == {'de+en', 'en'}
+    assert select_in_charts(s_language_sets='en')['total'] == 1 and select_in_charts(s_language_sets='de')['total'] == 0
+    assert select_in_charts('language_sets', s_language_sets='en') == sets
+    assert client.get('/api/jobs', params={'s_language_sets': 'en'}).json()['total'] == 1
+
+
+def test_job_types_and_companies_can_be_selected(client, db, select_in_charts):
+    first, second = db.scalars(select(Posting).order_by(Posting.id))
+    first.job_type, second.job_type = 'ai', 'cloud'
+    db.commit()
+    assert select_in_charts('job_types', s_job_types='ai') == {'ai': (1, 1), 'cloud': (1, 1)}
+    assert select_in_charts('job_types', s_companies=second.company_id) == {'ai': (0, 1), 'cloud': (1, 1)}
+    assert [j['id'] for j in client.get('/api/jobs', params={'s_job_types': 'cloud'}).json()['jobs']] == [second.id]
+    trends = client.get('/api/trends', params={'s_job_types': 'ai'}).json()
+    assert {t['key']: t['total'] for t in trends['job_types']} == {'ai': 1, 'cloud': 1}
+    assert [(c['key'], c['total']) for c in trends['companies']] == [(first.company_id, 1)]
+    assert all(len(t['jobs']) == len(trends['dates']) and sum(t['jobs']) == t['total'] for t in trends['job_types'])
+
+
+def _many_jobs(db, specs):
+    """Adds jobs as (level, days ago, skills)."""
+    from app.models import PostingSkill
+    for level, days, names in specs:
+        p = Posting(title='x', title_key='x', seniority=level, date_posted=date.today() - timedelta(days=days), extracted_version=1,
+                    first_seen=datetime.now(timezone.utc), last_seen=datetime.now(timezone.utc))
+        db.add(p)
+        db.flush()
+        db.add_all(PostingSkill(posting_id=p.id, skill_id=find_skill(db, n).id, importance='required', dictionary_version=1) for n in names)
+    db.commit()
+
+
+def test_level_gap_compares_juniors_with_seniors(client, db):
+    db.query(Posting).delete()
+    _many_jobs(db, [('junior', 1, ['Git', 'SQL'])] * 8 + [('intern', 1, ['Git'])] * 2 + [('lead', 1, ['SQL', 'Kafka'])] * 10 + [(None, 1, ['Git'])] * 5)
+    gap = client.get('/api/deepdive', params={'s_levels': 'senior'}).json()['level_gap']
+    skills = {k['name']: (k['junior'], k['senior'], k['clear']) for k in gap['skills']}
+    assert (gap['junior'], gap['senior']) == (10, 10)
+    assert skills['Git'] == (10, 0, True) and skills['SQL'] == (8, 10, False)
+
+
+def test_pairs_start_from_the_selected_skill(client, db):
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Terraform', 'Ansible'])] * 6 + [(None, 1, ['Python'])] * 6)
+    ids = {n: find_skill(db, n).id for n in ('Terraform', 'Ansible', 'Python')}
+    [pair] = client.get('/api/deepdive').json()['pairs']
+    assert {pair['a'], pair['b']} == {ids['Terraform'], ids['Ansible']} and (pair['jobs'], pair['a_jobs'], pair['b_jobs'], pair['total']) == (6, 6, 6, 12)
+    [pair] = client.get('/api/deepdive', params={'s_skills': ids['Ansible']}).json()['pairs']
+    assert (pair['a'], pair['b'], pair['total']) == (ids['Ansible'], ids['Terraform'], 12)
+    assert client.get('/api/deepdive', params={'s_skills': ids['Python']}).json()['pairs'] == []
+
+
+def test_skill_shifts_compare_the_last_weeks_with_the_weeks_before(client, db):
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 0, ['Python'])] * 10 + [(None, 27, ['SQL'])] * 2 + [(None, 28, ['SQL'])] * 10 + [(None, 83, ['SQL'])] * 2 + [(None, 84, ['SQL'])] * 3)
+    shifts = client.get('/api/trends').json()['skills']
+    items = {k['name']: (k['before'], k['now'], k['clear']) for k in shifts['items']}
+    assert (shifts['before'], shifts['now']) == (12, 12) and items == {'Python': (0, 10, True), 'SQL': (12, 2, True)}
+    assert shifts['totals'][0] == 2 and shifts['totals'][-1] == 10 and shifts['totals'][8] == 2

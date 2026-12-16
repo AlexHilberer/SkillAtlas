@@ -6,7 +6,7 @@ import { useMedia } from '../useMedia'
 import { C } from './theme'
 
 const INDUSTRIES = 7, NODE = 9, GAP = 10, OTHER = 'other'
-const FIT = { qualified: C.you, stretch: C.market, not_yet: '#66717e', unclear: '#3a424d' }
+const FIT = { qualified: C.you, stretch: C.market, not_yet: C.unfit, unclear: 'url(#unclear)' }
 /** Filled, because a thick curved line gets spikes. */
 function band(x0: number, y0: number, x1: number, y1: number, h: number) {
   const m = (x0 + x1) / 2, r = h / 2
@@ -58,6 +58,7 @@ export function FitFlow({ d }: { d: DeepDive }) {
   const shown = (picks: Pick[]) => picks.every(p => s.has(p.dim, p.value))
   return (
     <svg viewBox={`0 0 ${width} ${height + 24}`} className="block w-full" role="group" aria-label="From industry over level to your fit">
+      <defs><pattern id="unclear" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3a424d" /><rect width="2" height="6" fill="#9aa5b1" /></pattern></defs>
       {['Industry', 'Level', 'Your fit'].map((t, c) => <text key={t} x={at[c]} y={11} textAnchor={c === 0 ? 'end' : c === 1 ? 'middle' : 'start'} className="fill-faint font-mono text-[11px]">{t}</text>)}
       <g transform="translate(0 24)">
         {bands.map(({ c, a, b, base, jobs, h, y0, y1, colour }) => {

@@ -6,6 +6,9 @@ from sqlalchemy import text
 
 NOT_SET = 'none'
 PERIOD_DAYS = 30
+CONFIDENCE = 1.96
+LANGUAGE_SET = f"""coalesce((SELECT string_agg(l.language, '+' ORDER BY l.language) FROM posting_language l
+                             WHERE l.posting_id = p.id AND l.importance = 'required'), '{NOT_SET}')"""
 
 
 def guard_writes(request: Request) -> None:
@@ -23,6 +26,20 @@ def row_or_404(db, model, key):
     if found is None:
         raise HTTPException(404, f'{model.__name__} {key} not found')
     return found
+
+
+def differs(a: int, n: int, b: int, m: int) -> bool:
+    """Whether two shares differ by more than chance usually explains (two-sided 5%)."""
+    if not n or not m or a + b in (0, n + m):
+        return False
+    share = (a + b) / (n + m)
+    return abs(a / n - b / m) > CONFIDENCE * (share * (1 - share) * (1 / n + 1 / m)) ** .5
+
+
+def at_least(a: int, n: int) -> float:
+    """The share that a of n safely reaches (Wilson bound), so that a few jobs don't outrank many."""
+    z = CONFIDENCE
+    return (a / n + z * z / (2 * n) - z * ((a * (n - a) / n + z * z / 4) / n ** 2) ** .5) / (1 + z * z / n)
 
 
 class JobFilter:
@@ -71,12 +88,13 @@ class ChartSelection:
     def __init__(self, f: JobFilter = Depends(), s_skills: list[int] = Query([], description='jobs that name all of them'),
                  s_industries: list[str] = Query([]), s_tasks: list[str] = Query([]), s_fit: list[str] = Query([]),
                  s_levels: list[str] = Query([]), s_years: list[str] = Query([]), s_work: list[str] = Query([]),
-                 s_education: list[str] = Query([]), s_languages: list[str] = Query([], description='required languages'),
+                 s_education: list[str] = Query([]), s_language_sets: list[str] = Query([], description='exactly these required languages, like de+en'),
+                 s_job_types: list[str] = Query([]), s_companies: list[int] = Query([]),
                  s_cities: list[int] = Query([]), s_from: date | None = None, s_to: date | None = None):
         self.filter = f
         self.params = f.params | {'s_skills': list(set(s_skills)), 's_industries': s_industries, 's_tasks': s_tasks, 's_fit': s_fit,
                                   's_levels': s_levels, 's_years': s_years, 's_work': s_work, 's_education': s_education,
-                                  's_languages': s_languages, 's_cities': s_cities, 's_from': s_from, 's_to': s_to}
+                                  's_language_sets': s_language_sets, 's_job_types': s_job_types, 's_companies': s_companies, 's_cities': s_cities, 's_from': s_from, 's_to': s_to}
         conditions = {
             'skills': 'p.id IN (SELECT posting_id FROM bridge_posting_skill WHERE skill_id = ANY(:s_skills) '
                       'GROUP BY posting_id HAVING count(DISTINCT skill_id) = cardinality(:s_skills))',
@@ -88,7 +106,9 @@ class ChartSelection:
             'years': f"coalesce(p.years_min::text, '{NOT_SET}') = ANY(:s_years)",
             'work': f"coalesce(p.working_model, '{NOT_SET}') = ANY(:s_work)",
             'education': f"coalesce(p.education, '{NOT_SET}') = ANY(:s_education)",
-            'languages': "p.id IN (SELECT posting_id FROM posting_language WHERE importance = 'required' AND language = ANY(:s_languages))",
+            'language_sets': f'{LANGUAGE_SET} = ANY(:s_language_sets)',
+            'job_types': "coalesce(p.job_type, 'other') = ANY(:s_job_types)",
+            'companies': 'p.company_id = ANY(:s_companies)',
             'cities': 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = ANY(:s_cities))'}
         self.active = {name: sql for name, sql in conditions.items() if self.params[f's_{name}']}
         self.has_span = s_from is not None and s_to is not None

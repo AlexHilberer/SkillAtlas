@@ -4,8 +4,8 @@
 import { chromium } from 'playwright-core'
 
 const [base = 'http://localhost:8020', shots] = process.argv.slice(2)
-const TABS = { Skills: 'How skills connect', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Required languages',
-               History: 'Number of postings over the years', Jobs: 'All jobs' }
+const TABS = { Skills: 'Junior against senior', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Required languages',
+               History: 'Rising and falling skills', Jobs: 'All jobs' }
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : 'chrome' })
 const problems = []
 await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } }).map(async ([device, viewport]) => {
@@ -130,8 +130,8 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
   })
   await step('chart selection', async () => {
     const tab = name => page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name }).click()
-    const bar = page.getByRole('status'), tags = bar.getByRole('button', { name: /^Remove / })
-    const count = async selected => { await bar.getByText(selected ? / of \d+ jobs?$/ : /^\d+ jobs?$/).first().waitFor(); await page.waitForLoadState('networkidle'); await page.waitForTimeout(150); return parseInt(await bar.innerText()) }
+    const bar = page.getByRole('status').first(), tags = bar.getByRole('button', { name: /^Remove / })
+    const count = async selected => { await bar.getByText(selected ? / of \d+ jobs?$/ : /^\d+ jobs?$/).first().waitFor(); await page.waitForTimeout(600); return parseInt(await bar.innerText()) }
     const expectTags = async (n, when) => { await page.waitForTimeout(150); if (await tags.count() !== n) problem(`${await tags.count()} instead of ${n} selected after ${when}`) }
     await tab('Skills')
     const all = await count(false)
@@ -166,6 +166,25 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await expectTags(2, 'adding a level')
     await page.keyboard.press('Escape')
     await expectTags(0, 'Escape')
+    await tab('Market')
+    await page.getByRole('group', { name: 'Job type' }).getByRole('button').first().click()
+    await expectTags(1, 'a job type')
+    const type = await count(true)
+    await tab('Conditions')
+    await page.getByRole('button', { name: /^English only/ }).click()
+    await expectTags(2, 'a language combination')
+    const combined = await count(true)
+    if (type >= all || combined >= type) problem('a job type or a language combination does not narrow the jobs')
+    await tab('History')
+    await page.locator('section', { has: page.getByRole('heading', { name: 'Companies over time' }) }).getByRole('button').first().click()
+    await expectTags(3, 'a company')
+    if (await count(true) > combined) problem('a company does not narrow the jobs')
+    await page.keyboard.press('Escape')
+    await expectTags(0, 'Escape on History')
+    await tab('Skills')
+    await page.getByRole('button', { name: /^Junior and intern/ }).click()
+    await expectTags(2, 'the junior side')
+    await page.keyboard.press('Escape')
     await tab('History')
     await page.getByRole('slider', { name: 'Start of the span' }).press('PageUp')
     await tags.first().waitFor()

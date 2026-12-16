@@ -2,13 +2,13 @@ import type { ReactNode } from 'react'
 import { percent } from '../format'
 import { Icon } from './Icon'
 
-export type Bar = { key: string | number; name: string; jobs: number; base?: number; required?: number; known?: boolean; selected?: boolean; onClick?: () => void }
+export type Bar = { key: string | number; name: string; jobs: number; base?: number; required?: number; known?: boolean; selected?: boolean; mark?: ReactNode; onClick?: () => void }
 
-/** Bars with the share of all jobs, the bright part is required. With `baseTotal`, an outline shows the share before the selection. */
-export function Bars({ bars, total, baseTotal, ranks = false, empty = 'None found in these jobs.' }: { bars: Bar[]; total: number; baseTotal?: number; ranks?: boolean; empty?: ReactNode }) {
+/** Bars with the share of all jobs, the bright part is required. `highest` is the share that fills the width. With `baseTotal`, an outline shows the share before the selection. */
+export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = 'None found in these jobs.' }: { bars: Bar[]; total: number; baseTotal?: number; highest?: number; ranks?: boolean; empty?: ReactNode }) {
   if (!bars.length) return <p className="py-6 text-sm text-muted">{empty}</p>
   const share = (b: Bar) => b.jobs / (total || 1), before = (b: Bar) => baseTotal ? (b.base ?? b.jobs) / baseTotal : share(b)
-  const most = Math.max(...bars.flatMap(b => [share(b), before(b)]), .01)
+  const most = highest ?? Math.max(...bars.flatMap(b => [share(b), before(b)]), .01)
   const choosing = bars.some(b => b.selected)
   const compared = baseTotal !== undefined && bars.some(b => Math.abs(share(b) - before(b)) > .004)
   return (
@@ -20,7 +20,7 @@ export function Bars({ bars, total, baseTotal, ranks = false, empty = 'None foun
           <>
             <span className="flex items-baseline gap-2 text-sm">
               {ranks && <span className="w-5 shrink-0 text-xs text-faint">{i + 1}</span>}
-              <span className={`min-w-0 truncate ${unset ? 'text-muted' : ''}`}>{b.name}</span>
+              {b.mark}<span className={`min-w-0 truncate ${unset ? 'text-muted' : ''}`}>{b.name}</span>
               {b.known && <Icon name="check" className="size-3.5 self-center text-you-text" />}
               <span className="num ml-auto pl-2 text-xs text-muted">{compared && <span className="mr-2 text-faint">{percent(b.base ?? 0, baseTotal!)} →</span>}<span className={b.selected ? 'text-ink' : ''}>{percent(b.jobs, total)}</span></span>
             </span>

@@ -1,14 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { api, type History, type JobQuery } from '../../api'
+import { api, type History, type JobQuery, type TrendLine, type Trends } from '../../api'
 import { HistoryLine, monthYear } from '../../charts/HistoryLine'
+import { SkillShifts } from '../../charts/SkillShifts'
 import { SpanSlider, type Span } from '../../charts/SpanSlider'
+import { WeekRows } from '../../charts/WeekRows'
 import { Card, Loaded } from '../../components/ui'
-import { day, plural, shortDay } from '../../format'
+import { day, JOB_TYPES, plural, shortDay } from '../../format'
 import { useSelection, type Period } from './selection'
 
 const RANGES = [1, 3, 5, 10]
 const SETTLE_MS = 250
+const RELIABLE_AFTER_DAYS = 84
 
 export function HistoryTab({ filter: { days: _days, ...filter } }: { filter: JobQuery }) {
   const s = useSelection()
@@ -16,12 +19,34 @@ export function HistoryTab({ filter: { days: _days, ...filter } }: { filter: Job
   const { s_from: _from, s_to: _to, ...selection } = s.query
   const params = { ...filter, ...selection, years }
   const query = useQuery({ queryKey: ['history', params], queryFn: () => api.history(params), placeholderData: keepPreviousData })
+  const trends = useQuery({ queryKey: ['trends', params], queryFn: () => api.trends(params), placeholderData: keepPreviousData })
   return (
-    <Card title="Number of postings over the years" sub="Follows your filters and your selection, except the period. Move the handles to select a span for all tabs."
-          actions={<div className="flex" role="group" aria-label="Time span">{RANGES.map(y => (
-            <button key={y} aria-pressed={y === years} onClick={() => { s.setPeriod(undefined); setYears(y) }} className={`-ml-px border px-3 py-1.5 font-mono text-xs ${y === years ? 'z-10 border-market-text text-ink' : 'border-line text-muted hover:text-ink'}`}>{plural(y, 'year')}</button>))}</div>}>
-      <Loaded query={query}>{h => <Content key={`${h.step}${h.points.length}`} h={h} compare={s.picks.length > 0} />}</Loaded>
-    </Card>
+    <div className="grid grid-cols-1 gap-6">
+      <Card title="Number of postings" sub="Follows your filters and your selection, except the period. Move the handles to select a span for all tabs."
+            actions={<div className="flex" role="group" aria-label="Time span">{RANGES.map(y => (
+              <button key={y} aria-pressed={y === years} onClick={() => { s.setPeriod(undefined); setYears(y) }} className={`-ml-px border px-3 py-1.5 font-mono text-xs ${y === years ? 'z-10 border-market-text text-ink' : 'border-line text-muted hover:text-ink'}`}>{plural(y, 'year')}</button>))}</div>}>
+        <Loaded query={query}>{h => <Content key={`${h.step}${h.points.length}`} h={h} compare={s.picks.length > 0} />}</Loaded>
+      </Card>
+      <Loaded query={trends}>{t => <TrendCards t={t} since={query.data?.tracking_since ?? null} />}</Loaded>
+    </div>
+  )
+}
+
+function TrendCards({ t, since }: { t: Trends; since: string | null }) {
+  const s = useSelection()
+  const label = (iso: string) => t.step === 'month' ? monthYear(iso) : shortDay(iso), unit = t.step
+  const start = since && new Date(Date.parse(since) + RELIABLE_AFTER_DAYS * 86_400_000)
+  const early = start && start > new Date()
+  const row = (dim: 'job_types' | 'companies', name: (l: TrendLine) => string) => ({
+    dates: t.dates, dateLabel: label, name, choosing: s.uses(dim), isSelected: (l: TrendLine) => s.has(dim, l.key), onPick: (l: TrendLine) => s.toggle({ dim, value: l.key, label: name(l) }) })
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {early && <p className="border-l-2 border-market px-4 py-1 text-sm text-muted lg:col-span-2">Read the comparisons below with care until about {day(start.toISOString())}. Ads that had closed before daily collection started are missing, so a change can come from that.</p>}
+      <p className="sub lg:col-span-2">These charts also ignore the period. A company or skill from an older week can therefore have no jobs in the period you chose at the top.</p>
+      <Card title="Rising and falling skills" sub="Share of jobs in the last 4 weeks against the 8 weeks before, in percentage points. The shaded part of the curve is the last 4 weeks." className="lg:col-span-2" onBlank={() => s.clear('skills', t.skills.items.map(k => k.id))}><SkillShifts t={t.skills} /></Card>
+      <Card title="Job types over time" sub={`Share of the jobs posted in each ${unit}. Pale bars: fewer than 10 jobs in that ${unit}.`} onBlank={() => s.clear('job_types')}><WeekRows {...row('job_types', l => JOB_TYPES[l.name] ?? l.name)} lines={t.job_types} shape="share" /></Card>
+      <Card title="Companies over time" sub={`The companies with the most jobs. One square is one ${unit}, brighter means more jobs.`} onBlank={() => s.clear('companies')}>{t.companies.length ? <WeekRows {...row('companies', l => l.name)} lines={t.companies} shape="count" /> : <p className="text-sm text-muted">No company named in these jobs.</p>}</Card>
+    </div>
   )
 }
 

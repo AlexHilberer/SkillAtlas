@@ -6,7 +6,7 @@ import { QUALIFICATION } from '../../format'
 import { useSelection } from './selection'
 
 const ORDER = ['qualified', 'stretch', 'not_yet', 'unclear'] as const
-const COLOUR = { qualified: 'bg-you', stretch: 'bg-market', not_yet: 'bg-[#4d5764]', unclear: 'bg-line' }
+const COLOUR = { qualified: 'bg-you', stretch: 'bg-market', not_yet: 'bg-unfit', unclear: 'hatched' }
 
 export function FitTab({ d }: { d: DeepDive }) {
   const s = useSelection()

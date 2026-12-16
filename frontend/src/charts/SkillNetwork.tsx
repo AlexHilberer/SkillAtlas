@@ -7,6 +7,7 @@ import { useMedia } from '../useMedia'
 import { EChart } from './EChart'
 import { C, tip, tooltip } from './theme'
 
+const MOST_NODES = 26
 type Node = { id: number; name: string; x?: number; y?: number }
 
 /** Calculates positions up front, so that the picture fills the box, labels stay apart and it looks the same every time. */
@@ -28,11 +29,11 @@ function place(skills: { id: number; name: string }[], links: { a: number; b: nu
 export function SkillNetwork({ d }: { d: DeepDive }) {
   const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
-  const top = JSON.stringify([d.skills.slice(0, wide ? d.network_skills : 18).map(k => [k.id, k.name]), d.links.map(l => [l.a, l.b, l.base])])
+  const top = JSON.stringify([d.skills.slice(0, wide ? MOST_NODES : 18).map(k => [k.id, k.name]), d.links.map(l => [l.a, l.b, l.base])])
   const at = useMemo(() => {
     const [skills, links] = JSON.parse(top) as [[number, string][], [number, number, number][]]
     const shown = new Set(skills.map(k => k[0])), linked = new Set(links.filter(l => shown.has(l[0]) && shown.has(l[1])).flatMap(l => [l[0], l[1]]))
-    return place(skills.filter(k => linked.has(k[0])).map(([id, name]) => ({ id, name })), links.map(([a, b, jobs]) => ({ a, b, jobs })), wide ? [800, 520] : [240, 500])
+    return place(skills.filter(k => linked.has(k[0])).map(([id, name]) => ({ id, name })), links.map(([a, b, jobs]) => ({ a, b, jobs })), wide ? [620, 520] : [240, 500])
   }, [top, wide])
   const option = useMemo(() => {
     const nodes = d.skills.filter(k => at.has(k.id)), links = d.links.filter(l => at.has(l.a) && at.has(l.b))
@@ -59,6 +60,6 @@ export function SkillNetwork({ d }: { d: DeepDive }) {
     }
   }, [d, wide, at, s])
   const pick = (id: string) => ({ dim: 'skills' as const, value: Number(id), label: d.skills.find(k => k.id === Number(id))!.name })
-  return <EChart keep option={option} className="h-[38rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
+  return <EChart keep option={option} className="h-[40rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
                  onClick={(data, kind) => { const p = data as { id: string; source: string; target: string }; s.toggle(...(kind === 'edge' ? [p.source, p.target] : [p.id]).map(pick)) }} />
 }

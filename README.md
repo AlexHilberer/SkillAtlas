@@ -3,7 +3,13 @@
 Collects data, AI and platform jobs in Saarland, Luxembourg and around Trier and Kaiserslautern from LinkedIn, Indeed and Glassdoor once a day, counts each job once, and compares them with your profile.
 
 - **Overview:** map with job density as contour lines and a timeline to narrow the period, top 5 to apply to, postings per day, main skills and platforms
-- **Deep dive:** six tabs for skills, your fit, market, conditions, history (up to 10 years) and all jobs. Everything in the charts can be clicked, see below
+- **Deep dive:** six tabs. Everything in the charts can be clicked, see below
+  - **Skills:** what junior jobs ask for compared with senior jobs, and which skills come together
+  - **My fit:** how many jobs fit you, and what to learn next
+  - **Market:** platforms per industry, and the tools to know per area and job type
+  - **Conditions:** languages, level, experience, work model and degree
+  - **History:** postings over up to 10 years, rising and falling skills, job types and companies over time
+  - **Jobs:** all jobs as a list
 - **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser. Without a choice, the last 30 days are shown
 - **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills, state of the last run
 

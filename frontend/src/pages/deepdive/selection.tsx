@@ -4,12 +4,12 @@ import type { SelectionQuery } from '../../api'
 import type { Tab } from './tabs'
 
 /** Chart by chart, what can be clicked. Each one is also a parameter of the API with the prefix "s_". */
-export type Dimension = 'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'languages' | 'cities'
+export type Dimension = 'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'language_sets' | 'job_types' | 'companies' | 'cities'
 /** `group` names the cell or band that added it together with others. */
 export type Pick = { dim: Dimension; value: string | number; label: string; group?: string }
 export type Period = { from: string; to: string; label: string }
 export const TAB_OF: Partial<Record<Dimension, Tab>> = {
-  skills: 'skills', fit: 'fit', industries: 'market', tasks: 'market', languages: 'conditions', levels: 'conditions', years: 'conditions', work: 'conditions', education: 'conditions',
+  skills: 'skills', fit: 'fit', industries: 'market', tasks: 'market', job_types: 'market', companies: 'history', language_sets: 'conditions', levels: 'conditions', years: 'conditions', work: 'conditions', education: 'conditions',
 }
 
 type Selection = {
