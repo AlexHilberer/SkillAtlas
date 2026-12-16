@@ -1,0 +1,16 @@
+# Uses the test database from docker-compose.dev-db.yml, which must be running.
+x-dev-db: &dev-db
+  DATABASE_URL: postgresql+psycopg://skillatlas:${DEV_DB_PASSWORD:-skillatlas}@skillatlas-dev-db:5432/skillatlas
+
+services:
+  backend:
+    environment: *dev-db
+    networks: [default, dev-db]
+  jobs:
+    environment: *dev-db
+    networks: [default, dev-db]
+
+networks:
+  dev-db:
+    name: skillatlas-dev-db_default
+    external: true

@@ -1,0 +1,10 @@
+# Uses the PostgreSQL in the Docker network central_postgres. DATABASE_URL then points to host "central-postgres".
+services:
+  backend:
+    networks: [default, central_postgres]
+  jobs:
+    networks: [default, central_postgres]
+
+networks:
+  central_postgres:
+    external: true

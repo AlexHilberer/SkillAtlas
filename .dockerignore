@@ -1,0 +1,8 @@
+*
+!backend
+!taxonomy
+**/.env*
+**/.venv
+**/__pycache__
+**/.pytest_cache
+backend/tests

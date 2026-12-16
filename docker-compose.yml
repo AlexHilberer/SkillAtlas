@@ -1,0 +1,42 @@
+# frontend (nginx) -> backend (API) -> external Postgres. "jobs" runs once and exits, started by a scheduler:
+#   docker compose up -d --build        web app at http://localhost:8020
+#   docker compose run --rm jobs        the daily run
+# Database: add docker-compose.external-db.yml (central_postgres) or docker-compose.with-dev-db.yml.
+name: skillatlas
+
+services:
+  frontend:
+    build: ./frontend
+    image: skillatlas-frontend
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8020}:8080"
+    depends_on: [backend]
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    image: skillatlas-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      TEXT_RETENTION_DAYS: ${TEXT_RETENTION_DAYS:-30}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+
+  jobs:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: jobs
+    image: skillatlas-jobs
+    profiles: [jobs]
+    restart: "no"
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
