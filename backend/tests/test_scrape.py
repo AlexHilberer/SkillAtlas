@@ -100,19 +100,19 @@ def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
 def test_linkedin_terms_take_turns(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     settings = get_settings()
-    everything = len(db.scalars(select(SearchRole)).all()) * 2
+    everything = len(db.scalars(select(SearchRole)).all()) * 4
     done = []
-    for n in range(1, 4):
+    for n in range(1, 7):
         scrape.scrape(db, settings, run.id)
         done = [(s.search_role_id, s.search_location_id) for s in searches(db, 'linkedin')]
         assert len(done) == n * settings.linkedin_searches_per_run
-    assert len(set(done)) == everything == 38
+    assert len(set(done)) == everything == 76
 
 
 def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id, backfill_days=90)
-    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == 38
+    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == 76
 
 
 def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):

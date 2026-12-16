@@ -1,6 +1,7 @@
 """Loads the seed files in taxonomy/ into the database. Seeds add entries, they never overwrite learned or edited ones."""
 import csv
 import hashlib
+import re
 import unicodedata
 from functools import lru_cache
 
@@ -21,6 +22,10 @@ SEARCH_LOCATIONS = [
      'indeed_location': 'Saarbrücken', 'radius_km': 40},
     {'name': 'Luxembourg', 'linkedin_location': 'Luxembourg', 'indeed_country': 'luxembourg',
      'indeed_location': None, 'radius_km': 40},
+    {'name': 'Trier', 'linkedin_location': 'Trier, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
+     'indeed_location': 'Trier', 'radius_km': 40},
+    {'name': 'Kaiserslautern', 'linkedin_location': 'Kaiserslautern, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
+     'indeed_location': 'Kaiserslautern', 'radius_km': 40},
 ]
 
 
@@ -88,8 +93,8 @@ def bump_version(db) -> int:
 
 
 def place_key(name: str) -> str:
-    """Accents, case and punctuation do not matter."""
-    plain = unicodedata.normalize('NFKD', name.casefold())
+    """Accents, case and punctuation do not matter, and "St." is "Sankt"."""
+    plain = unicodedata.normalize('NFKD', re.sub(r'\bst\.\s*', 'sankt ', name.casefold()))
     return ''.join(c for c in plain if c.isalnum())
 
 

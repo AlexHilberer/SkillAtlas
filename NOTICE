@@ -1,0 +1,30 @@
+SkillAtlas
+
+This product contains data and fonts from third parties. The map data was clipped, simplified and combined.
+
+Map of the region (frontend/src/geo/region.json)
+
+  Germany      (c) BKG (2026), dl-de/by-2-0, data modified
+               Data licence Germany, attribution, version 2.0: https://www.govdata.de/dl-de/by-2-0
+               Sources: https://sg.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf
+               Dataset: VG250, https://gdz.bkg.bund.de
+  France       IGN, Admin Express COG Carto, data modified
+               Licence Ouverte / Open Licence 2.0: https://www.etalab.gouv.fr/licence-ouverte-open-licence
+               Dataset: https://geoservices.ign.fr/adminexpress
+  Luxembourg   Administration du cadastre et de la topographie, CC0 1.0
+               https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/
+  Belgium      Made with Natural Earth, public domain: https://www.naturalearthdata.com
+
+World map of the intro (frontend/src/geo/world.json)
+
+  Made with Natural Earth, public domain: https://www.naturalearthdata.com
+
+Town coordinates (taxonomy/places.csv)
+
+  GeoNames, CC BY 4.0, data modified: https://www.geonames.org
+  https://creativecommons.org/licenses/by/4.0/
+
+Fonts in the web app
+
+  Geist and Geist Mono, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+  SIL Open Font License 1.1: https://openfontlicense.org

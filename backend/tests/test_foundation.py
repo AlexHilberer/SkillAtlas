@@ -4,6 +4,7 @@ from sqlalchemy.exc import ProgrammingError
 
 from app import taxonomy
 from app.models import DictionaryState, SearchLocation, Skill, SkillAlias
+from app.taxonomy import find_place
 
 
 def test_role_is_restricted_like_production(db):
@@ -17,7 +18,7 @@ def test_seed_is_loaded_once(db):
     taxonomy.sync(db)
     assert db.scalar(select(func.count()).select_from(Skill)) == count
     assert db.get(DictionaryState, 1).version == 1
-    assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg'}
+    assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg', 'Trier', 'Kaiserslautern'}
 
 
 def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):
@@ -29,3 +30,8 @@ def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):
             names = [n.strip() for n in entry.replace('~', '').split('|')]
             for n in names:
                 assert owner[n.lower()] == ids[names[0]], f'{n} of {names[0]}'
+
+
+def test_towns_are_found_in_every_spelling():
+    assert find_place('St. Ingbert', 'Germany') == find_place('Sankt Ingbert', 'Germany') != (None, None)
+    assert all(find_place(name, 'Germany')[0] for name in ('St. Wendel', 'Trier', 'Bitburg', 'Kaiserslautern', 'Pirmasens', 'Landau in der Pfalz'))
