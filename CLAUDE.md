@@ -20,6 +20,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Dev:** `cd backend && .venv/bin/uvicorn app.main:app --port 8021`; `cd frontend && npm run dev`
 - **Daily run:** `cd backend && .venv/bin/python -m app.cli run` (`process` skips scraping, `backfill 90` reaches back 90 days). Export `.env` first.
 - **Test:** `cd backend && .venv/bin/python -m pytest -q` (needs the test database, about 20 s in 8 processes, each with its own copy `skillatlas_test_gw*`; `-n 0` for a debugger); `cd frontend && CHROME=<chrome> node e2e/smoke.mjs http://localhost:8020`
+- **Screenshots:** `cd frontend && CHROME=<chrome> node e2e/screenshots.mjs <url>` writes `docs/screenshots/`. Only against a database copy with a made-up profile, the repo is public.
 - **Lint / format:** `cd frontend && npm run lint`
 - **Build:** `docker compose --profile jobs build`
 - **Schema changes:** edit `models.py`, add a migration, then `alembic check`
@@ -134,7 +135,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/foundry.py` | The only code that calls the model |
 | `backend/alembic/` | Migrations. `0003`, `0004` and `0006` hold the current star schema views |
 | `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates region map, world map and coordinates from the authorities' data |
-| `NOTICE` | Credits for map data, coordinates and fonts. Every new source goes here |
+| `NOTICE` | Licences of map data, coordinates, fonts and libraries. Every new source or dependency goes here |
+| `docs/` | Public documentation: pipeline, data model, analysis, design decisions, operations. Update the page when the behaviour changes. Figures there describe the load of 16 Dec 2026 |
 | `frontend/src/` | `pages/` (Overview, `deepdive/` one file per tab), `charts/` one file per chart, `Intro.tsx` zoom from the globe, `useTerrain.ts` map animation, `pages/deepdive/selection.tsx` (what is selected in the charts), `settings/` drawer tabs, `components/`, `navigation.ts` (filters and open panels live in the address, filters also in localStorage, the address wins) |
 | `deploy/` | Authentik blueprint for the OIDC login |
 | `docker-compose*.yml` | `frontend`, `backend`, `jobs`. Overlays choose the database |
@@ -207,5 +209,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Open Tasks
 
+- [ ] Recognise a region without a country, such as "Saarland" or "Trier Region" (reason: 19 jobs have it stored as their country)
+- [ ] Compare jobs of one company and title across towns (reason: two Hornbach jobs are counted twice)
+- [ ] Measure the precision of the extraction on labelled ads
 - [ ] Tune duplicate thresholds on about 100 hand-labelled pairs (reason: current values come from about 100 jobs)
 - [ ] Set up the external schedule and the `central_postgres` role (reason: done outside this repo)

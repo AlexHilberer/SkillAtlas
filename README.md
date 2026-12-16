@@ -1,152 +1,155 @@
 # SkillAtlas
 
-Collects data, AI and platform jobs in Saarland, Luxembourg and around Trier and Kaiserslautern from LinkedIn, Indeed and Glassdoor once a day, counts each job once, and compares them with your profile.
+What does the data and AI job market in my region really ask for, and which of these jobs fit me? SkillAtlas collects ads from LinkedIn, Indeed and Glassdoor every day, resolves them to real jobs, extracts skills and conditions, and turns them into an interactive market analysis for Saarland, Luxembourg and the area around Trier and Kaiserslautern.
 
-- **Overview:** map with job density as contour lines and a timeline to narrow the period, top 5 to apply to, postings per day, main skills and platforms
-- **Deep dive:** six tabs. Everything in the charts can be clicked, see below
-  - **Skills:** what junior jobs ask for compared with senior jobs, and which skills come together
-  - **My fit:** how many jobs fit you, and what to learn next
-  - **Market:** platforms per industry, and the tools to know per area and job type
-  - **Conditions:** languages, level, experience, work model and degree
-  - **History:** postings over up to 10 years, rising and falling skills, job types and companies over time
-  - **Jobs:** all jobs as a list
-- **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser. Without a choice, the last 30 days are shown
-- **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills, state of the last run
+![Overview with job density map](docs/screenshots/overview.png)
 
-## Selecting in the charts
+<p align="center">
+  <img src="docs/screenshots/phone-overview.png" width="30%" alt="Overview on a phone" />
+  <img src="docs/screenshots/phone-market.png" width="30%" alt="Platforms by industry on a phone" />
+  <img src="docs/screenshots/phone-conditions.png" width="30%" alt="Required languages on a phone" />
+</p>
 
-A click on an element in the deep dive selects it, and all other charts and the job list follow. This selection is separate from the filters at the top.
+## In numbers
 
-- Combine as much as you like, on all tabs. Several elements of one chart mean "or", different charts mean "and". Several skills mean jobs that name all of them.
-- Outlines and the first number show the value without the selection.
-- Click an element again to remove it, click beside the elements to clear that chart, or press `Esc` to clear everything.
-- The selection is gone when you leave the deep dive or reload. **Keep as filter** moves it to the filters at the top, where one exists.
+First 90-day load, 16 December 2026:
 
-## What counts
+| | |
+|---|---|
+| **1,141 ads → 777 jobs** | Every third ad repeats a job that is already known |
+| **7,491 skill mentions** | From a dictionary of 349 skills with 658 spellings in three languages |
+| **about 4,000 LLM tokens per run** | Rules read the ads, the model only judges unknown terms |
+| **under 0.2 s** | For the largest analysis request, straight from the star schema |
+| **132 backend tests in 20 s** | Plus a browser test of every page on desktop and phone |
 
-An ad counts as offline 30 days after it was last seen. You can retire it earlier in the job panel. A repost after that counts as a new job.
+## What the data shows
 
-The language an ad is written in counts as required at C1. If a job is advertised in several languages, C1 is required in each. The language filter hides jobs that require a language you did not select.
+- **The border is a language border.** In Luxembourg 93 % of the jobs require English and 36 % French, but only 4 % German. On the German side, 86 % require German.
+- **Data engineering means Python and SQL.** 67 % and 64 % of these jobs name them, followed by ETL (58 %), data quality (49 %) and data warehousing (44 %).
+- **Juniors are hired for tools, seniors for systems.** Python, Git and LLMs appear more often in junior jobs. CI/CD, data modeling and governance appear more often in senior ones.
 
-## Data model
+The [analysis](docs/analysis.md) explains the methods, the significance tests and the limits of these figures.
 
+| | |
+|---|---|
+| ![Junior against senior](docs/screenshots/skills.png) | ![Market filtered by data engineering](docs/screenshots/selection.png) |
+| ![Languages, level and experience](docs/screenshots/conditions.png) | ![Fit with a demo profile](docs/screenshots/my-fit.png) |
+
+Screenshots use real job data and a made-up profile.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Boards
+        LI[LinkedIn]
+        IN[Indeed]
+        GD[Glassdoor]
+    end
+    subgraph Jobs["jobs container, once a day"]
+        P["scrape → deduplicate → extract<br/>→ embed → learn → purge"]
+    end
+    subgraph DB["PostgreSQL + pgvector"]
+        B[("Bronze<br/>ads as delivered")] --> S[("Silver<br/>one row per job")] --> G[("Gold<br/>star schema")]
+    end
+    F["Microsoft Foundry<br/>embeddings, small LLM"]
+    API["backend<br/>FastAPI"]
+    UI["frontend<br/>React, nginx"]
+
+    Boards --> P
+    P <--> DB
+    P <--> F
+    G --> API --> UI
 ```
-dim_date ─┐                    ┌─ bridge_posting_skill ── dim_skill
-dim_company ── fact_posting ───┼─ bridge_posting_city ─── dim_city
-                   │           └─ bridge_posting_search ─ dim_search
-               fact_fit (match with the profile)
+
+### Star schema
+
+```mermaid
+flowchart LR
+    DD[dim_date] --- FP
+    DC[dim_company] --- FP
+    FP["<b>fact_posting</b><br/>one row per real job"]
+    FP --- FF["<b>fact_fit</b><br/>match with the profile"]
+    FP --- BS[bridge_posting_skill<br/>+ importance] --- DS[dim_skill]
+    FP --- BC[bridge_posting_city] --- CI[dim_city]
+    FP --- BQ[bridge_posting_search] --- SE[dim_search]
 ```
 
-Bronze holds the ads as delivered, silver one row per real job, and gold is this star schema made of views.
+## Engineering highlights
 
-## Containers
+- **Entity resolution.** MinHash text signatures, fuzzy titles and embeddings decide step by step whether two ads are the same job. Each decision is stored with rule and score, and can be undone.
+- **Incremental and self-healing.** Every search remembers its last success. A blocked or failed one is repeated over the same period in the next run, without double counting.
+- **Extraction without a model call per ad.** Section detection, a skill dictionary and rules for German, English and French separate "required" from "nice to have".
+- **A dictionary that learns.** Statistics find unknown terms, one LLM call judges them, and all stored ads are read again with the larger vocabulary.
+- **Honest statistics.** Differences between groups are tested, small samples are penalised with a Wilson bound, and missing values appear as "Not stated".
+- **Linked charts.** A click in any chart filters all the others, while the outline keeps the overall value visible.
+- **Privacy and least privilege.** Raw ads are deleted after 30 days, the database role owns a single schema, and only the job container gets the model key.
 
-| Container | Purpose | Runs |
-|---|---|---|
-| `frontend` | Web app (nginx), forwards `/api` and `/auth` | always |
-| `backend` | API, creates and updates the tables at start | always |
-| `jobs` | Scrapes, deduplicates, extracts, learns, cleans up | once a day, then exits |
+## Documentation
 
-## Start
+| Page | Content |
+|---|---|
+| [Data pipeline](docs/data-pipeline.md) | The way of an ad from the job board to the chart, duplicates, learning, failures, cost |
+| [Data model](docs/data-model.md) | Layers, star schema, lineage, example queries |
+| [Analysis](docs/analysis.md) | Questions, findings, statistical methods, limits |
+| [Design decisions](docs/design-decisions.md) | What was decided, why, and at what price |
+| [Operations](docs/operations.md) | Database, first load, schedule, settings, login |
 
-1. Copy `.env.example` to `.env` and fill in the Foundry settings.
-2. Choose the database.
+## Tech stack
 
-**Test database** (pgvector, port 5442):
+| Layer | Technology |
+|---|---|
+| Pipeline | Python 3.11, JobSpy, RapidFuzz, MinHash, SQLAlchemy 2 |
+| Database | PostgreSQL 18, pgvector, Alembic |
+| AI services | Microsoft Foundry: `text-embedding-3-small`, one small LLM with strict JSON output |
+| API | FastAPI, OpenID Connect (Authlib) |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query and Router, ECharts, D3 |
+| Delivery | Docker Compose, three images, any scheduler |
+
+## Quick start
+
+Requirements: Docker, and a Microsoft Foundry resource for embeddings and learning.
 
 ```bash
-docker compose -f docker-compose.dev-db.yml up -d
+cp .env.example .env                                        # fill in the Foundry settings
+docker compose -f docker-compose.dev-db.yml up -d --wait    # PostgreSQL with pgvector
 export COMPOSE_FILE=docker-compose.yml:docker-compose.with-dev-db.yml
-```
-
-**Existing `central_postgres`**: create a project role with its own schema, and make sure the `vector` extension is installed. SkillAtlas creates everything else. Set this in `.env`:
-
-```bash
-DATABASE_URL=postgresql+psycopg://<role>:<password>@central-postgres:5432/<database>
-```
-
-```bash
-export COMPOSE_FILE=docker-compose.yml:docker-compose.external-db.yml
-```
-
-3. Build, start the web app, and run the first job:
-
-```bash
 docker compose --profile jobs build
-docker compose up -d                  # http://localhost:8020
-docker compose run --rm jobs
+docker compose up -d                                        # http://localhost:8020
+docker compose run --rm jobs                                # first run, takes a while
 ```
 
-4. Add what you know under **Settings > My profile**, or import a Resume_Builder file. Name and contact details are not read.
+Then add your skills under **Settings > My profile**. An existing database, the 90-day load and the daily schedule are described under [operations](docs/operations.md).
+
+## Development
 
 ```bash
-docker compose run --rm -v /path/to/resume.en.yaml:/resume.yaml:ro jobs python -m app.cli import-profile /resume.yaml
+cd backend && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+cd frontend && npm ci && npm run dev
 ```
 
-## Daily schedule
+| Task | Command |
+|---|---|
+| Backend tests | `cd backend && .venv/bin/python -m pytest -q` (needs the test database, scraper and model are faked) |
+| Lint and build | `cd frontend && npm run lint && npm run build` |
+| Browser test | `cd frontend && node e2e/smoke.mjs http://localhost:8020` |
+| Screenshots | `cd frontend && node e2e/screenshots.mjs http://localhost:8020` (use a made-up profile) |
 
-Any scheduler works. Example for cron, at 06:15:
-
-```cron
-15 6 * * * cd /path/to/SkillAtlas && COMPOSE_FILE=docker-compose.yml:docker-compose.external-db.yml docker compose run --rm jobs >> /var/log/skillatlas.log 2>&1
+```
+backend/app/pipeline/   the daily run, one file per step
+backend/app/api/        statistics, jobs and settings
+backend/alembic/        tables and views
+backend/tests/          pipeline, API, migration and login tests
+frontend/src/           pages, one file per chart, map and intro
+taxonomy/               seed skills, tasks, industries, town coordinates
+docs/                   the pages above
+deploy/                 Authentik blueprint for the login
 ```
 
-The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in **Settings > Searches**, and the next run covers the missed period. Two runs at the same time are not possible.
+## Responsible use
 
-A run takes a while because LinkedIn is queried slowly on purpose. `LINKEDIN_SEARCHES_PER_RUN` limits its searches per run. Those that waited longest go first, and each one covers the whole time since its last success.
+SkillAtlas is a personal project for a single user. LinkedIn's terms of use do not allow scraping. The tool keeps the volume low and waits between requests, but whoever runs it is responsible for respecting the terms of the job boards. Collected ads are not part of this repository.
 
-## Storage
+## License
 
-| Setting | Effect |
-|---|---|
-| `TEXT_RETENTION_DAYS=0` | Job descriptions are kept forever. A number deletes them that many days after the ad was last seen |
-| `RAW_RETENTION_DAYS=30` | Raw scraper data is deleted. This is always on |
-
-Skills, languages, conditions and statistics are kept. **Settings > Searches** shows the size of the database.
-
-## Resources
-
-Measured with about 100 jobs stored:
-
-| Container | Memory | Image |
-|---|---|---|
-| `frontend` | 20 MB | 62 MB |
-| `backend` | 90 MB | 232 MB |
-| `jobs`, only during a run | up to 180 MB | 398 MB |
-
-The test database needs about 40 to 80 MB more.
-
-## Tokens
-
-Skills and conditions are extracted with rules, not with the model. The model is used for embeddings of new jobs and for at most one call per run, which classifies unknown terms and companies without an industry. `LLM_DAILY_TOKEN_CAP` limits that call. Usage is shown in **Settings > Searches**.
-
-## Login
-
-Without `OIDC_ISSUER` there is no login, so keep `WEB_BIND=127.0.0.1`. Any OpenID Connect provider works. With Authentik:
-
-1. Set `SKILLATLAS_URL`, `SKILLATLAS_CLIENT_ID` and `SKILLATLAS_CLIENT_SECRET` for the Authentik worker and mount `deploy/authentik-blueprint.yaml` in `/blueprints`. It also marks emails as confirmed, which SkillAtlas requires and Authentik doesn't do by default. Keep the Authentik setting that stops users from changing their own email. If you create the provider by hand, add the same email mapping.
-2. Fill in `.env`:
-
-| Setting | Value |
-|---|---|
-| `OIDC_ISSUER` | `https://<authentik>/application/o/skillatlas/` |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | as in step 1 |
-| `OIDC_REDIRECT_URI` | `https://<skillatlas>/auth/callback` |
-| `OIDC_ALLOWED_EMAILS` | your email in Authentik. Everybody else is rejected |
-| `SESSION_SECRET` | at least 32 random characters, for example from `openssl rand -hex 32` |
-
-The backend container must be able to reach Authentik (`docker-compose.yml` maps `auth.hilberer.dev` to the host for the homelab). The reverse proxy must pass on `Host` and `X-Forwarded-Proto`.
-
-## More job boards
-
-JobSpy supports further boards. Add one to `SITES` in `backend/app/pipeline/scrape.py`. It then appears in the source filter and the charts by itself.
-
-## Licences of the data
-
-[NOTICE](NOTICE) lists the sources of map, town coordinates and fonts. If you make the app public, link it there.
-
-## Note
-
-LinkedIn's terms of use do not allow scraping. This tool keeps the volume low, but blocks can still happen.
-
-Development notes are in [CLAUDE.md](CLAUDE.md).
+MIT, see [LICENSE](LICENSE). Map data, coordinates, fonts and libraries keep their own licences, listed in [NOTICE](NOTICE). To cite this project, use [CITATION.cff](CITATION.cff).

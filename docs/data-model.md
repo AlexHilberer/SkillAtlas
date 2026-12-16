@@ -1,0 +1,152 @@
+# Data model
+
+Three layers in one PostgreSQL schema: bronze keeps what the boards delivered, silver holds one row per real job, gold is a star schema for analysis. Prefixes separate the layers, because the project role of the shared database owns exactly one schema.
+
+| Layer | Grain | Form | Lifetime |
+|---|---|---|---|
+| Bronze | one ad on one board | tables, payload as JSONB | payload is deleted after 30 days |
+| Silver | one real job | normalised tables | kept |
+| Gold | one real job | views | computed on read |
+
+## Gold: star schema
+
+```mermaid
+erDiagram
+    dim_date ||--o{ fact_posting : "posted_on"
+    dim_company |o--o{ fact_posting : "company_id"
+    fact_posting ||--o{ bridge_posting_skill : ""
+    dim_skill ||--o{ bridge_posting_skill : ""
+    fact_posting ||--o{ bridge_posting_city : ""
+    dim_city ||--o{ bridge_posting_city : ""
+    fact_posting ||--o{ bridge_posting_search : ""
+    dim_search ||--o{ bridge_posting_search : ""
+    fact_posting ||--o| fact_fit : "posting_id"
+
+    fact_posting {
+        int id PK
+        date posted_on
+        int company_id FK
+        text job_type
+        text seniority
+        int years_min
+        text education
+        text working_model
+        text status "open, offline, retired"
+        int ads "ads merged into this job"
+    }
+    fact_fit {
+        int posting_id FK
+        float coverage
+        float similarity
+        text_array missing
+        text_array gaps
+        int score "0 to 100"
+        text qualification
+    }
+    dim_company {
+        int id PK
+        text name
+        text industry
+        text industry_source "source, llm, manual"
+        text size
+    }
+    dim_skill {
+        int id PK
+        text name
+        text kind "technical, tool, methodology, soft"
+        text category
+    }
+    dim_city {
+        int id PK
+        text name
+        text country
+        float lat
+        float lon
+    }
+    dim_date {
+        date date PK
+        date week
+        date month
+        int weekday
+    }
+    dim_search {
+        int id PK
+        text term
+    }
+    bridge_posting_skill {
+        int posting_id FK
+        int skill_id FK
+        text importance "required, preferred, unspecified"
+    }
+```
+
+- **Grain.** `fact_posting` has one row per real job. `ads` tells how many ads were merged into it.
+- **Bridges instead of wide rows.** A job has many skills, towns and search terms. `bridge_posting_skill` also carries the importance, so "required" and "nice to have" are separable in any query.
+- **Two facts.** `fact_fit` depends on the user's profile and is expensive, so market statistics do not touch it.
+- **Corrections win.** `dim_company` puts manual values (`company_override`) over scraped ones with `COALESCE`. A later scrape cannot undo an edit, and `industry_source` shows where a value came from.
+- **Views, not tables.** There is no refresh step and no stale copy. With 777 jobs, the largest request of the app takes less than 0.2 seconds.
+
+### Example queries
+
+Most requested data engineering skills:
+
+```sql
+SELECT s.name, count(*) AS jobs
+FROM fact_posting p
+JOIN bridge_posting_skill b ON b.posting_id = p.id AND b.importance = 'required'
+JOIN dim_skill s ON s.id = b.skill_id AND s.category = 'pipeline'
+GROUP BY s.name
+ORDER BY jobs DESC;
+```
+
+Open jobs per week and industry:
+
+```sql
+SELECT d.week, coalesce(c.industry, 'not set') AS industry, count(*) AS jobs
+FROM fact_posting p
+JOIN dim_date d ON d.date = p.posted_on
+LEFT JOIN dim_company c ON c.id = p.company_id
+WHERE p.status = 'open'
+GROUP BY 1, 2
+ORDER BY 1, 3 DESC;
+```
+
+A job with several skills appears once per skill after a join with the bridge. Use `count(DISTINCT p.id)` for totals across skills.
+
+## Bronze and silver
+
+```mermaid
+erDiagram
+    run ||--o{ run_search : "one per term, region, board"
+    search_role ||--o{ run_search : ""
+    search_location ||--o{ run_search : ""
+    bronze_posting ||--o{ bronze_posting_search : "found by"
+    search_role ||--o{ bronze_posting_search : ""
+    bronze_posting ||--o| silver_posting_source : "merged into"
+    silver_posting ||--|{ silver_posting_source : "rule, score"
+    silver_company |o--o{ silver_posting : ""
+    silver_company ||--o{ company_alias : "other spellings"
+    silver_company ||--o| company_override : "manual values"
+    silver_posting ||--o{ posting_skill : "importance"
+    skill ||--o{ posting_skill : ""
+    skill ||--o{ skill_alias : "spellings"
+    silver_posting ||--o{ posting_language : "CEFR level"
+    silver_posting ||--o{ posting_city : ""
+    city ||--o{ posting_city : ""
+    silver_posting ||--o{ posting_responsibility : "typical tasks"
+    responsibility ||--o{ posting_responsibility : ""
+    silver_posting ||--o{ duplicate_candidate : "pairs to check"
+```
+
+- **Lineage.** `silver_posting_source` links every ad to its job with the rule and score of the match. Any number in a chart can be traced back to ads and their original address.
+- **Company names** are resolved through `company_alias`. Merging two companies in the app moves the aliases, so future ads land on the right one.
+- **Vectors** are stored next to the job (`vector(512)`, pgvector). There is no vector index: exact comparison is fast enough for this size and has no recall loss.
+- **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen. A repost after that is a new job.
+
+## Dictionary
+
+`skill`, `skill_alias` and `skill_decision` hold the vocabulary of the extraction. It starts from the YAML files in [`taxonomy/`](../taxonomy) and grows in the database. `dictionary_state.version` is stored with every read job, which makes it clear which texts must be read again.
+
+## Migrations
+
+Alembic creates and changes everything, also the views, when the backend or a job starts. The test setup goes down to an empty schema and up again, so every downgrade is exercised too. The test database uses the same restricted role as production: it owns one schema and cannot create extensions or other schemas.
