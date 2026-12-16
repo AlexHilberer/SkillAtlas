@@ -114,7 +114,6 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('name', sa.Text(), nullable=False),
     sa.Column('kind', sa.Text(), nullable=False),
-    sa.Column('ambiguous', sa.Boolean(), server_default=sa.text('false'), nullable=False),
     sa.Column('origin', sa.Text(), nullable=False),
     sa.Column('active', sa.Boolean(), server_default=sa.text('true'), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
@@ -218,6 +217,7 @@ def upgrade() -> None:
     op.create_table('skill_alias',
     sa.Column('key', sa.Text(), nullable=False),
     sa.Column('alias', sa.Text(), nullable=False),
+    sa.Column('ambiguous', sa.Boolean(), server_default=sa.text('false'), nullable=False),
     sa.Column('skill_id', sa.Integer(), nullable=False),
     sa.ForeignKeyConstraint(['skill_id'], ['skill.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('key')

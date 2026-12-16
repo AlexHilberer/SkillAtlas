@@ -1,4 +1,4 @@
-# Seed dictionary: "Name | alias | alias". A leading ~ marks an ambiguous name: it is matched with exact case
+# Seed dictionary: "Name | alias | alias". ~ marks an ambiguous spelling: it is matched with exact case
 # and only counts next to another skill. New skills are learned in the database, not here.
 technical:
   - Python
@@ -14,8 +14,7 @@ technical:
   - C++ | cpp
   - C# | CSharp
   - .NET | dotnet | .NET Core
-  - ~Go
-  - Golang
+  - Golang | ~Go
   - Rust
   - Kotlin
   - Ruby
@@ -34,7 +33,7 @@ technical:
   - JSON
   - XML
   - GraphQL
-  - REST APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST
+  - REST APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST | APIs REST | ~REST
   - gRPC
   - DAX
   - MDX
@@ -104,8 +103,7 @@ tool:
   - Delta Lake
   - Apache Iceberg | Iceberg
   - Apache Hudi
-  - Apache Spark | PySpark | Spark SQL
-  - ~Spark
+  - Apache Spark | PySpark | Spark SQL | ~Spark
   - Apache Kafka | Kafka
   - Apache Flink | Flink
   - Apache Airflow | Airflow
@@ -130,7 +128,7 @@ tool:
   - PostgreSQL | Postgres
   - MySQL
   - MariaDB
-  - Oracle Database | Oracle DB | Oracle-Datenbank | Oracle-Datenbanken
+  - Oracle Database | Oracle DB | ~Oracle | Oracle-Datenbank | Oracle-Datenbanken
   - MongoDB
   - Cassandra
   - Redis
@@ -166,7 +164,7 @@ tool:
   - Metabase
   - IBM Cognos | Cognos
   - MicroStrategy
-  - Microsoft Excel | MS Excel | Excel
+  - Microsoft Excel | MS Excel | ~Excel
   - Power Automate
   - Power Apps | PowerApps
   - Power Platform
@@ -247,7 +245,7 @@ tool:
   - Streamlit
   - Spring Boot | SpringBoot
   - Node.js | NodeJS
-  - React | React.js | ReactJS
+  - ~React | React.js | ReactJS
   - Angular
   - Vue.js | VueJS
   - Next.js
@@ -271,7 +269,7 @@ methodology:
   - Agile | agiles Arbeiten | agile Methoden | agile Methodiken | agilen Methoden | agilen Umfeld | méthodes agiles | méthodologies agiles
   - Scrum
   - Kanban
-  - SAFe
+  - ~SAFe | Scaled Agile
   - CI/CD | CICD | CI/CD-Pipelines | Continuous Integration | Continuous Delivery | Continuous Deployment
   - DevOps
   - DevSecOps
@@ -334,5 +332,5 @@ soft:
   - Creativity | Kreativität | créativité
   - Flexibility | Flexibilität
   - Willingness to Learn | Lernbereitschaft | eager to learn | Wissbegierde | curiosité | willingness to learn
-  - Reliability | Zuverlässigkeit | zuverlässig
+  - Personal Reliability | Zuverlässigkeit | zuverlässig
   - Presentation Skills | Präsentationsfähigkeiten | Präsentationsstärke

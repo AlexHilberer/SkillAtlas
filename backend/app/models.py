@@ -251,7 +251,6 @@ class Skill(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, unique=True)
     kind: Mapped[str] = mapped_column(Text)  # technical | tool | methodology | soft
-    ambiguous: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     origin: Mapped[str] = mapped_column(Text)  # seed | llm | manual
     active: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
     created_at: Mapped[datetime] = timestamp(server_default=func.now())
@@ -262,6 +261,7 @@ class SkillAlias(Base):
     __tablename__ = 'skill_alias'
     key: Mapped[str] = mapped_column(Text, primary_key=True)  # lower case
     alias: Mapped[str] = mapped_column(Text)
+    ambiguous: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     skill_id: Mapped[int] = fk('skill.id', index=True)
 
 

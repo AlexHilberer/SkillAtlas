@@ -26,6 +26,6 @@ def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):
     ids = {s.name: s.id for s in db.scalars(select(Skill))}
     for entries in taxonomy.load('skills').values():
         for entry in entries:
-            names = [n.strip() for n in entry.lstrip('~').split('|')]
+            names = [n.strip() for n in entry.replace('~', '').split('|')]
             for n in names:
                 assert owner[n.lower()] == ids[names[0]], f'{n} of {names[0]}'

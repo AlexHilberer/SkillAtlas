@@ -1,0 +1,59 @@
+"""Merging and splitting jobs and companies, used by the pipeline and the web app."""
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
+
+from .models import (BronzePosting, Company, CompanyAlias, CompanyOverride, DuplicateCandidate, Posting, PostingCity,
+                     PostingSource)
+
+
+def merge_postings(db, keep: Posting, drop: Posting, rule: str, score: float | None = None) -> None:
+    db.execute(update(PostingSource).where(PostingSource.posting_id == drop.id)
+               .values(posting_id=keep.id, match_rule=rule, score=score))
+    cities = select(keep.id, PostingCity.city_id).where(PostingCity.posting_id == drop.id)
+    db.execute(insert(PostingCity).from_select(['posting_id', 'city_id'], cities).on_conflict_do_nothing())
+    keep.first_seen = min(keep.first_seen, drop.first_seen)
+    keep.last_seen = max(keep.last_seen, drop.last_seen)
+    if keep.text is None and drop.text:
+        keep.text, keep.minhash, keep.extracted_version = drop.text, drop.minhash, None
+    db.execute(delete(DuplicateCandidate).where((DuplicateCandidate.posting_a == drop.id)
+                                                | (DuplicateCandidate.posting_b == drop.id)))
+    db.execute(delete(Posting).where(Posting.id == drop.id))
+    db.expire_all()
+
+
+def split_source(db, bronze_id: int) -> bool:
+    """Detaches one source so that the next run makes it a job of its own. Needs the raw payload."""
+    source, bronze = db.get(PostingSource, bronze_id), db.get(BronzePosting, bronze_id)
+    if source is None or bronze.payload is None:
+        return False
+    siblings = db.scalar(select(func.count()).select_from(PostingSource)
+                         .where(PostingSource.posting_id == source.posting_id))
+    if siblings < 2:
+        return False
+    copied = [c for c in Posting.__table__.columns.keys() if c != 'id']
+    columns = ', '.join(copied)
+    new_id = db.scalar(text(f'INSERT INTO silver_posting ({columns}) SELECT {columns} FROM silver_posting '
+                            'WHERE id = :id RETURNING id'), {'id': source.posting_id})
+    old_id = source.posting_id
+    source.posting_id, source.match_rule, source.score = new_id, 'manual', None
+    posting = db.get(Posting, new_id)
+    posting.title, posting.text = bronze.payload['title'], bronze.payload.get('description')
+    posting.first_seen, posting.last_seen = bronze.first_seen, bronze.last_seen
+    posting.extracted_version, posting.embedding, posting.terms_counted = None, None, True
+    db.execute(insert(PostingCity).from_select(
+        ['posting_id', 'city_id'], select(new_id, PostingCity.city_id).where(PostingCity.posting_id == old_id)))
+    db.add(DuplicateCandidate(posting_a=old_id, posting_b=new_id, text_similarity=1, status='different'))
+    return True
+
+
+def merge_companies(db, keep: Company, drop: Company) -> None:
+    """The aliases move too, so future postings of both names land on the kept company."""
+    db.execute(update(CompanyAlias).where(CompanyAlias.company_id == drop.id).values(company_id=keep.id))
+    db.execute(update(Posting).where(Posting.company_id == drop.id).values(company_id=keep.id))
+    for field in ('industry', 'industry_source', 'industry_raw', 'size', 'revenue', 'website', 'address', 'description'):
+        if getattr(keep, field) is None:
+            setattr(keep, field, getattr(drop, field))
+    if db.get(CompanyOverride, keep.id) is None:
+        db.execute(update(CompanyOverride).where(CompanyOverride.company_id == drop.id).values(company_id=keep.id))
+    db.execute(delete(Company).where(Company.id == drop.id))
+    db.expire_all()

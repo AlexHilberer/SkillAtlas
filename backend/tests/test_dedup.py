@@ -1,0 +1,93 @@
+from datetime import datetime, timezone
+
+import pytest
+from sqlalchemy import func, select
+
+from app.models import BronzePosting, City, DuplicateCandidate, Posting, PostingCity, PostingSource
+from app.pipeline.dedup import build_silver, resolve_with_embeddings
+from app.pipeline.extract import extract
+from app.pipeline.scrape import store
+from app.postings import split_source
+from tests.fixtures.postings import ENGLISH, GERMAN, payload
+
+
+def jobs(db, *rows):
+    for site, row in rows:
+        store(db, site, row)
+        build_silver(db)
+        db.commit()
+    return db.scalar(select(func.count()).select_from(Posting))
+
+
+LINKEDIN = {'site': 'linkedin', 'company': 'Muster Daten', 'title': 'Data Engineer (all genders)',
+            'location': 'Saarbrücken, Saarland, Germany', 'description': GERMAN.replace('####', '').replace('* ', '- ')}
+
+
+def test_same_job_on_both_platforms_counts_once(db):
+    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, **LINKEDIN))) == 1
+    assert db.scalar(select(func.count()).select_from(PostingSource)) == 2
+
+
+def test_repost_after_the_text_was_deleted_counts_once(db):
+    jobs(db, ('indeed', payload()))
+    posting = db.scalar(select(Posting))
+    posting.text, db.scalar(select(BronzePosting)).payload = None, None
+    db.commit()
+    assert jobs(db, ('indeed', payload(99))) == 1
+    db.refresh(posting)
+    assert posting.text, 'the text of a reposted job is available again'
+
+
+def test_different_jobs_of_one_company_stay_separate(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, title='Data Analyst (m/w/d)')),
+                ('indeed', payload(3, title='Senior Data Engineer')), ('indeed', payload(4, title='Junior Data Engineer')),
+                ('indeed', payload(5, description=ENGLISH))) >= 4
+
+
+def test_second_city_is_added_to_the_same_job(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, location='Luxembourg, L0L, Luxembourg'))) == 1
+    names = db.scalars(select(City.name).join(PostingCity)).all()
+    assert sorted(names) == ['Luxembourg', 'Saarbrücken']
+
+
+def test_linkedin_posting_waits_for_its_description(db):
+    assert jobs(db, ('linkedin', payload(2, site='linkedin', description=None))) == 0
+    assert jobs(db, ('linkedin', payload(2, site='linkedin'))) == 1
+
+
+def grey_zone_pair(db):
+    changed = GERMAN.replace('* Modellierung nach Data Vault 2.0', '* ' + ' '.join(f'Wort{i}' for i in range(45)))
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, description=changed))) == 2
+    assert db.scalar(select(DuplicateCandidate)).status == 'pending'
+
+
+@pytest.mark.parametrize(('second', 'left'), [([1.0, 0.1], 1), ([0.0, 1.0], 2)])
+def test_grey_zone_is_decided_by_meaning(db, second, left):
+    grey_zone_pair(db)
+    for posting, vector in zip(db.scalars(select(Posting).order_by(Posting.id)), ([1.0, 0.0], second)):
+        posting.embedding = vector + [0.0] * 510
+    db.flush()
+    resolve_with_embeddings(db)
+    assert db.scalar(select(func.count()).select_from(Posting)) == left
+    assert db.scalar(select(func.count()).select_from(PostingSource)) == 2
+
+
+def test_same_text_under_another_company_name_becomes_a_candidate(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, company='Tochter AG'))) == 2
+    assert db.scalar(select(func.count()).select_from(DuplicateCandidate)) == 1
+
+
+def test_split_creates_a_separate_job_that_stays_separate(db):
+    jobs(db, ('indeed', payload()), ('linkedin', payload(2, **LINKEDIN)))
+    extract(db)
+    assert split_source(db, db.scalar(select(BronzePosting.id).where(BronzePosting.site == 'linkedin')))
+    db.commit()
+    assert jobs(db, ('linkedin', payload(2, **LINKEDIN))) == 2
+
+
+def test_second_run_adds_nothing(db):
+    jobs(db, ('indeed', payload()))
+    before = db.scalar(select(Posting)).last_seen
+    assert jobs(db, ('indeed', payload())) == 1
+    db.expire_all()
+    assert before < db.scalar(select(Posting)).last_seen <= datetime.now(timezone.utc)

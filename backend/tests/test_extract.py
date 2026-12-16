@@ -1,0 +1,100 @@
+import pytest
+from sqlalchemy import select
+
+from app.models import Posting, PostingLanguage, PostingSkill, Skill, TermWeek
+from app.pipeline import signals
+from app.pipeline.clean import Line, parse_location, title_key
+from app.pipeline.dedup import build_silver
+from app.pipeline.extract import extract
+from app.pipeline.scrape import store
+from tests.fixtures.postings import ENGLISH, FRENCH, GERMAN, payload
+
+
+def process(db, text, **kw):
+    store(db, 'indeed', payload(description=text, **kw))
+    build_silver(db)
+    extract(db)
+    db.commit()
+    posting = db.scalar(select(Posting))
+    skills = dict(db.execute(select(Skill.name, PostingSkill.importance).join(PostingSkill)).all())
+    spoken = {row.language: (row.level, row.importance) for row in db.scalars(select(PostingLanguage))}
+    return posting, skills, spoken
+
+
+def test_german_posting(db):
+    p, skills, spoken = process(db, GERMAN)
+    assert (p.language, p.years_min, p.education, p.workload) == ('de', 3, 'vocational', 'flexible')
+    assert (p.employment_type, p.working_model) == ('permanent', 'hybrid')
+    assert (p.salary_min, p.salary_max, p.salary_source) == (65000, 80000, 'text')
+    assert skills['Python'] == skills['SQL'] == 'required'
+    assert skills['Golang'] == skills['Rust'] == skills['Terraform'] == skills['Kubernetes'] == 'preferred'
+    assert skills['Databricks'] == 'unspecified' and 'Data Vault' in skills
+    assert 'Tableau' not in skills, 'benefits are not requirements'
+    assert spoken['de'] == ('C1', 'required') and spoken['en'] == ('B2', 'required')
+    assert spoken['fr'][1] == 'preferred' and 'es' not in spoken
+
+
+def test_english_posting(db):
+    p, skills, spoken = process(db, ENGLISH, title='Senior DevOps Engineer')
+    assert (p.language, p.years_min, p.seniority, p.working_model) == ('en', 5, 'senior', 'remote')
+    assert skills['Golang'] == skills['Terraform'] == 'required' and skills['Ansible'] == 'preferred'
+    assert not {'R', 'React', 'Microsoft Excel', 'SAFe', 'GitLab'} & skills.keys()
+    assert spoken['en'] == ('C1', 'required') and spoken['lb'][1] == 'preferred'
+    assert spoken['fr'][1] == spoken['de'][1] == 'alternative'
+
+
+def test_french_posting(db):
+    p, skills, spoken = process(db, FRENCH)
+    assert (p.language, p.years_min, p.education, p.employment_type, p.working_model) == \
+        ('fr', 4, 'master', 'permanent', 'hybrid')
+    assert skills['Snowflake'] == 'required' and skills['dbt'] == 'preferred'
+    assert spoken['fr'] == ('C1', 'required') and spoken['en'] == ('B2', 'required') and spoken['de'][1] == 'preferred'
+
+
+@pytest.mark.parametrize(('text', 'expected'), [
+    ('English, German and Luxembourgish are considered assets', {'en': 'preferred', 'de': 'preferred', 'lb': 'preferred'}),
+    ('Good command of French or German', {'fr': 'alternative', 'de': 'alternative'}),
+    ('excellent communication skills and an ability to navigate the dynamics of a team in the Luxembourgish context', {}),
+    ('Traveling around Germany and Poland', {}),
+    ('A good command of French is not a pre-requisite', {}),
+])
+def test_language_importance(text, expected):
+    found = signals.languages([Line('requirements', text, True, False)])
+    assert {k: v[1] for k, v in found.items()} == expected
+
+
+@pytest.mark.parametrize(('text', 'expected'), [
+    ('Deutsch (C1) und Englisch (B2)', {'de': 'C1', 'en': 'B2'}),
+    ('Sehr gute Deutsch- und Englischkenntnisse', {'de': 'C1', 'en': 'C1'}),
+    ('Languages: French Fluent mandatory, English professional', {'fr': 'C1', 'en': 'B2'}),
+])
+def test_language_level(text, expected):
+    found = signals.languages([Line('requirements', text, True, False)])
+    assert {k: v[0] for k, v in found.items()} == expected
+
+
+@pytest.mark.parametrize(('text', 'expected'), [
+    ('Gehalt: 70k - 90k €', (70000, 90000)), ('Salary €70,000–€90,000 per year', (70000, 90000)),
+    ('Gehalt ab 4.500 € brutto im Monat', (54000, 54000)), ('Umsatz von 70.000 € bis 90.000 €', None),
+])
+def test_salary(text, expected):
+    assert signals.salary_from_text(text) == expected
+
+
+def test_source_salary_is_converted_to_a_year():
+    assert signals.salary_from_source({'interval': 'hourly', 'min_amount': 30.0, 'currency': 'EUR'}) == (62400, 62400)
+
+
+def test_unknown_terms_are_counted_once_per_job(db):
+    process(db, GERMAN.replace('Python und SQL', 'Python und Zorblax'))
+    posting = db.scalar(select(Posting))
+    posting.extracted_version = None
+    extract(db)
+    row = db.scalar(select(TermWeek).where(TermWeek.term == 'zorblax'))
+    assert row.postings == 1 and db.scalar(select(TermWeek).where(TermWeek.term == 'python')) is None
+
+
+def test_title_and_location_keys():
+    assert title_key('Data Engineer (m/w/d) Saarbrücken', ['Saarbrücken']) == title_key('Data Engineer (all genders)')
+    assert parse_location('Luxemburg, L0L, Luxembourg') == {'name': 'Luxembourg', 'region': None, 'country': 'Luxembourg'}
+    assert parse_location('Luxembourg')['name'] == 'Unspecified'

@@ -33,8 +33,8 @@ def sync(db) -> None:
         return
     for kind, entries in load('skills').items():
         for entry in entries:
-            names = [n.strip() for n in entry.lstrip('~').split('|')]
-            add_skill(db, names[0], kind, names[1:], origin='seed', ambiguous=entry.startswith('~'))
+            names = [n.strip() for n in entry.split('|')]
+            add_skill(db, names[0].lstrip('~'), kind, names, origin='seed')
     for role in load('roles'):
         db.execute(insert(Role).values(name=role['name'], title_patterns=role['patterns'])
                    .on_conflict_do_nothing(index_elements=['name']))
@@ -50,15 +50,17 @@ def sync(db) -> None:
     db.flush()
 
 
-def add_skill(db, name: str, kind: str, aliases=(), *, origin: str, ambiguous: bool = False) -> Skill:
-    """Creates the skill or adds aliases to the existing one. An alias already in use keeps its owner."""
+def add_skill(db, name: str, kind: str, aliases=(), *, origin: str) -> Skill:
+    """Creates the skill or adds aliases to the existing one. An alias already in use keeps its owner.
+    A leading ~ marks an ambiguous alias."""
     skill = find_skill(db, name)
     if skill is None:
-        skill = Skill(name=name, kind=kind, origin=origin, ambiguous=ambiguous)
+        skill = Skill(name=name, kind=kind, origin=origin)
         db.add(skill)
         db.flush()
-    for alias in [name, *aliases]:
-        db.execute(insert(SkillAlias).values(key=alias.lower(), alias=alias, skill_id=skill.id)
+    for alias in aliases or [name]:
+        ambiguous, alias = alias.startswith('~'), alias.lstrip('~')
+        db.execute(insert(SkillAlias).values(key=alias.lower(), alias=alias, skill_id=skill.id, ambiguous=ambiguous)
                    .on_conflict_do_nothing(index_elements=['key']))
     return skill
 

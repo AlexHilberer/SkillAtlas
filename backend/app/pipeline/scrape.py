@@ -15,6 +15,7 @@ log = logging.getLogger('app.scrape')
 SITES = ('indeed', 'linkedin')
 MAX_WINDOW_HOURS = 30 * 24
 OVERLAP_HOURS = 6
+RETRY_PAUSE_FACTOR = 4
 KM_PER_MILE = 1.609
 DROPPED_FIELDS = {'emails', 'company_logo'}
 
@@ -34,6 +35,9 @@ def scrape(db, settings, run_id: int) -> dict:
                     search.status, search.error = 'skipped', f'{site} failed twice in a row'
                 else:
                     _search(db, settings, search, role, location)
+                    if search.status == 'failed':
+                        time.sleep(settings.search_pause_seconds * RETRY_PAUSE_FACTOR)
+                        _search(db, settings, search, role, location)
                     failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
                     time.sleep(settings.search_pause_seconds if site == 'linkedin' else settings.search_pause_seconds / 10)
                 db.add(search)
@@ -62,7 +66,7 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
     except Exception as e:  # any JobSpy failure concerns only this search
         log.exception('search failed')
         rows, error = [], f'{type(e).__name__}: {e}'
-    search.rows = len(rows)
+    search.rows, search.error = len(rows), None
     search.new_rows = sum(store(db, search.site, row) for row in rows)
     if error:
         search.status, search.error = ('partial' if rows else 'failed'), error[:1000]

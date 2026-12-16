@@ -1,0 +1,221 @@
+"""Turns bronze rows into one silver posting per real job."""
+import hashlib
+import random
+import re
+from datetime import date, datetime, timedelta, timezone
+
+from rapidfuzz import fuzz
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+
+from ..models import (BronzePosting, City, Company, CompanyAlias, DuplicateCandidate, Posting, PostingCity,
+                      PostingSource)
+from ..postings import merge_postings
+from ..taxonomy import load
+from . import signals
+from .clean import clean_text, company_key, parse_location, plain, title_key
+from .linkedin_details import GIVE_UP_AFTER_DAYS
+from .roles import title_matcher
+
+PERMUTATIONS = 128
+PRIME = (1 << 61) - 1
+_rng = random.Random(20240601)
+COEFFICIENTS = [(_rng.randrange(1, PRIME), _rng.randrange(PRIME)) for _ in range(PERMUTATIONS)]
+
+SAME_TEXT = 0.8
+MAYBE_SAME_TEXT = 0.5
+SAME_TITLE = 85
+SAME_MEANING = 0.95
+TRANSLATION_MEANING = 0.7
+
+
+def minhash(text: str) -> list[int]:
+    """Signature of the 3-word shingles. It stays after the text is deleted."""
+    words = re.findall(r'\w+', plain(text).lower())
+    shingles = {' '.join(words[i:i + 3]) for i in range(max(1, len(words) - 2))}
+    hashes = [int.from_bytes(hashlib.blake2b(s.encode(), digest_size=7).digest(), 'big') for s in shingles]
+    return [min((a * h + b) % PRIME for h in hashes) for a, b in COEFFICIENTS]
+
+
+def similarity(a: list[int] | None, b: list[int] | None) -> float:
+    return sum(x == y for x, y in zip(a, b)) / PERMUTATIONS if a and b else 0.0
+
+
+def build_silver(db) -> dict:
+    """Processes new and re-sighted bronze rows. Rows still waiting for their LinkedIn text are left for later."""
+    give_up = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
+    match_role = title_matcher(db)
+    counts = {'new_jobs': 0, 'duplicates': 0}
+    rows = db.scalars(select(BronzePosting).where(BronzePosting.processed.is_(False), BronzePosting.payload.is_not(None))
+                      .order_by(BronzePosting.id)).all()
+    for bronze in rows:
+        if bronze.site == 'linkedin' and not bronze.payload.get('description') and bronze.first_seen > give_up:
+            continue
+        source = db.get(PostingSource, bronze.id)
+        if source:
+            _refresh(db, db.get(Posting, source.posting_id), bronze)
+        else:
+            counts['duplicates' if _attach(db, bronze, match_role) else 'new_jobs'] += 1
+        bronze.processed = True
+        db.flush()
+    return counts
+
+
+def _attach(db, bronze: BronzePosting, match_role) -> bool:
+    """Links the row to an existing job (True) or creates one (False)."""
+    payload = bronze.payload
+    text = clean_text(payload['description']) if payload.get('description') else None
+    company = _company(db, payload)
+    city = _city(db, payload.get('location'))
+    key = title_key(payload['title'], [city.name] if city else [])
+    signature = minhash(text) if text else None
+    level = signals.seniority(payload['title'])
+    maybe: list[tuple[int, float]] = []
+    for other in db.scalars(select(Posting).where(Posting.company_id == company.id)) if company else []:
+        if level and (other_level := signals.seniority(other.title)) and other_level != level:
+            continue
+        same_city = city is not None and db.get(PostingCity, (other.id, city.id)) is not None
+        score = similarity(signature, other.minhash)
+        if signature and other.minhash:
+            rule = 'text' if score >= SAME_TEXT and fuzz.token_sort_ratio(key, other.title_key) >= SAME_TITLE else None
+        else:
+            rule = 'title_city' if key == other.title_key and same_city else None
+        if rule:
+            db.add(PostingSource(bronze_id=bronze.id, posting_id=other.id, match_rule=rule, score=score))
+            _refresh(db, other, bronze)
+            return True
+        if score >= MAYBE_SAME_TEXT and same_city and fuzz.token_sort_ratio(key, other.title_key) >= SAME_TITLE:
+            maybe.append((other.id, score))
+
+    maybe += _same_text_at_other_companies(db, company, city, key, signature)
+
+    salary = signals.salary_from_source(payload)
+    role_id = match_role(payload['title'])
+    posting = Posting(
+        title=payload['title'].strip(), title_key=key, company_id=company.id if company else None,
+        role_id=role_id, role_source='title' if role_id else None,
+        seniority=signals.seniority(payload['title'], payload.get('job_level')),
+        workload=signals.workload(payload['title'], text or '', payload.get('job_type')),
+        working_model='remote' if payload.get('is_remote') else None,
+        salary_min=salary[0] if salary else None, salary_max=salary[1] if salary else None,
+        salary_source=('estimated' if payload.get('salary_source') in ('description', 'estimated') else 'source') if salary else None,
+        minhash=signature, text=text, first_seen=bronze.first_seen, last_seen=bronze.last_seen,
+        date_posted=date.fromisoformat(payload['date_posted']) if payload.get('date_posted') else None)
+    db.add(posting)
+    db.flush()
+    db.add(PostingSource(bronze_id=bronze.id, posting_id=posting.id, match_rule='new', score=None))
+    if city:
+        db.add(PostingCity(posting_id=posting.id, city_id=city.id))
+    db.add_all(DuplicateCandidate(posting_a=other_id, posting_b=posting.id, text_similarity=score)
+               for other_id, score in maybe)
+    return False
+
+
+def _same_text_at_other_companies(db, company, city, key: str, signature) -> list[tuple[int, float]]:
+    """One job advertised by a parent and a subsidiary, or by an agency."""
+    if not (company and city and signature):
+        return []
+    others = db.scalars(select(Posting).join(PostingCity).where(
+        Posting.title_key == key, Posting.company_id != company.id, PostingCity.city_id == city.id))
+    scores = [(p.id, similarity(signature, p.minhash)) for p in others]
+    return [(posting_id, score) for posting_id, score in scores if score >= SAME_TEXT]
+
+
+def _refresh(db, posting: Posting, bronze: BronzePosting) -> None:
+    """A new sighting: newer date, possibly another city, and the text again if it was already deleted."""
+    posting.last_seen = max(posting.last_seen, bronze.last_seen)
+    posting.first_seen = min(posting.first_seen, bronze.first_seen)
+    if posting.text is None and bronze.payload.get('description'):
+        posting.text = clean_text(bronze.payload['description'])
+        posting.minhash = posting.minhash or minhash(posting.text)
+        posting.extracted_version = None
+    city = _city(db, bronze.payload.get('location'))
+    if city:
+        db.execute(insert(PostingCity).values(posting_id=posting.id, city_id=city.id).on_conflict_do_nothing())
+
+
+def _company(db, payload: dict) -> Company | None:
+    name = (payload.get('company') or '').strip()
+    if not name:
+        return None
+    key = company_key(name)
+    alias = db.get(CompanyAlias, key)
+    if alias:
+        company = db.get(Company, alias.company_id)
+    else:
+        company = Company(name=name)
+        db.add(company)
+        db.flush()
+        db.add(CompanyAlias(key=key, company_id=company.id))
+    for field, source in (('size', 'company_num_employees'), ('revenue', 'company_revenue'), ('address', 'company_addresses'),
+                          ('website', 'company_url_direct'), ('description', 'company_description')):
+        if payload.get(source):
+            setattr(company, field, str(payload[source]))
+    if payload.get('company_industry') and company.industry_source != 'source':
+        company.industry_raw = payload['company_industry']
+        industry = map_industry(payload['company_industry'])
+        if industry:
+            company.industry, company.industry_source = industry, 'source'
+    db.flush()
+    return company
+
+
+def map_industry(raw: str) -> str | None:
+    """Earliest keyword in the job board's own text decides, since boards list the main industry first."""
+    raw = raw.lower()
+    hits = [(raw.find(keyword), order, name) for order, (name, keywords) in enumerate(load('industries').items())
+            for keyword in keywords if keyword in raw]
+    return min(hits)[2] if hits else None
+
+
+def _city(db, location: str | None) -> City | None:
+    parsed = parse_location(location)
+    if parsed is None:
+        return None
+    city = db.scalar(select(City).where(City.name == parsed['name'], City.country == parsed['country']))
+    if city is None:
+        city = City(**parsed)
+        db.add(city)
+        db.flush()
+    elif parsed['region'] and not city.region:
+        city.region = parsed['region']
+    return city
+
+
+def resolve_with_embeddings(db) -> dict:
+    """Decides grey-zone pairs by meaning and proposes likely translations for review."""
+    merged = 0
+    _propose_translations(db)
+    for pair in db.scalars(select(DuplicateCandidate).where(DuplicateCandidate.status == 'pending',
+                                                            DuplicateCandidate.cosine.is_(None))).all():
+        a, b = db.get(Posting, pair.posting_a), db.get(Posting, pair.posting_b)
+        if a is None or b is None or a.embedding is None or b.embedding is None:
+            continue
+        pair.cosine = cosine(a.embedding, b.embedding)
+        if pair.cosine >= SAME_MEANING:
+            merge_postings(db, keep=a, drop=b, rule='embedding', score=pair.cosine)
+            merged += 1
+    db.flush()
+    return {'merged_by_embedding': merged}
+
+
+def _propose_translations(db) -> None:
+    """Same company and city, different language, similar meaning. Never merged automatically."""
+    recent = datetime.now(timezone.utc) - timedelta(days=2)
+    for new in db.scalars(select(Posting).where(Posting.first_seen >= recent, Posting.embedding.is_not(None))).all():
+        others = db.scalars(select(Posting).where(
+            Posting.company_id == new.company_id, Posting.id < new.id, Posting.language != new.language,
+            Posting.embedding.is_not(None), Posting.role_id.is_not_distinct_from(new.role_id),
+            Posting.id.in_(select(PostingCity.posting_id).where(
+                PostingCity.city_id.in_(select(PostingCity.city_id).where(PostingCity.posting_id == new.id))))))
+        for other in others:
+            if cosine(new.embedding, other.embedding) >= TRANSLATION_MEANING:
+                db.execute(insert(DuplicateCandidate).values(
+                    posting_a=other.id, posting_b=new.id, text_similarity=similarity(new.minhash, other.minhash))
+                    .on_conflict_do_nothing())
+    db.flush()
+
+
+def cosine(a, b) -> float:
+    dot = sum(float(x) * float(y) for x, y in zip(a, b))
+    return dot / (sum(float(x) ** 2 for x in a) * sum(float(y) ** 2 for y in b)) ** 0.5

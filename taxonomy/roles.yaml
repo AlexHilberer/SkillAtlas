@@ -1,8 +1,9 @@
 # First matching pattern wins, checked in this order against the job title (case-insensitive regex).
+- {name: QA Engineer, patterns: ['\bqa\b', 'quality assurance', 'test\s?(automation|engineer|manager)', 'testautomat']}
 - {name: MLOps Engineer, patterns: ['\bml\s?ops', '\bllm\s?ops']}
 - {name: AI Engineer, patterns: ['\b(gen)?(ai|ki|ia)\b.*(engineer|developer|entwickler|ingenieur|ingénieur|architect|specialist|spezialist)', '(engineer|developer|entwickler|ingenieur|ingénieur|architect).*\b(gen)?(ai|ki|ia)\b', '\bllm\b', 'generative', 'agentic']}
 - {name: ML Engineer, patterns: ['machine[\s-]?learning', '\bml\b', 'deep[\s-]?learning', 'computer vision']}
-- {name: BI Engineer, patterns: ['business[\s-]?intelligence', '\bbi\b', 'power\s?bi', 'tableau', '\b(dwh|data\s?warehouse)\b']}
+- {name: BI Engineer, patterns: ['business[\s-]?intel', '\bbi\b', 'power\s?bi', 'tableau', '\b(dwh|data\s?warehouse)\b']}
 - {name: Analytics Engineer, patterns: ['analytics engineer']}
 - {name: Data Scientist, patterns: ['data\s?scien']}
 - {name: Data Architect, patterns: ['(data|daten).{0,12}archite[ck]t']}
