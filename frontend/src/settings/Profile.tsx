@@ -2,13 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api, type Kind, type Profile } from '../api'
 import { Icon } from '../components/Icon'
-import { Card, Empty, ErrorText, Loaded, Page, Select } from '../components/ui'
+import { Card, Empty, ErrorText, Loaded, Select } from '../components/ui'
 import { EDUCATION, KINDS, LANGUAGES, LEVELS, plural } from '../format'
 
-export function ProfilePage() {
+export function ProfileSettings() {
   const query = useQuery({ queryKey: ['profile'], queryFn: api.profile })
-  return <Page title="My profile" sub="What you know decides which jobs count as qualified"><Loaded query={query}>{p => (
-    <div className="grid items-start gap-4 lg:grid-cols-2"><Skills p={p} /><Details p={p} /></div>)}</Loaded></Page>
+  return <Loaded query={query}>{p => <div className="grid gap-5"><Skills p={p} /><Details p={p} /></div>}</Loaded>
 }
 
 function useProfileChange<A>(mutationFn: (a: A) => Promise<Profile>) {
@@ -77,7 +76,7 @@ function Details({ p }: { p: Profile }) {
       </div>
       <label className="label mt-4">What you have worked on<textarea className="input min-h-40" value={draft.summary} maxLength={8000} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
       <p className="sub mt-1">Sent to your Foundry model to compare it with job descriptions. Leave out personal details.</p>
-      <div className="mt-4 flex items-center gap-3"><button className="btn" disabled={save.isPending}>Save</button>{save.isSuccess && <span role="status" className="text-sm text-good">Saved</span>}<ErrorText error={save.error} /></div>
+      <div className="mt-4 flex items-center gap-3"><button className="btn" disabled={save.isPending}>Save</button>{save.isSuccess && <span role="status" className="text-sm text-you-text">Saved</span>}<ErrorText error={save.error} /></div>
     </Card></form>
   )
 }

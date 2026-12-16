@@ -1,4 +1,4 @@
-import type { Job, Qualification } from './api'
+import type { Category, Job, Qualification, Status } from './api'
 
 export const LANGUAGES: Record<string, string> = {
   de: 'German', en: 'English', fr: 'French', lb: 'Luxembourgish', nl: 'Dutch', it: 'Italian', es: 'Spanish', pl: 'Polish', pt: 'Portuguese',
@@ -11,15 +11,27 @@ export const EMPLOYMENT: Record<string, string> = {
   permanent: 'Permanent', temporary: 'Temporary', freelance: 'Freelance', internship: 'Internship', working_student: 'Working student',
   apprenticeship: 'Apprenticeship', full_time: 'Full-time', part_time: 'Part-time', flexible: 'Full or part-time',
 }
-export const SITES: Record<string, string> = { linkedin: 'LinkedIn', indeed: 'Indeed' }
+const SITES: Record<string, string> = { linkedin: 'LinkedIn', indeed: 'Indeed' }
+export const siteName = (site: string) => SITES[site] ?? site.charAt(0).toUpperCase() + site.slice(1)
+export const CATEGORIES: Record<Category, string> = {
+  platform: 'Cloud and data platforms', database: 'Storage and databases', bi: 'BI and analysis', pipeline: 'Data engineering', ai: 'ML and AI',
+  devops: 'DevOps and infrastructure', language: 'Programming languages', other: 'Other',
+}
+export const STATUS: Record<Status, { label: string; hint: string }> = {
+  open: { label: 'Online', hint: 'Seen on a job board in the last 30 days' },
+  offline: { label: 'Offline', hint: 'Not seen for 30 days, so it is assumed to be offline' },
+  retired: { label: 'Retired', hint: 'You marked it as no longer available' },
+}
+export const industryName = (name: string | null) => !name || name === 'none' ? 'Industry not set' : name
 export const KINDS = { technical: 'Technical', tool: 'Tool or platform', methodology: 'Method', soft: 'General skill' } as const
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
-  qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'bg-good/15 text-good' },
-  stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'bg-warn/15 text-warn' },
+  qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'bg-you/20 text-you-text' },
+  stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'bg-market/20 text-market-text' },
   not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'bg-surface-2 text-muted' },
   unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'bg-surface-2 text-faint' },
 }
 
+export const shortDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const percent = (part: number, whole: number) => whole ? `${Math.round(100 * part / whole)}%` : '–'
 export const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '–'
 export const size = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.round(bytes / 1e3)} KB`
@@ -44,8 +56,8 @@ export function salary(j: Pick<Job, 'salary_min' | 'salary_max' | 'salary_source
 /** Links come from job boards, so only web addresses are accepted. */
 export const safeUrl = (url: string | null | undefined) => url && /^https?:\/\//i.test(url) ? url : undefined
 
-/** One line with place, role, level, working model, salary and date. */
+/** One line with place, level, working model and salary. */
 export function facts(j: Job) {
-  return [j.cities?.map(c => c === 'Unspecified' ? 'City not stated' : c).join(', '), j.role !== 'Other' && j.role, j.seniority && SENIORITY[j.seniority], j.working_model && WORKING[j.working_model], salary(j),
-          j.date_posted ? `posted ${day(j.date_posted)}` : `found ${day(j.first_seen)}`].filter(Boolean).join(' · ')
+  return [j.cities?.map(c => c === 'Unspecified' ? 'Town not stated' : c).join(', '), j.seniority && SENIORITY[j.seniority],
+          j.working_model && WORKING[j.working_model], salary(j)].filter(Boolean).join(' · ')
 }

@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api, type SearchLocation } from '../api'
 import { Icon } from '../components/Icon'
-import { Card, ErrorText, Loaded, Page, Select } from '../components/ui'
+import { Card, ErrorText, Loaded, Select } from '../components/ui'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, c[0].toUpperCase() + c.slice(1)] as [string, string])
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true }
 
-export function SearchesPage() {
+export function SearchSettings() {
   const query = useQuery({ queryKey: ['searches'], queryFn: api.searches })
   const qc = useQueryClient()
   const done = { onSuccess: (d: Awaited<ReturnType<typeof api.searches>>) => qc.setQueryData(['searches'], d) }
@@ -23,14 +23,15 @@ export function SearchesPage() {
   const active = (list?: { enabled: boolean }[]) => list?.filter(x => x.enabled).length ?? 0
   const count = active(query.data?.roles) * active(query.data?.locations) * 2
   return (
-    <Page title="Searches" sub={query.data && `${count} searches per run: every active role at every active place, on LinkedIn and Indeed`}>
+    <>
+      {query.data && <p className="text-sm text-muted">{`${count} searches per run: every active term at every active place, on LinkedIn and Indeed`}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Card title="Roles to search for" sub="More searches mean more requests and a higher risk that LinkedIn blocks them">
+        <div className="grid gap-5">
+          <Card title="Search terms" sub="Used only to find ads. More terms mean a higher risk that LinkedIn blocks the searches.">
             <ul className="divide-y divide-line">{d.roles.map(r => (
               <Entry key={r.id} name={r.term} enabled={r.enabled} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
-            <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">New role<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder="For example Cloud Architect" /></label><button className="btn" disabled={save.isPending}>Add</button></form>
+            <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">New search term<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder="For example Cloud Architect" /></label><button className="btn" disabled={save.isPending}>Add</button></form>
           </Card>
           <Card title="Places">
             <ul className="divide-y divide-line">{d.locations.map(l => (
@@ -47,14 +48,14 @@ export function SearchesPage() {
           </Card>
         </div>)}
       </Loaded>
-    </Page>
+    </>
   )
 }
 
 function Entry({ name, detail, enabled, onToggle, onDelete }: { name: string; detail?: string; enabled: boolean; onToggle: () => void; onDelete: () => void }) {
   return (
     <li className="flex items-center gap-3 py-2 text-sm">
-      <label className="flex min-w-0 flex-1 items-center gap-3"><input type="checkbox" className="size-4 accent-accent" checked={enabled} onChange={onToggle} />
+      <label className="flex min-w-0 flex-1 items-center gap-3"><input type="checkbox" className="size-4 accent-market" checked={enabled} onChange={onToggle} />
         <span className={enabled ? '' : 'text-muted'}>{name}{detail && <span className="sub block">{detail}</span>}</span></label>
       <button className="p-1 text-faint hover:text-ink" aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete the search “${name}”? Collected jobs stay.`)) onDelete() }}><Icon name="trash" /></button>
     </li>

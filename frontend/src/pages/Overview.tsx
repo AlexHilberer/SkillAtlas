@@ -1,89 +1,89 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { api, type Overview as Data, type Run } from '../api'
-import { Bars } from '../components/Bars'
-import { Icon } from '../components/Icon'
-import { Card, Empty, Loaded, Page, Stat } from '../components/ui'
-import { day, KINDS, plural, SITES, size } from '../format'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { api, type Job, type Overview } from '../api'
+import { DailyLine } from '../charts/DailyLine'
+import { RegionMap } from '../charts/RegionMap'
+import { Bars, RequiredLegend } from '../components/Bars'
+import { ScoreRing } from '../components/ScoreRing'
+import { SourceFilters } from '../components/SourceFilters'
+import { Card, Loaded, QualificationBadge } from '../components/ui'
+import { day, facts, gapText, plural, siteName } from '../format'
+import { useChange } from '../navigation'
 
-export function Overview() {
+export function OverviewPage() {
   const query = useQuery({ queryKey: ['overview'], queryFn: api.overview })
-  return <Page title="Overview" sub="New jobs for your searches, each counted once"><Loaded query={query}>{d => <Content d={d} />}</Loaded></Page>
+  return <Loaded query={query}>{d => <><Hero d={d} /><div className="mx-auto grid max-w-[88rem] gap-5 px-4 md:px-8"><TopJobs /><Market d={d} /></div></>}</Loaded>
 }
 
-function Content({ d }: { d: Data }) {
-  const copies = d.kpis.sources - d.kpis.jobs
+function Hero({ d }: { d: Overview }) {
+  const navigate = useNavigate()
+  const { jobs, open, companies, repeated_ads, week, week_before } = d.kpis
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Posted in the last 7 days" value={d.kpis.new_week} hint={`${d.kpis.new_month} in 30 days`} />
-        <Stat label="You qualify for" value={<Link to="/jobs" search={{ qualification: 'qualified', days: 30 }} className="link">{d.qualification.qualified ?? 0}</Link>}
-              hint={`of the last 30 days, plus ${d.qualification.stretch ?? 0} within reach`} />
-        <Stat label="Jobs collected" value={d.kpis.jobs.toLocaleString('en')} hint={`${plural(copies, 'repeated ad')} not counted again`} />
-        <Stat label="Skills in the dictionary" value={d.kpis.skills} hint={`${d.kpis.learned_skills} learned from postings`} />
+    <section className="relative mx-auto max-w-[100rem] overflow-hidden">
+      <div className="pointer-events-none relative z-10 px-4 pt-8 md:absolute md:inset-y-0 md:left-0 md:flex md:w-[42%] md:flex-col md:justify-center md:pl-12 md:pt-0">
+        <h1 className="animate-rise"><span className="block font-display text-[7.5rem] leading-[.82] tracking-tight md:text-[13rem]">{jobs}</span>
+          <span className="mt-4 block max-w-sm font-display text-2xl leading-snug text-muted md:text-3xl">data, AI and platform jobs posted in Saarland and Luxembourg in the last {d.days} days</span></h1>
+        <dl className="mt-7 flex animate-rise flex-wrap gap-x-8 gap-y-4 [animation-delay:150ms]">
+          {([['still online', open], ['companies', companies], ['new this week', `${week}`], ['repeated ads removed', repeated_ads]] as const).map(([label, value]) => (
+            <div key={label}><dd className="font-display text-3xl text-market-text">{value}</dd><dt className="sub">{label}{label === 'new this week' && `, ${week_before} the week before`}</dt></div>))}
+        </dl>
       </div>
-      <RunHealth runs={d.runs} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Jobs by role" sub="Posted in the last 30 days">
-          {d.roles.length ? <Bars total={d.kpis.new_month} bars={d.roles.map(r => ({
-            key: r.role, jobs: r.jobs, name: r.role_id ? <Link to="/roles" search={{ role_id: r.role_id }} className="link">{r.role}</Link> : 'Other roles' }))} />
-            : <Empty>No jobs yet. They appear after the first daily run.</Empty>}
-        </Card>
-        <div className="grid content-start gap-4">
-          <Card title="Rising skills" sub="Share of jobs in the last 4 weeks, compared with the 12 weeks before">
-            {d.emerging.skills.length ? (
-              <table className="tbl"><tbody>{d.emerging.skills.map(s => (
-                <tr key={s.id}><td>{s.name}</td><td className="text-right text-muted">{Math.round((s.share_before ?? 0) * 100)}% → <span className="text-ink">{Math.round(s.share * 100)}%</span></td></tr>))}
-              </tbody></table>) : <p className="text-sm text-muted">This needs more than four weeks of collected jobs.</p>}
-          </Card>
-          <Card title="Recently learned" sub="New terms the system found in postings and added to its dictionary">
-            {d.learned.length ? <ul className="flex flex-wrap gap-1.5">{d.learned.map(s => (
-              <li key={s.id} className="chip" title={`${KINDS[s.kind]}, added ${day(s.created_at)}`}>{s.name}<span className="text-muted">{s.jobs}</span></li>))}</ul>
-              : <p className="text-sm text-muted">Nothing new yet. A term is considered once three companies use it.</p>}
-            <Link to="/review" className="link mt-3 inline-block text-sm">Review new terms</Link>
-          </Card>
-          <Storage s={d.storage} />
-        </div>
+      <RegionMap cities={d.cities} onCity={id => void navigate({ to: '/deep-dive', search: { city_id: id } })} />
+      <p className="sub px-4 pb-6 md:absolute md:bottom-5 md:right-10 md:p-0 md:text-right">Contour lines show how many jobs are nearby.{d.without_place > 0 && ` ${plural(d.without_place, 'job')} without a town on this map.`}</p>
+    </section>
+  )
+}
+
+function TopJobs() {
+  const [filter, setFilter] = useState<{ industries?: string[]; sites?: string[] }>({})
+  const query = useQuery({ queryKey: ['recommendations', filter], queryFn: () => api.recommendations(filter), placeholderData: keepPreviousData })
+  return (
+    <section className="card !overflow-visible">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><h2 className="font-display text-4xl leading-none">Top 5 to apply to</h2><p className="mt-2 text-sm text-muted">Best match with your profile among the jobs of the last 90 days that are still online</p></div>
+        <div className="flex flex-wrap gap-3"><SourceFilters value={filter} onChange={c => setFilter({ ...filter, ...c })} /></div>
       </div>
-    </div>
+      <Loaded query={query}>{jobs => jobs.length ? <ol className="mt-5 divide-y divide-line border-t border-line">{jobs.map((j, i) => <JobRow key={j.id} j={j} rank={i + 1} />)}</ol>
+        : <p className="py-10 text-center text-sm text-muted">No open job matches this selection. Choose another industry or source.</p>}</Loaded>
+    </section>
   )
 }
 
-function RunHealth({ runs }: { runs: Run[] }) {
-  const last = runs.find(r => r.status !== 'running')
-  if (!last) return <Card title="Daily run"><p className="text-sm text-muted">No run yet. Start the jobs container to collect the first postings.</p></Card>
-  const troubled = Object.entries(last.sites).filter(([, s]) => s.problem)
+function JobRow({ j, rank }: { j: Job; rank: number }) {
+  const change = useChange()
   return (
-    <Card title="Daily run" sub={`Last run ${new Date(last.started_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`}>
-      {last.status === 'ok' ? <p className="flex items-center gap-2 text-sm"><Icon name="check" className="size-4 text-good" />All searches worked.</p> : (
-        <div className="space-y-1 text-sm">
-          {last.error && <p className="flex gap-2 text-bad"><Icon name="alert" className="mt-0.5 size-4" />{last.error === 'interrupted' ? 'The run was stopped before it finished.' : last.error}</p>}
-          {troubled.map(([site, s]) => (
-            <details key={site}><summary className="text-warn">{SITES[site] ?? site}: {s.problem} of {s.problem + s.ok} searches were incomplete. The next run covers the same period again.</summary>
-              <ul className="mt-1 space-y-0.5 pl-4 text-xs text-muted">{s.errors.map(e => <li key={e}>{e}</li>)}</ul></details>))}
-        </div>)}
-      <details className="mt-3"><summary className="text-sm text-muted">Earlier runs</summary>
-        <div className="overflow-x-auto"><table className="tbl mt-2"><thead><tr><th>Start</th><th>Status</th><th>Ads found</th><th>New jobs</th><th>Repeated ads</th><th>New skills</th><th>LLM tokens</th><th>Embedding tokens</th></tr></thead>
-          <tbody>{runs.map(r => (
-            <tr key={r.id}><td className="whitespace-nowrap">{new Date(r.started_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td>{r.status}</td>
-              <td>{r.counts.scraped ?? '–'}</td><td>{r.counts.new_jobs ?? '–'}</td><td>{r.counts.duplicates ?? '–'}</td><td>{r.counts.new_skills ?? '–'}</td>
-              <td>{r.llm_tokens.toLocaleString('en')}</td><td>{r.embedding_tokens.toLocaleString('en')}</td></tr>))}
-          </tbody></table></div>
-      </details>
-    </Card>
+    <li className="animate-rise" style={{ animationDelay: `${rank * 60}ms` }}>
+      <button onClick={() => change({ job: j.id })} className="group -mx-3 flex w-[calc(100%+1.5rem)] items-start gap-4 rounded-xl px-3 py-4 text-left hover:bg-surface-2 md:items-center md:gap-6">
+        <span className="hidden w-8 font-display text-4xl text-faint group-hover:text-market-text md:block">{rank}</span>
+        <ScoreRing score={j.score} size={56} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-xl leading-snug group-hover:underline md:text-2xl">{j.title}</span>
+          <span className="mt-0.5 block text-sm text-muted">{j.company ?? 'Company not named'}{j.industry && ` · ${j.industry}`} · {facts(j)}</span>
+          <span className="mt-1.5 block text-sm">
+            {!!j.matched?.length && <span className="text-you-text">{j.matched.length} of {j.matched.length + (j.missing?.length ?? 0)} skills match</span>}
+            {!!j.missing?.length && <span className="text-muted"> · missing {j.missing.slice(0, 3).join(', ')}{j.missing.length > 3 && ` and ${j.missing.length - 3} more`}</span>}
+            {!!j.gaps?.length && <span className="text-market-text"> · needs {j.gaps.map(gapText).join(', ')}</span>}
+          </span>
+        </span>
+        <span className="hidden shrink-0 flex-col items-end gap-1.5 text-xs text-muted sm:flex"><QualificationBadge value={j.qualification} /><span>{day(j.posted_on)}</span><span>{j.sites.map(siteName).join(', ')}</span></span>
+      </button>
+    </li>
   )
 }
 
-function Storage({ s }: { s: Data['storage'] }) {
+function Market({ d }: { d: Overview }) {
+  const navigate = useNavigate()
+  const bars = (list: Overview['skills']) => list.map(s => ({ key: s.id, name: s.name, jobs: s.jobs, required: s.required, known: s.known,
+    onClick: () => void navigate({ to: '/deep-dive', search: { skill_id: s.id } }) }))
   return (
-    <Card title="Storage" sub={s.text_retention_days ? `Posting texts are deleted after ${s.text_retention_days} days` : 'Posting texts are kept forever'}>
-      <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-        <dt className="text-muted">Database now</dt><dd>{size(s.database_bytes)}</dd>
-        <dt className="text-muted">Texts stored ({s.texts})</dt><dd>{size(s.text_bytes)}</dd>
-        <dt className="text-muted">Keeping every text would add</dt><dd>{size(s.text_bytes_per_year)} per year</dd>
-      </dl>
-      <p className="sub mt-2">Projected from {size(s.bytes_per_text)} per text and {s.month_jobs} jobs in the last 30 days.</p>
-    </Card>
+    <>
+      <Card title="Postings per day"><DailyLine daily={d.daily} since={d.kpis.tracking_since} /></Card>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Main technical skills" sub={`Share of ${plural(d.sample, 'job')} with a description`}><Bars ranks bars={bars(d.skills)} total={d.sample} /><RequiredLegend /></Card>
+        <Card title="Platforms in demand" sub="Cloud, data and business platforms"><Bars ranks bars={bars(d.platforms)} total={d.sample} /><RequiredLegend /></Card>
+      </div>
+      <p className="text-center"><Link to="/deep-dive" className="btn-light px-6 py-2.5">See everything in the deep dive</Link></p>
+    </>
   )
 }
-

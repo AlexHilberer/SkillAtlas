@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { api, type Decision, type Duplicate, type Kind } from '../api'
-import { Card, Empty, ErrorText, Loaded, Page } from '../components/ui'
+import { Card, Empty, ErrorText, Loaded } from '../components/ui'
 import { KINDS, LANGUAGES } from '../format'
+import { useChange } from '../navigation'
 
-export function ReviewPage() {
+export function ReviewSettings() {
   const query = useQuery({ queryKey: ['review'], queryFn: api.review })
   return (
-    <Page title="Review" sub="Terms the system is unsure about, what it learned on its own, and possible duplicates">
       <Loaded query={query}>{r => (
         <div className="grid gap-4">
           <Card title="New terms to decide" sub="Accepted skills are searched in all stored postings with the next daily run">
@@ -23,7 +22,6 @@ export function ReviewPage() {
           <details className="card"><summary className="title">Ignored terms ({r.noise.length})</summary><div className="mt-3"><Terms list={r.noise} /></div></details>
         </div>)}
       </Loaded>
-    </Page>
   )
 }
 
@@ -58,11 +56,12 @@ function Term({ d, learned }: { d: Decision; learned: boolean }) {
 
 function Pair({ d }: { d: Duplicate }) {
   const qc = useQueryClient()
+  const change = useChange()
   const done = { onSuccess: () => qc.invalidateQueries() }
   const merge = useMutation({ mutationFn: () => api.mergeJobs(d.posting_a, d.posting_b), ...done })
   const keep = useMutation({ mutationFn: () => api.different(d.posting_a, d.posting_b), ...done })
   const side = (id: number, title: string, company: string | null, language: string | null) => (
-    <p className="text-sm"><Link to="/jobs/$id" params={{ id: String(id) }} className="link">{title}</Link> <span className="text-muted">{company}{language && `, in ${LANGUAGES[language]}`}</span></p>)
+    <p className="text-sm"><button className="link text-left" onClick={() => change({ job: id, settings: undefined })}>{title}</button> <span className="text-muted">{company}{language && `, in ${LANGUAGES[language]}`}</span></p>)
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div>{side(d.posting_a, d.title_a, d.company_a, d.language_a)}{side(d.posting_b, d.title_b, d.company_b, d.language_b)}

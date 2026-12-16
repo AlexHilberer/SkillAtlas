@@ -1,11 +1,8 @@
-import {
-  Briefcase, Building2, ChartColumn, Check, CircleAlert, CircleCheck, ExternalLink, LogOut, Plus, Search, Settings, Sparkles, Trash2, User, X,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, ChevronDown, CircleAlert, ExternalLink, LogOut, Plus, RotateCcw, Archive, Settings, Trash2, X, type LucideIcon } from 'lucide-react'
 
 const ICONS = {
-  overview: ChartColumn, roles: Sparkles, jobs: Briefcase, profile: User, companies: Building2, review: CircleCheck, settings: Settings,
-  check: Check, alert: CircleAlert, external: ExternalLink, logout: LogOut, plus: Plus, search: Search, trash: Trash2, close: X,
+  check: Check, down: ChevronDown, alert: CircleAlert, external: ExternalLink, logout: LogOut, plus: Plus, undo: RotateCcw, retire: Archive,
+  settings: Settings, trash: Trash2, close: X,
 } satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof ICONS
