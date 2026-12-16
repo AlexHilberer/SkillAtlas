@@ -6,14 +6,14 @@ import { CanvasRenderer } from 'echarts/renderers'
 echarts.use([GraphChart, LineChart, DataZoomComponent, GridComponent, MarkAreaComponent, TooltipComponent, CanvasRenderer])
 
 export { echarts }
-/** Amber is the market, blue is me. Both pass the palette check on the surface colour. */
-export const C = { market: '#d98a1f', marketText: '#ffb84d', unfit: '#c2566b', you: '#3b9fe0', youText: '#82c9f7', ink: '#e9ecef', muted: '#a0a9b4',
-                   faint: '#7c8693', line: '#272d35', surface: '#101317', surface2: '#191d23', page: '#090b0e' }
+/** Violet is the market, lime is me, as in index.css. Both pass the palette check on the surface colour. */
+export const C = { market: '#9a6fe0', marketText: '#c4a8ff', unfit: '#c9545f', you: '#86aa34', youText: '#bbdc66', ink: '#ededed', muted: '#a8a8a8',
+                   faint: '#868686', edge: '#575757', line: '#2b2b2b', surface: '#121212', surface2: '#1c1c1c', page: '#0a0a0a' }
 export const FONT = "'Geist Mono Variable', monospace"
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const tooltip = {
-  backgroundColor: C.surface2, borderColor: '#4a5462', borderRadius: 0, borderWidth: 1, padding: [8, 12], confine: true,
+  backgroundColor: C.surface2, borderColor: C.edge, borderRadius: 0, borderWidth: 1, padding: [8, 12], confine: true,
   textStyle: { color: C.ink, fontFamily: FONT, fontSize: 12 }, extraCssText: 'box-shadow:0 8px 30px #0008',
 }
 export const axis = {

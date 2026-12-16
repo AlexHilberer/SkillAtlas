@@ -26,8 +26,8 @@ export function IndustryHeatmap({ d }: { d: DeepDive }) {
           const selected = s.has('skills', p.id) && s.has('industries', i.name)
           return (
             <button key={`${p.id}${i.name}`} disabled={!n && !selected} aria-pressed={selected} aria-label={`${p.name} in ${industryName(i.name)}: ${n} of ${i.jobs} jobs`} title={`${p.name} in ${industryName(i.name)}\n${n} of ${i.jobs} jobs`} onClick={() => s.toggle(platform(p), industry(i.name))}
-                    className={`num h-9 text-[11px] transition-colors duration-500 ${selected ? 'outline-2 outline-ink' : 'enabled:hover:outline enabled:hover:outline-faint'} ${share > .28 ? 'text-page' : 'text-ink'}`}
-                    style={{ background: `color-mix(in oklab, var(--color-market-text) ${Math.round(100 * Math.min(1, share / BRIGHTEST))}%, #15191e)` }}>{n > 0 && percent(n, i.jobs)}</button>)
+                    className={`num h-9 text-[11px] transition-colors duration-500 ${selected ? 'outline-2 outline-ink' : 'enabled:hover:outline enabled:hover:outline-faint'} ${share > .4 ? 'text-page' : 'text-ink'}`}
+                    style={{ background: `color-mix(in oklab, var(--color-market-text) ${Math.round(100 * Math.min(1, share / BRIGHTEST))}%, var(--color-empty))` }}>{n > 0 && percent(n, i.jobs)}</button>)
         })])}
     </div>
   )

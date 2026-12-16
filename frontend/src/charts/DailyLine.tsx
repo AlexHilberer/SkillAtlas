@@ -19,14 +19,14 @@ export function DailyLine({ daily, since }: { daily: Overview['daily']; since: s
                axisLabel: { ...axis.axisLabel, formatter: shortDay, hideOverlap: true } },
       yAxis: { type: 'value', minInterval: 1, ...axis, axisLine: { show: false } },
       dataZoom: [{ type: 'inside', zoomOnMouseWheel: 'ctrl' }, {
-        type: 'slider', height: 22, bottom: 6, borderColor: C.line, fillerColor: '#d98a1f22', handleStyle: { color: C.marketText, borderColor: C.marketText },
+        type: 'slider', height: 22, bottom: 6, borderColor: C.line, fillerColor: `${C.market}22`, handleStyle: { color: C.marketText, borderColor: C.marketText },
         moveHandleSize: 0, textStyle: { color: C.muted, fontSize: 10 }, labelFormatter: (_: number, v: string) => v ? shortDay(v) : '',
         dataBackground: { lineStyle: { color: C.market, opacity: .5 }, areaStyle: { color: C.market, opacity: .15 } },
         selectedDataBackground: { lineStyle: { color: C.market }, areaStyle: { color: C.market, opacity: .3 } } }],
       series: [
         { name: 'Jobs', type: 'line', data: daily.map(d => d.jobs), symbol: 'circle', symbolSize: 5, showSymbol: false, step: false,
           lineStyle: { color: C.market, width: 1.2, opacity: .65 }, itemStyle: { color: C.market },
-          areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#d98a1f55' }, { offset: 1, color: '#d98a1f00' }] } },
+          areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${C.market}55` }, { offset: 1, color: `${C.market}00` }] } },
           markArea: since && since > daily[0].date ? {
             silent: true, itemStyle: { color: '#ffffff07' }, label: { color: C.faint, position: 'insideTopLeft', fontSize: 11 },
             data: [[{ name: 'Before daily collection: ads that were already closed are missing', xAxis: daily[0].date }, { xAxis: since }]] } : undefined },

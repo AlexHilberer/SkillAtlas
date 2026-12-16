@@ -36,7 +36,7 @@ export const KINDS = { technical: 'Technical', tool: 'Tool or platform', methodo
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
   qualified: { label: 'Qualified', hint: 'You have at least 60% of the required skills and meet the language, experience and degree requirements', className: 'border-you/60 text-you-text' },
   stretch: { label: 'Stretch', hint: 'You have at least 40% of the required skills, with at most one other gap', className: 'border-market/60 text-market-text' },
-  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'border-unfit/70 text-[#e58f9e]' },
+  not_yet: { label: 'Not yet', hint: 'Too many required skills or conditions are missing', className: 'border-unfit/70 text-unfit-text' },
   unclear: { label: 'Unclear', hint: 'The posting names fewer than three skills, so it cannot be judged', className: 'border-faint/60 text-muted' },
 }
 

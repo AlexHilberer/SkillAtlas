@@ -94,14 +94,14 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
                 <rect width={view.width} height={view.height} fill={`url(#edge-${axis})`} />
               </mask>)
           })}
-          <radialGradient id="glow"><stop offset="0%" stopColor="#ffb84d" stopOpacity=".7" /><stop offset="100%" stopColor="#ffb84d" stopOpacity="0" /></radialGradient>
+          <radialGradient id="glow"><stop offset="0%" className="[stop-color:var(--color-market-text)]" stopOpacity=".7" /><stop offset="100%" className="[stop-color:var(--color-market-text)]" stopOpacity="0" /></radialGradient>
         </defs>
         <g mask="url(#fade-x)"><g mask="url(#fade-y)">
           <path d={view.graticule} className={`fill-none stroke-[#ffffff12] ${live ? 'animate-rise' : 'opacity-0'}`} strokeWidth={.6} />
           {view.areas.map((a, i) => (
             <path key={i} d={a.d} pathLength={1} strokeDasharray={1} strokeWidth={a.near ? 1 : .6} style={{ animationDelay: `${a.near ? 100 + i % 18 * 35 : 300}ms` }}
-                  className={`${line} ${a.near ? 'fill-[#1a2028] stroke-[#5b6775]' : 'fill-[#0d1014] stroke-[#232931]'}`} />))}
-          {NEIGHBOURS.map(([t, lon, lat]) => label(t, lon, lat, 'fill-[#56606d] text-[11px] tracking-[.25em]'))}
+                  className={`${line} ${a.near ? 'fill-[#1e1e1e] stroke-[#666666]' : 'fill-[#0e0e0e] stroke-[#272727]'}`} />))}
+          {NEIGHBOURS.map(([t, lon, lat]) => label(t, lon, lat, 'fill-[#5f5f5f] text-[11px] tracking-[.25em]'))}
         {terrain.map((d, i) => <path key={i} d={d} className="fill-market stroke-market-text" fillOpacity={.04 + i * .013} strokeOpacity={.25 + i * .075} strokeWidth={.8} />)}
         </g></g>
         {COUNTRY_LABELS.map(([t, lon, lat]) => label(t, lon, wide ? lat : lat + (t === 'TRIER' ? .08 : t === 'SAARLAND' ? .07 : 0), `fill-ink opacity-75 ${wide ? 'text-[17px] tracking-[.35em]' : 'text-[10px] tracking-[.15em]'}`))}
@@ -125,7 +125,7 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
             {p.name} <tspan className="fill-market-text">{target.get(p.id)}</tspan></text>))}
       </svg>
       {tip && now.get(tip.id) && (
-        <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full border border-[#4a5462] bg-surface-2 px-3 py-2 text-xs"
+        <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full border border-edge bg-surface-2 px-3 py-2 text-xs"
              style={{ left: `${Math.min(88, Math.max(12, 100 * tip.x / view.width))}%`, top: `calc(${100 * tip.y / view.height}% - 22px)` }}>
           <b className="font-mono font-medium">{tip.name}</b><br /><span className="text-muted">{plural(tip.jobs, 'job')} at {tip.companies === 1 ? '1 company' : `${tip.companies} companies`}</span>
           {tip.ages[0] < NEW_DAYS && <><br /><span className="text-market-text">{tip.ages.filter(a => a < NEW_DAYS).length} new this week</span></>}

@@ -25,7 +25,7 @@ export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = '
               <span className="num ml-auto pl-2 text-xs text-muted">{compared && <span className="mr-2 text-faint">{percent(b.base ?? 0, baseTotal!)} →</span>}<span className={b.selected ? 'text-ink' : ''}>{percent(b.jobs, total)}</span></span>
             </span>
             <span className={`relative mt-1 flex h-2 ${ranks ? 'ml-7' : ''}`} aria-hidden>
-              {compared && <span className="absolute inset-y-0 left-0 border border-[#59636f] transition-[width] duration-500" style={{ width: `${100 * before(b) / most}%` }} />}
+              {compared && <span className="absolute inset-y-0 left-0 border border-edge transition-[width] duration-500" style={{ width: `${100 * before(b) / most}%` }} />}
               <span className="flex origin-left animate-grow gap-0.5 transition-[width] duration-500" style={{ width: `${100 * share(b) / most}%`, animationDelay: `${i * 35}ms` }}>
                 {required > 0 && <span className={unset ? 'bg-faint' : 'bg-market'} style={{ flex: required }} />}
                 {b.jobs > required && <span className="bg-market-dim" style={{ flex: b.jobs - required }} />}

@@ -58,7 +58,7 @@ export function FitFlow({ d }: { d: DeepDive }) {
   const shown = (picks: Pick[]) => picks.every(p => s.has(p.dim, p.value))
   return (
     <svg viewBox={`0 0 ${width} ${height + 24}`} className="block w-full" role="group" aria-label="From industry over level to your fit">
-      <defs><pattern id="unclear" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3a424d" /><rect width="2" height="6" fill="#9aa5b1" /></pattern></defs>
+      <defs><pattern id="unclear" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3d3d3d" /><rect width="2" height="6" fill="#a3a3a3" /></pattern></defs>
       {['Industry', 'Level', 'Your fit'].map((t, c) => <text key={t} x={at[c]} y={11} textAnchor={c === 0 ? 'end' : c === 1 ? 'middle' : 'start'} className="fill-faint font-mono text-[11px]">{t}</text>)}
       <g transform="translate(0 24)">
         {bands.map(({ c, a, b, base, jobs, h, y0, y1, colour }) => {

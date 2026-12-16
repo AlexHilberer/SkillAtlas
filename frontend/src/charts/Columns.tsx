@@ -14,7 +14,7 @@ export function Columns({ columns, total, baseTotal, choosing, label }: { column
         <button key={c.key} disabled={!c.onClick} aria-pressed={!!c.selected} aria-label={text} title={text} onClick={c.onClick}
                 className={`group flex min-w-0 flex-1 flex-col justify-start border-b-2 pb-2 transition-opacity enabled:hover:opacity-100 ${c.selected ? 'border-ink' : 'border-transparent'} ${choosing && !c.selected ? 'opacity-45' : ''}`}>
           <span className="relative block h-44 w-full">
-            {compared && c.below === undefined && <span className="absolute inset-x-0 bottom-0 border border-[#59636f] transition-[height] duration-500" style={{ height: `${88 * before(c) / most}%` }} />}
+            {compared && c.below === undefined && <span className="absolute inset-x-0 bottom-0 border border-edge transition-[height] duration-500" style={{ height: `${88 * before(c) / most}%` }} />}
             {!!c.below && <span className="absolute inset-x-0 bottom-0 bg-market-dim/60 transition-[height] duration-500" style={{ height: `${88 * lift(c) / most}%` }} />}
             <span className="absolute inset-x-0 bg-market transition-all duration-500 group-enabled:group-hover:bg-market-text" style={{ bottom: `${88 * lift(c) / most}%`, height: `max(${c.jobs ? 2 : 0}px, ${88 * part(c) / most}%)` }} />
             {(c.jobs > 0 || c.base > 0) && <span className="num absolute inset-x-0 text-center text-xs transition-[bottom] duration-500" style={{ bottom: `calc(${88 * Math.max(part(c) + lift(c), compared && c.below === undefined ? before(c) : 0) / most}% + 3px)` }}>{percent(c.jobs + (c.below ?? 0), total)}</span>}

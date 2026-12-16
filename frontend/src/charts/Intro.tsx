@@ -72,7 +72,7 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
       }
       if (zoom < 9) {
         const halo = g.createRadialGradient(x, y, scale * .96, x, y, scale * 1.22)
-        halo.addColorStop(0, '#3b9fe04d'); halo.addColorStop(1, '#3b9fe000')
+        halo.addColorStop(0, `${C.market}4d`); halo.addColorStop(1, `${C.market}00`)
         g.globalAlpha = 1 - between(zoom, 2, 9)
         g.fillStyle = halo
         g.fillRect(0, 0, w, h)
@@ -83,7 +83,7 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
         if (fill) { g.fillStyle = fill; g.fill() }
         g.strokeStyle = colour; g.lineWidth = width; g.stroke()
       }
-      stroke({ type: 'Sphere' }, '#3a4552', 1, '#0b0e12')
+      stroke({ type: 'Sphere' }, '#454545', 1, '#0d0d0d')
       const grid = zoom < 6 ? 10 : zoom < 40 ? 2 : .5
       const around = 70 / zoom + 3
       stroke(geoGraticule().extentMajor([[-180, -80], [180, 80]]).step([grid, grid]).extent(zoom < 6 ? [[-180, -80], [180, 80.01]]
@@ -91,21 +91,21 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
       const visible = zoom < 3.5 ? world : world.filter(f => f.properties.europe)
       g.beginPath()
       visible.forEach(f => path(f))
-      g.fillStyle = '#171c23'; g.fill()
-      g.strokeStyle = zoom < 2 ? '#56616e' : '#6d7987'; g.lineWidth = .8
+      g.fillStyle = '#1a1a1a'; g.fill()
+      g.strokeStyle = zoom < 2 ? '#606060' : '#777777'; g.lineWidth = .8
       const close = between(zoom, 9, 22)  // the coarse borders give way to the detailed ones
       g.globalAlpha = 1 - close
       g.stroke()
       if (close) {
         const [cx, cy] = projection(CENTER)!, [[left], [right]] = path.bounds(NEIGHBOURS)
         const fade = g.createRadialGradient(cx, cy, 0, cx, cy, (right - left) * .46)
-        fade.addColorStop(.5, '#3a4552'); fade.addColorStop(1, '#3a455200')
+        fade.addColorStop(.5, '#454545'); fade.addColorStop(1, '#45454500')
         g.globalAlpha = close
         g.beginPath(); path(NEIGHBOURS); g.strokeStyle = fade; g.stroke()
       }
 
       g.globalAlpha = .35 + .65 * between(zoom, 1, 6)
-      stroke(HOME, C.marketText, 1 + between(zoom, 2, 20), '#d98a1f55')
+      stroke(HOME, C.marketText, 1 + between(zoom, 2, 20), `${C.market}55`)
       g.globalAlpha = 1
 
       ROUTES.forEach((route, i) => {

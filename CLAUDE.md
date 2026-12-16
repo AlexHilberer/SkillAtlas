@@ -155,8 +155,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Job status: `retired` (set by hand), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
 - A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. LinkedIn runs only `LINKEDIN_SEARCHES_PER_RUN` searches per run, longest waiting first. A backfill runs all of them.
-- Colours carry meaning: amber is the market, blue is the user's profile, white is selected.
-- Fit has its own colours: blue qualified, amber stretch, red (`unfit`) not yet, hatched grey unclear.
+- Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
+- Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet, hatched grey unclear.
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
 - The CSP allows no outside resources. Fonts and map are bundled.
 

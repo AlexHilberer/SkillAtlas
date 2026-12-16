@@ -25,7 +25,7 @@ function place(skills: { id: number; name: string }[], links: { a: number; b: nu
   return new Map(nodes.map(n => [n.id, { x: x(n.x!), y: y(n.y!) }]))
 }
 
-/** Skills that appear in the same ads are linked. Size is demand, blue is in my profile. The places stay when something is selected. */
+/** Skills that appear in the same ads are linked. Size is demand, lime is in my profile. The places stay when something is selected. */
 export function SkillNetwork({ d }: { d: DeepDive }) {
   const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
@@ -52,10 +52,10 @@ export function SkillNetwork({ d }: { d: DeepDive }) {
           const selected = s.has('skills', n.id)
           return { id: String(n.id), name: n.name, ...at.get(n.id), jobs: n.jobs, known: n.known, symbolSize: n.jobs ? (wide ? 10 : 7) + (wide ? 38 : 24) * Math.sqrt(n.jobs / most) : 5,
             label: { color: n.jobs ? C.ink : C.faint, fontWeight: selected ? 'bold' : 'normal' },
-            itemStyle: { color: n.jobs ? n.known ? C.you : C.market : C.line, borderColor: selected ? C.ink : C.surface, borderWidth: selected ? 3 : 2, shadowBlur: n.jobs ? 18 : 0, shadowColor: n.known ? '#3b9fe066' : '#d98a1f55' } }
+            itemStyle: { color: n.jobs ? n.known ? C.you : C.market : C.line, borderColor: selected ? C.ink : C.surface, borderWidth: selected ? 3 : 2, shadowBlur: n.jobs ? 18 : 0, shadowColor: `${n.known ? C.you : C.market}66` } }
         }),
         links: links.map(l => ({ source: String(l.a), target: String(l.b), jobs: l.jobs,
-          lineStyle: { color: '#93a0b0', width: .5 + 4 * l.jobs / strongest, opacity: l.jobs ? .08 + .4 * l.jobs / strongest : .02, curveness: .12 } })),
+          lineStyle: { color: '#9c9c9c', width: .5 + 4 * l.jobs / strongest, opacity: l.jobs ? .08 + .4 * l.jobs / strongest : .02, curveness: .12 } })),
       }],
     }
   }, [d, wide, at, s])

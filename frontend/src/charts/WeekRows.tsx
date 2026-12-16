@@ -25,7 +25,7 @@ export function WeekRows({ lines, dates, shape, dateLabel, name, isSelected, cho
             const n = l.jobs[i], text = `${dateLabel(d)}: ${shape === 'share' ? `${n} of ${plural(totals[i], 'job')}` : plural(n, 'job')}`
             return shape === 'share'
               ? <span key={d} title={text} className="flex h-full min-w-0 flex-1 items-end"><span className={`w-full bg-market transition-[height] duration-500 ${totals[i] < FEW_JOBS ? 'opacity-35' : ''}`} style={{ height: `${Math.min(100, 100 * share(l, i) / most)}%` }} /></span>
-              : <span key={d} title={text} className="h-full min-w-0 flex-1" style={{ background: n ? `color-mix(in oklab, var(--color-market-text) ${25 + 75 * n / most}%, #15191e)` : '#15191e' }} />
+              : <span key={d} title={text} className="h-full min-w-0 flex-1" style={{ background: n ? `color-mix(in oklab, var(--color-market-text) ${25 + 75 * n / most}%, var(--color-empty))` : 'var(--color-empty)' }} />
           })}</span>
           <span className="num text-right text-sm text-muted">{l.total}</span>
         </button>))}

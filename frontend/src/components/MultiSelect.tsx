@@ -43,7 +43,7 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
       <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`${label}: ${summary}`} title={hint} onClick={() => setOpen(!open)}
               className={`input inline-flex w-full min-w-36 items-center justify-between gap-2 font-sans ${value ? '!border-market' : ''}`}><span className="truncate">{summary}</span><Icon name="down" className="size-3.5 text-muted" /></button>
       {open && (
-        <div className="absolute left-0 top-full z-40 mt-1 w-72 max-w-[85vw] border border-[#4a5462] bg-surface-2 font-sans text-sm text-ink shadow-2xl">
+        <div className="absolute left-0 top-full z-40 mt-1 w-72 max-w-[85vw] border border-edge bg-surface-2 font-sans text-sm text-ink shadow-2xl">
           {options.length > SEARCH_FROM && <input type="search" autoFocus className="input w-full !border-0 !border-b" placeholder="Search" aria-label={`Search ${label.toLowerCase()}`} value={text} onChange={e => setText(e.target.value)} />}
           {!!shown.length && box3(shown, text ? 'Select all found' : 'Select all', 'border-b border-line')}
           <div className="max-h-72 overflow-y-auto py-1">

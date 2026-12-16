@@ -22,7 +22,7 @@ export function HistoryLine({ history, compare, onPoint, onBlank }: { history: H
       series: [
         ...(compare ? [{ ...line, id: 'base', data: points.map(p => p.base), showSymbol: false, lineStyle: { color: C.faint, width: 1.5, type: [3, 4] }, itemStyle: { color: C.faint } }] : []),
         { ...line, id: 'jobs', data: points.map(p => p.jobs), symbolSize: 8, showSymbol: points.length < 60, itemStyle: { color: C.marketText }, lineStyle: { color: C.marketText, width: 2 },
-          areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#d98a1f66' }, { offset: 1, color: '#d98a1f00' }] } },
+          areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: `${C.market}66` }, { offset: 1, color: `${C.market}00` }] } },
           markArea: tracked && tracked > points[0].date ? { silent: true, itemStyle: { color: '#ffffff06' }, label: { color: C.faint, position: 'insideTopLeft', fontSize: 11 },
             data: [[{ name: 'Before daily collection', xAxis: points[0].date }, { xAxis: tracked }]] } : undefined }],
     }
