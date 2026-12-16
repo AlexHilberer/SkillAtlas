@@ -1,4 +1,15 @@
 SkillAtlas
+Copyright (c) 2026 Alexander Hilberer
+Licensed under the MIT License (see LICENSE). The licence covers the source code of this
+project. The data, fonts and software below keep their own licences.
+
+Disclaimer
+
+  SkillAtlas is a personal, self-hosted project, provided "as is" without warranty.
+  It is not affiliated with or endorsed by LinkedIn, Indeed, Glassdoor or any company
+  that appears in its data or screenshots. Job ads belong to their authors and are not
+  part of this repository. Whoever runs the scraper is responsible for respecting the
+  terms of the job boards and the law.
 
 This product contains data and fonts from third parties. The map data was clipped, simplified and combined.
 
@@ -28,3 +39,20 @@ Fonts in the web app
 
   Geist and Geist Mono, Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
   SIL Open Font License 1.1: https://openfontlicense.org
+
+Software bundled into the web app
+
+  React, React DOM               MIT            https://react.dev
+  TanStack Query, Router         MIT            https://tanstack.com
+  Apache ECharts                 Apache-2.0     https://echarts.apache.org
+  d3-geo, d3-contour, d3-force   ISC            https://d3js.org
+  Lucide (lucide-react)          ISC            https://lucide.dev
+  Tailwind CSS (build time)      MIT            https://tailwindcss.com
+
+Python packages installed into the images
+
+  FastAPI, SQLAlchemy, Alembic, PyYAML, pydantic-settings, pgvector, JobSpy, RapidFuzz   MIT
+  Uvicorn, Authlib, itsdangerous, HTTPX, pandas, NumPy                                   BSD-3-Clause
+  psycopg                                                                                LGPL-3.0
+
+The full texts are part of the respective packages.
