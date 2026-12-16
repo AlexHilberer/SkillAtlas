@@ -28,7 +28,7 @@ def companies(q: str = '', industry: str | None = None, db: Session = Depends(ge
         SELECT c.*, count(p.id) AS jobs, max(p.last_seen) AS last_seen,
                (SELECT array_agg(DISTINCT ci.name) FROM silver_posting x JOIN posting_city pc ON pc.posting_id = x.id
                 JOIN city ci ON ci.id = pc.city_id WHERE x.company_id = c.id) AS cities
-        FROM gold_company c LEFT JOIN silver_posting p ON p.company_id = c.id
+        FROM dim_company c LEFT JOIN silver_posting p ON p.company_id = c.id
         WHERE c.name ILIKE :q AND (CAST(:industry AS text) IS NULL OR c.industry = :industry
                                    OR (:industry = 'none' AND c.industry IS NULL))
         GROUP BY c.id, c.name, c.industry, c.industry_source, c.size, c.revenue, c.website, c.address, c.description, c.notes
@@ -40,7 +40,7 @@ def companies(q: str = '', industry: str | None = None, db: Session = Depends(ge
 def company(company_id: int, db: Session = Depends(get_db)):
     scraped = row_or_404(db, Company, company_id)
     override = db.get(CompanyOverride, company_id)
-    return rows(db, 'SELECT * FROM gold_company WHERE id = :id', id=company_id)[0] | {
+    return rows(db, 'SELECT * FROM dim_company WHERE id = :id', id=company_id)[0] | {
         'scraped': {k: getattr(scraped, k) for k in ('name', 'industry', 'industry_raw', 'size', 'website', 'address')},
         'override': {k: getattr(override, k) for k in Override.model_fields} if override else {},
         'aliases': [r['key'] for r in rows(db, 'SELECT key FROM company_alias WHERE company_id = :id ORDER BY 1', id=company_id)],

@@ -110,6 +110,8 @@ tool:
   - Apache NiFi | NiFi
   - Apache Hadoop | Hadoop
   - Apache Hive | HiveQL
+  - Apache HBase | HBase
+  - Apache Ranger
   - Dagster
   - Prefect
   - dbt | data build tool
@@ -231,6 +233,8 @@ tool:
   - Ollama
   - vLLM
   - MLflow
+  - SHAP
+  - Model Context Protocol | ~MCP
   - Kubeflow
   - Weights & Biases
   - pandas

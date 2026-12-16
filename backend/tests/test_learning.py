@@ -31,7 +31,7 @@ def fake(monkeypatch):
         data = json.loads(content)
         state.llm_calls.append(data)
         return {'terms': [{'id': t['id'], 'verdict': 'skill' if t['term'] == 'Zorblax' else 'noise', 'canonical': t['term'],
-                           'kind': 'tool', 'confidence': state.confidence} for t in data['terms']],
+                           'kind': 'tool', 'category': 'bi', 'confidence': state.confidence} for t in data['terms']],
                 'companies': [{'id': c['id'], 'industry': 'Insurance', 'confidence': 0.9} for c in data['companies']]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))
@@ -46,7 +46,7 @@ def skills_of(db, name):
 def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert daily.run_daily(get_settings()) == 'ok'
     db.expire_all()
-    assert find_skill(db, 'zorblax').origin == 'llm' and skills_of(db, 'Zorblax') == 3
+    assert find_skill(db, 'zorblax').category == 'bi' and skills_of(db, 'Zorblax') == 3
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 and run.counts['new_skills'] == 1
@@ -82,7 +82,7 @@ def test_manual_industry_survives_the_next_scrape(db, fake):
     db.commit()
     fake.rows = [payload(50, company=company.name, title='Data Analyst', company_industry='Banks')]
     daily.run_daily(get_settings())
-    assert db.scalar(text('SELECT industry FROM gold_company WHERE id = :id'), {'id': company.id}) == 'Automotive'
+    assert db.scalar(text('SELECT industry FROM dim_company WHERE id = :id'), {'id': company.id}) == 'Automotive'
 
 
 def test_token_cap_skips_the_llm_but_not_the_run(db, fake, monkeypatch):
@@ -128,13 +128,13 @@ def test_fit_compares_skills_languages_and_experience(db, fake):
     profile.years_experience, profile.education, profile.languages = 1, 'master', {'de': 'C2', 'en': 'B1'}
     db.add_all(ProfileSkill(skill_id=find_skill(db, n).id) for n in ('Python', 'SQL'))
     db.commit()
-    fit = db.execute(text('SELECT * FROM gold_job_fit')).mappings().one()
+    fit = db.execute(text('SELECT * FROM fact_fit')).mappings().one()
     assert set(fit['matched']) == {'Python', 'SQL'} and 'Databricks' in fit['missing']
     assert fit['gaps'] == ['language:en B2', 'experience:3'] and fit['required_coverage'] == 1
     assert fit['qualification'] == 'not_yet'
     profile.years_experience, profile.languages = 4, {'de': 'C2', 'en': 'C1'}
     db.commit()
-    assert db.scalar(text('SELECT qualification FROM gold_job_fit')) == 'qualified'
+    assert db.scalar(text('SELECT qualification FROM fact_fit')) == 'qualified'
 
 
 def test_profile_import_reads_no_personal_details(db, tmp_path):

@@ -17,7 +17,7 @@ def apply_decision(db, decision: SkillDecision) -> None:
     if decision.verdict != 'noise':
         name = decision.target or decision.display
         add_skill(db, name, decision.kind or 'technical', [_careful(name), _careful(decision.display)],
-                  origin=decision.decided_by)
+                  origin=decision.decided_by, category=decision.category)
         bump_version(db)
     decision.status = 'applied'
 

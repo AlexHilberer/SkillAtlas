@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from .. import foundry
 from ..dictionary import apply_decision
 from ..models import Company, Posting, Run, SkillDecision
-from ..taxonomy import load
+from ..taxonomy import CATEGORIES, load
 from .clean import parse_lines
 from .skills import build_matcher
 from .terms import candidate_terms
@@ -31,6 +31,8 @@ For every term decide the verdict:
 canonical: the established English name. Use the common name if the term is a spelling, abbreviation or translation
 ("Postgres DB" -> "PostgreSQL"). For noise repeat the term.
 kind: technical (language, field of knowledge), tool (product, platform, library), methodology (process, practice, standard), soft.
+category: platform (cloud, data or business platform), database (storage, query engines), bi (reporting, analysis), pipeline (data
+integration, modeling, governance), ai (machine learning, LLMs), devops (infrastructure, operations), language (programming), other.
 confidence: 0 to 1.
 For every company choose the industry from its name and text. Use a low confidence when you are guessing."""
 
@@ -42,7 +44,8 @@ def schema() -> dict:
     number = {'type': 'number'}
     return {'type': 'object', 'additionalProperties': False, 'required': ['terms', 'companies'], 'properties': {
         'terms': items({'id': {'type': 'integer'}, 'verdict': {'type': 'string', 'enum': ['skill', 'noise']},
-                        'canonical': {'type': 'string'}, 'kind': {'type': 'string', 'enum': KINDS}, 'confidence': number}),
+                        'canonical': {'type': 'string'}, 'kind': {'type': 'string', 'enum': KINDS},
+                        'category': {'type': 'string', 'enum': CATEGORIES}, 'confidence': number}),
         'companies': items({'id': {'type': 'integer'}, 'confidence': number,
                             'industry': {'type': 'string', 'enum': list(load('industries'))}})}}
 
@@ -85,7 +88,7 @@ def _store_verdicts(db, terms: list[dict], verdicts: list[dict], counts: dict) -
         term = terms[verdict['id']]
         decision = SkillDecision(
             term=term['term'], display=term['display'], verdict=verdict['verdict'], target=verdict['canonical'].strip(),
-            kind=verdict['kind'], confidence=verdict['confidence'], postings=term['postings'], status='pending',
+            kind=verdict['kind'], category=verdict['category'], confidence=verdict['confidence'], postings=term['postings'], status='pending',
             decided_by='llm')
         db.add(decision)
         counts['terms_judged'] += 1

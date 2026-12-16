@@ -10,7 +10,7 @@ os.environ['LINKEDIN_DETAIL_PAUSE_SECONDS'] = '0'
 os.environ['MODEL_ENDPOINT'] = 'https://foundry.invalid'
 os.environ['MODEL_API_KEY'] = 'test-key'
 os.environ['TEXT_RETENTION_DAYS'] = '30'
-for key in ('OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_REDIRECT_URI', 'SESSION_SECRET'):
+for key in ('OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_REDIRECT_URI', 'SESSION_SECRET', 'OIDC_ALLOWED_EMAILS'):
     os.environ[key] = ''
 
 

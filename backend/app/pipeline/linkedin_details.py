@@ -1,4 +1,4 @@
-"""Fetches LinkedIn descriptions slowly, once per posting. Titles that match a role go first."""
+"""Fetches LinkedIn descriptions slowly, once per posting. Newest first."""
 import logging
 import time
 from datetime import datetime, timedelta, timezone
@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 
 from ..models import BronzePosting
-from .roles import title_matcher
 from .scrape import _clean_row
 
 log = logging.getLogger('app.linkedin')
@@ -28,8 +27,7 @@ def fetch_details(db, settings, fetch_one=None) -> dict:
         BronzePosting.last_seen >= since)).all()
     if not waiting:
         return {'details': 0, 'details_waiting': 0}
-    match = title_matcher(db)
-    waiting.sort(key=lambda b: (match(b.payload['title']) is None, -b.id))
+    waiting.sort(key=lambda b: (b.payload.get('date_posted') or '', b.id), reverse=True)
     fetch_one = fetch_one or _jobspy_fetcher()
     queue = waiting[:settings.linkedin_details_per_run]
     done = blocked_in_a_row = 0

@@ -1,8 +1,9 @@
 """Shared pieces of the API: request guard and the job filter used by every statistic."""
-from dataclasses import dataclass, field
-
 from fastapi import HTTPException, Query, Request
 from sqlalchemy import text
+
+NOT_SET = 'none'
+PERIOD_DAYS = 90
 
 
 def guard_writes(request: Request) -> None:
@@ -22,34 +23,36 @@ def row_or_404(db, model, key):
     return found
 
 
-@dataclass
 class JobFilter:
-    """Conditions on gold_posting p. A job counts in the period in which it was posted, else first seen."""
-    role_id: int | None = Query(None)
-    city_id: int | None = Query(None)
-    country: str | None = Query(None)
-    seniority: str | None = Query(None)
-    industry: str | None = Query(None)
-    working_model: str | None = Query(None)
-    language: str | None = Query(None, description='language the job requires')
-    days: int = Query(90, ge=1, le=3650)
-    params: dict = field(init=False, default_factory=dict)
+    """Conditions on fact_posting p and dim_company c."""
 
-    def where(self) -> str:
-        parts = ["coalesce(p.date_posted, p.first_seen::date) > current_date - :days"]
-        self.params = {'days': self.days}
-        for column in ('role_id', 'seniority', 'industry', 'working_model'):
-            value = getattr(self, column)
-            if value is not None:
-                parts.append(f'p.{column} = :{column}')
-                self.params[column] = value
-        if self.city_id is not None:
-            parts.append('p.id IN (SELECT posting_id FROM posting_city WHERE city_id = :city_id)')
-            self.params['city_id'] = self.city_id
-        if self.country:
-            parts.append('p.id IN (SELECT posting_id FROM posting_city JOIN city ON city.id = city_id WHERE country = :country)')
-            self.params['country'] = self.country
-        if self.language:
-            parts.append("p.id IN (SELECT posting_id FROM posting_language WHERE language = :language AND importance <> 'preferred')")
-            self.params['language'] = self.language
-        return ' AND '.join(parts)
+    def __init__(self, days: int = Query(PERIOD_DAYS, ge=1, le=3650), industries: list[str] = Query([]),
+                 sites: list[str] = Query([], description='job boards; a job on several boards matches each of them'),
+                 city_id: int | None = None, country: str | None = None, seniority: str | None = None,
+                 language: str | None = Query(None, description='language the job requires'),
+                 working_model: str | None = None, skill_id: int | None = None):
+        parts = ['p.posted_on > current_date - :days']
+        self.params: dict = {'days': days}
+
+        def add(value, condition: str, name: str) -> None:
+            if value not in (None, '', []):
+                parts.append(condition)
+                self.params[name] = value
+
+        add(industries, f"coalesce(c.industry, '{NOT_SET}') = ANY(:industries)", 'industries')
+        add(sites, 'p.id IN (SELECT s.posting_id FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id '
+                   'WHERE b.site = ANY(:sites))', 'sites')
+        add(city_id, 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = :city_id)', 'city_id')
+        add(country, 'p.id IN (SELECT posting_id FROM bridge_posting_city b JOIN dim_city d ON d.id = b.city_id '
+                     'WHERE d.country = :country)', 'country')
+        add(seniority, 'p.seniority = :seniority', 'seniority')
+        add(working_model, 'p.working_model = :working_model', 'working_model')
+        add(skill_id, 'p.id IN (SELECT posting_id FROM bridge_posting_skill WHERE skill_id = :skill_id)', 'skill_id')
+        add(language, "p.id IN (SELECT posting_id FROM posting_language WHERE language = :language "
+                      "AND importance <> 'preferred')", 'language')
+        self.where = ' AND '.join(parts)
+
+    def ids(self, db) -> list[int]:
+        """Jobs whose text was read, the basis of every share."""
+        return [r['id'] for r in rows(db, f'SELECT p.id FROM fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id '
+                                          f'WHERE p.has_signals AND {self.where}', **self.params)]

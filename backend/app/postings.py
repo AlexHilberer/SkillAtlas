@@ -39,7 +39,7 @@ def split_source(db, bronze_id: int) -> bool:
     posting = db.get(Posting, new_id)
     posting.title, posting.text = bronze.payload['title'], bronze.payload.get('description')
     posting.first_seen, posting.last_seen = bronze.first_seen, bronze.last_seen
-    posting.extracted_version, posting.embedding, posting.terms_counted = None, None, True
+    posting.extracted_version, posting.embedding, posting.terms_counted, posting.retired_at = None, None, True, None
     db.execute(insert(PostingCity).from_select(
         ['posting_id', 'city_id'], select(new_id, PostingCity.city_id).where(PostingCity.posting_id == old_id)))
     db.add(DuplicateCandidate(posting_a=old_id, posting_b=new_id, text_similarity=1, status='different'))

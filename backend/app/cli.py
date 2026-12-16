@@ -1,5 +1,6 @@
 """Commands:
   python -m app.cli run                          migrate, then the whole daily run
+  python -m app.cli backfill 90                  the daily run, but every search reaches back 90 days
   python -m app.cli process                      the daily run without scraping
   python -m app.cli migrate                      create or update the tables
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
@@ -31,10 +32,11 @@ def migrate() -> None:
 def main(args: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
     logging.getLogger('alembic.runtime.plugins').setLevel(logging.WARNING)
-    if args in (['run'], ['process']):
+    backfill = int(args[1]) if len(args) == 2 and args[0] == 'backfill' and args[1].isdigit() else None
+    if args in (['run'], ['process']) or backfill:
         from .pipeline.run import run_daily
         migrate()
-        status = run_daily(get_settings(), with_scrape=args == ['run'])
+        status = run_daily(get_settings(), with_scrape=args != ['process'], backfill_days=backfill)
         print(f'run finished: {status}')
         return 1 if status == 'failed' else 0
     if args == ['migrate']:

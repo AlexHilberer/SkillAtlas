@@ -11,11 +11,10 @@ from sqlalchemy.dialects.postgresql import insert
 from ..models import (BronzePosting, City, Company, CompanyAlias, DuplicateCandidate, Posting, PostingCity,
                       PostingSource)
 from ..postings import merge_postings
-from ..taxonomy import load
+from ..taxonomy import find_place, load
 from . import signals
 from .clean import clean_text, company_key, parse_location, plain, title_key
 from .linkedin_details import GIVE_UP_AFTER_DAYS
-from .roles import title_matcher
 
 PERMUTATIONS = 128
 PRIME = (1 << 61) - 1
@@ -45,7 +44,6 @@ def similarity(a: list[int] | None, b: list[int] | None) -> float:
 def build_silver(db) -> dict:
     """Processes new and re-sighted bronze rows. Rows still waiting for their LinkedIn text are left for later."""
     give_up = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
-    match_role = title_matcher(db)
     counts = {'new_jobs': 0, 'duplicates': 0}
     rows = db.scalars(select(BronzePosting).where(BronzePosting.processed.is_(False), BronzePosting.payload.is_not(None))
                       .order_by(BronzePosting.id)).all()
@@ -56,14 +54,14 @@ def build_silver(db) -> dict:
         if source:
             _refresh(db, db.get(Posting, source.posting_id), bronze)
         else:
-            counts['duplicates' if _attach(db, bronze, match_role) else 'new_jobs'] += 1
+            counts['duplicates' if _attach(db, bronze) else 'new_jobs'] += 1
         bronze.processed = True
         db.flush()
     return counts
 
 
-def _attach(db, bronze: BronzePosting, match_role) -> bool:
-    """Links the row to an existing job (True) or creates one (False)."""
+def _attach(db, bronze: BronzePosting) -> bool:
+    """Links the row to an open job (True) or creates one (False). A repost of a closed job is a new job."""
     payload = bronze.payload
     text = clean_text(payload['description']) if payload.get('description') else None
     company = _company(db, payload)
@@ -72,7 +70,7 @@ def _attach(db, bronze: BronzePosting, match_role) -> bool:
     signature = minhash(text) if text else None
     level = signals.seniority(payload['title'])
     maybe: list[tuple[int, float]] = []
-    for other in db.scalars(select(Posting).where(Posting.company_id == company.id)) if company else []:
+    for other in db.scalars(select(Posting).where(Posting.company_id == company.id, Posting.is_open())) if company else []:
         if level and (other_level := signals.seniority(other.title)) and other_level != level:
             continue
         same_city = city is not None and db.get(PostingCity, (other.id, city.id)) is not None
@@ -91,10 +89,8 @@ def _attach(db, bronze: BronzePosting, match_role) -> bool:
     maybe += _same_text_at_other_companies(db, company, city, key, signature)
 
     salary = signals.salary_from_source(payload)
-    role_id = match_role(payload['title'])
     posting = Posting(
         title=payload['title'].strip(), title_key=key, company_id=company.id if company else None,
-        role_id=role_id, role_source='title' if role_id else None,
         seniority=signals.seniority(payload['title'], payload.get('job_level')),
         workload=signals.workload(payload['title'], text or '', payload.get('job_type')),
         working_model='remote' if payload.get('is_remote') else None,
@@ -117,7 +113,7 @@ def _same_text_at_other_companies(db, company, city, key: str, signature) -> lis
     if not (company and city and signature):
         return []
     others = db.scalars(select(Posting).join(PostingCity).where(
-        Posting.title_key == key, Posting.company_id != company.id, PostingCity.city_id == city.id))
+        Posting.is_open(), Posting.title_key == key, Posting.company_id != company.id, PostingCity.city_id == city.id))
     scores = [(p.id, similarity(signature, p.minhash)) for p in others]
     return [(posting_id, score) for posting_id, score in scores if score >= SAME_TEXT]
 
@@ -175,7 +171,8 @@ def _city(db, location: str | None) -> City | None:
         return None
     city = db.scalar(select(City).where(City.name == parsed['name'], City.country == parsed['country']))
     if city is None:
-        city = City(**parsed)
+        lat, lon = find_place(parsed['name'], parsed['country'])
+        city = City(**parsed, lat=lat, lon=lon)
         db.add(city)
         db.flush()
     elif parsed['region'] and not city.region:
@@ -193,7 +190,9 @@ def resolve_with_embeddings(db) -> dict:
         if a is None or b is None or a.embedding is None or b.embedding is None:
             continue
         pair.cosine = cosine(a.embedding, b.embedding)
-        translated = a.language != b.language and a.title_key == b.title_key
+        translated, same_title = a.language != b.language, a.title_key == b.title_key
+        if translated and not same_title:
+            continue  # separate jobs of one company are often this similar, so a person decides
         if pair.cosine >= (SAME_TITLE_TRANSLATION if translated else SAME_MEANING):
             merge_postings(db, keep=a, drop=b, rule='embedding', score=pair.cosine)
             merged += 1
@@ -207,7 +206,7 @@ def _propose_translations(db) -> None:
     for new in db.scalars(select(Posting).where(Posting.first_seen >= recent, Posting.embedding.is_not(None))).all():
         others = db.scalars(select(Posting).where(
             Posting.company_id == new.company_id, Posting.id < new.id, Posting.language != new.language,
-            Posting.embedding.is_not(None), Posting.role_id.is_not_distinct_from(new.role_id),
+            Posting.embedding.is_not(None), Posting.is_open(),
             Posting.id.in_(select(PostingCity.posting_id).where(
                 PostingCity.city_id.in_(select(PostingCity.city_id).where(PostingCity.posting_id == new.id))))))
         for other in others:

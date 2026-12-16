@@ -30,15 +30,15 @@ def extract(db) -> dict:
         if not posting.terms_counted:
             week = (posting.first_seen - timedelta(days=posting.first_seen.weekday())).date()
             for term in candidate_terms(lines, matcher):
-                weekly[term, posting.role_id or 0, week] += 1
+                weekly[term, week] += 1
             posting.terms_counted = True
         posting.extracted_version = version
         db.flush()
         db.expunge(posting)
-    for (term, role_id, week), count in weekly.items():
-        statement = insert(TermWeek).values(term=term, role_id=role_id, week=week, postings=count)
+    for (term, week), count in weekly.items():
+        statement = insert(TermWeek).values(term=term, week=week, postings=count)
         db.execute(statement.on_conflict_do_update(
-            index_elements=['term', 'role_id', 'week'], set_={'postings': TermWeek.postings + count}))
+            index_elements=['term', 'week'], set_={'postings': TermWeek.postings + count}))
     return {'extracted': len(postings)}
 
 

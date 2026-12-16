@@ -1,5 +1,5 @@
 """Tables by layer: configuration, bronze (raw), silver (one row per real job), dictionary."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (ARRAY, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, Text,
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
 EMBEDDING_DIM = 512
+ONLINE_DAYS = 30  # an ad counts as offline this long after it was last seen; also in the view fact_posting
 
 
 def fk(target: str, ondelete: str = 'CASCADE', **kw):
@@ -22,15 +23,8 @@ def timestamp(**kw):
 
 # ---- configuration
 
-class Role(Base):
-    __tablename__ = 'role'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(Text, unique=True)
-    title_patterns: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default='{}')
-    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
-
-
 class SearchRole(Base):
+    """A search term. Jobs are never grouped by it."""
     __tablename__ = 'search_role'
     id: Mapped[int] = mapped_column(primary_key=True)
     term: Mapped[str] = mapped_column(Text, unique=True)
@@ -150,6 +144,8 @@ class City(Base):
     name: Mapped[str] = mapped_column(Text)
     region: Mapped[str | None] = mapped_column(Text)
     country: Mapped[str] = mapped_column(Text)
+    lat: Mapped[float | None] = mapped_column(Float)  # from taxonomy/places.csv
+    lon: Mapped[float | None] = mapped_column(Float)
     __table_args__ = (UniqueConstraint('name', 'country'),)
 
 
@@ -159,8 +155,6 @@ class Posting(Base):
     title: Mapped[str] = mapped_column(Text)
     title_key: Mapped[str] = mapped_column(Text)
     company_id: Mapped[int | None] = fk('silver_company.id', 'SET NULL', index=True)
-    role_id: Mapped[int | None] = fk('role.id', 'SET NULL', index=True)
-    role_source: Mapped[str | None] = mapped_column(Text)  # title | embedding | manual
     seniority: Mapped[str | None] = mapped_column(Text)
     years_min: Mapped[int | None] = mapped_column(Integer)
     years_max: Mapped[int | None] = mapped_column(Integer)
@@ -179,8 +173,14 @@ class Posting(Base):
     last_seen: Mapped[datetime] = timestamp()
     text: Mapped[str | None] = mapped_column(Text)  # cleaned markdown, emptied after the retention period
     extracted_version: Mapped[int | None] = mapped_column(Integer)  # dictionary version, NULL = extract again
+    retired_at: Mapped[datetime | None] = timestamp()  # set by hand, scrapes never change it
     terms_counted: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     company: Mapped[Company | None] = relationship()
+
+    @classmethod
+    def is_open(cls):
+        return cls.retired_at.is_(None) & (cls.last_seen > func.now() - timedelta(days=ONLINE_DAYS))
+
     __table_args__ = (Index('ix_silver_posting_first_seen', 'first_seen'),)
 
 
@@ -252,6 +252,7 @@ class Skill(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text, unique=True)
     kind: Mapped[str] = mapped_column(Text)  # technical | tool | methodology | soft
+    category: Mapped[str | None] = mapped_column(Text)  # see CATEGORIES in taxonomy.py, NULL for soft
     origin: Mapped[str] = mapped_column(Text)  # seed | llm | manual
     active: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
     created_at: Mapped[datetime] = timestamp(server_default=func.now())
@@ -274,6 +275,7 @@ class SkillDecision(Base):
     verdict: Mapped[str] = mapped_column(Text)  # skill | alias | noise
     target: Mapped[str | None] = mapped_column(Text)  # canonical skill name
     kind: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(Text)
     confidence: Mapped[float] = mapped_column(Float)
     postings: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text)  # applied | pending | rejected
@@ -282,9 +284,8 @@ class SkillDecision(Base):
 
 
 class TermWeek(Base):
-    """Weekly job counts of terms the dictionary does not know. Role 0 = other."""
+    """Weekly job counts of terms the dictionary does not know."""
     __tablename__ = 'term_week'
     term: Mapped[str] = mapped_column(Text, primary_key=True)
-    role_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     week: Mapped[date] = mapped_column(Date, primary_key=True)
     postings: Mapped[int] = mapped_column(Integer)

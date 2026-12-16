@@ -1,5 +1,7 @@
 """Loads the seed files in taxonomy/ into the database. Seeds add entries, they never overwrite learned or edited ones."""
+import csv
 import hashlib
+import unicodedata
 from functools import lru_cache
 
 import yaml
@@ -7,8 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from .config import get_settings
-from .models import DictionaryState, Profile, Responsibility, Role, SearchLocation, SearchRole, Skill, SkillAlias
+from .models import City, DictionaryState, Profile, Responsibility, SearchLocation, SearchRole, Skill, SkillAlias
 
+CATEGORIES = ['platform', 'database', 'bi', 'pipeline', 'ai', 'devops', 'language', 'other']
 SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Engineer', 'DevOps Engineer', 'BI Engineer',
                 'Business Intelligence Engineer']
 SEARCH_LOCATIONS = [
@@ -25,19 +28,21 @@ def load(name: str):
 
 
 def sync(db) -> None:
-    """Idempotent. Does nothing when the seed files have not changed."""
+    """Idempotent. Skips the dictionary when the seed files have not changed."""
+    locate_cities(db)
     files = sorted(get_settings().taxonomy_dir.glob('*.yaml'))
     seed_hash = hashlib.sha256(b''.join(f.read_bytes() for f in files)).hexdigest()
     state = db.get(DictionaryState, 1)
     if state and state.seed_hash == seed_hash:
         return
+    category_of = {name: category for category, names in load('categories').items() for name in names}
     for kind, entries in load('skills').items():
         for entry in entries:
             names = [n.strip() for n in entry.split('|')]
-            add_skill(db, names[0].lstrip('~'), kind, names, origin='seed')
-    for role in load('roles'):
-        db.execute(insert(Role).values(name=role['name'], title_patterns=role['patterns'])
-                   .on_conflict_do_nothing(index_elements=['name']))
+            name = names[0].lstrip('~')
+            skill = add_skill(db, name, kind, names, origin='seed')
+            if skill.origin == 'seed' and kind != 'soft':
+                skill.category = category_of.get(name, 'other')
     for name, description in load('responsibilities').items():
         db.execute(insert(Responsibility).values(name=name, description=description)
                    .on_conflict_do_nothing(index_elements=['name']))
@@ -51,12 +56,13 @@ def sync(db) -> None:
     db.flush()
 
 
-def add_skill(db, name: str, kind: str, aliases=(), *, origin: str) -> Skill:
+def add_skill(db, name: str, kind: str, aliases=(), *, origin: str, category: str | None = None) -> Skill:
     """Creates the skill or adds aliases to the existing one. An alias already in use keeps its owner.
     A leading ~ marks an ambiguous alias."""
     skill = find_skill(db, name)
     if skill is None:
-        skill = Skill(name=name, kind=kind, origin=origin)
+        skill = Skill(name=name, kind=kind, origin=origin,
+                      category=None if kind == 'soft' else category or 'other')
         db.add(skill)
         db.flush()
     for alias in aliases or [name]:
@@ -77,3 +83,25 @@ def bump_version(db) -> int:
     state.version += 1
     db.flush()
     return state.version
+
+
+def place_key(name: str) -> str:
+    """Accents, case and punctuation do not matter."""
+    plain = unicodedata.normalize('NFKD', name.casefold())
+    return ''.join(c for c in plain if c.isalnum())
+
+
+@lru_cache
+def places() -> dict[tuple[str, str], tuple[float, float]]:
+    with (get_settings().taxonomy_dir / 'places.csv').open(encoding='utf-8') as f:
+        return {(row['key'], row['country']): (float(row['lat']), float(row['lon'])) for row in csv.DictReader(f)}
+
+
+def find_place(name: str, country: str) -> tuple[float | None, float | None]:
+    return places().get((place_key(name), country), (None, None))
+
+
+def locate_cities(db) -> None:
+    for city in db.scalars(select(City).where(City.lat.is_(None), City.name != 'Unspecified')):
+        city.lat, city.lon = find_place(city.name, city.country)
+    db.flush()

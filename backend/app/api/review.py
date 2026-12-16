@@ -20,7 +20,7 @@ class Accept(BaseModel):
 
 @router.get('/review')
 def review(db: Session = Depends(get_db)):
-    decisions = """SELECT term, display, verdict, target, kind, confidence, postings, status, decided_by, decided_at
+    decisions = """SELECT term, display, verdict, target, kind, category, confidence, postings, status, decided_by, decided_at
                    FROM skill_decision WHERE """
     return {
         'pending': rows(db, decisions + "status = 'pending' ORDER BY postings DESC"),
@@ -28,8 +28,9 @@ def review(db: Session = Depends(get_db)):
         'noise': rows(db, decisions + "(status = 'rejected' OR verdict = 'noise') ORDER BY decided_at DESC LIMIT 200"),
         'duplicates': rows(db, """
             SELECT d.posting_a, d.posting_b, d.text_similarity, d.cosine, a.title AS title_a, b.title AS title_b,
-                   a.company AS company_a, b.company AS company_b, a.language AS language_a, b.language AS language_b
-            FROM duplicate_candidate d JOIN gold_posting a ON a.id = d.posting_a JOIN gold_posting b ON b.id = d.posting_b
+                   ca.name AS company_a, cb.name AS company_b, a.language AS language_a, b.language AS language_b
+            FROM duplicate_candidate d JOIN fact_posting a ON a.id = d.posting_a JOIN fact_posting b ON b.id = d.posting_b
+            LEFT JOIN dim_company ca ON ca.id = a.company_id LEFT JOIN dim_company cb ON cb.id = b.company_id
             WHERE d.status = 'pending' ORDER BY d.cosine DESC NULLS LAST""")}
 
 

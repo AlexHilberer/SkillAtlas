@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import func, select
@@ -101,3 +101,24 @@ def test_translated_ad_with_the_same_title_is_merged(db):
     db.flush()
     resolve_with_embeddings(db)
     assert db.scalar(select(func.count()).select_from(Posting)) == 1
+
+
+def test_translated_ad_with_another_title_waits_for_review(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, title='Data Scientist', description=ENGLISH))) == 2
+    extract(db)
+    for posting in db.scalars(select(Posting)):
+        posting.embedding = [1.0] + [0.0] * 511
+    db.flush()
+    resolve_with_embeddings(db)
+    assert db.scalar(select(func.count()).select_from(Posting)) == 2
+    assert db.scalar(select(DuplicateCandidate)).status == 'pending'
+
+
+@pytest.mark.parametrize('closed', [{'retired_at': datetime.now(timezone.utc)},
+                                    {'last_seen': datetime.now(timezone.utc) - timedelta(days=31)}])
+def test_repost_of_a_closed_job_is_a_new_job(db, closed):
+    jobs(db, ('indeed', payload()))
+    for key, value in closed.items():
+        setattr(db.scalar(select(Posting)), key, value)
+    db.commit()
+    assert jobs(db, ('indeed', payload(2))) == 2

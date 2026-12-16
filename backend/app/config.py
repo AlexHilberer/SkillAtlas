@@ -21,17 +21,22 @@ class Settings(BaseSettings):
     linkedin_details_per_run: int = 200   # one request each, the rest waits for the next run
     linkedin_detail_pause_seconds: float = 8
     raw_retention_days: int = 30    # original posting payload
-    text_retention_days: int = 30   # cleaned posting text, 0 = keep forever
+    text_retention_days: int = 0    # cleaned posting text, 0 = keep forever
     taxonomy_dir: Path = REPO_ROOT / 'taxonomy'
     oidc_issuer: str = ''           # empty = login disabled
     oidc_client_id: str = ''
     oidc_client_secret: str = ''
     oidc_redirect_uri: str = ''
     session_secret: str = ''
+    oidc_allowed_emails: str = ''   # comma separated, required with login
 
     @property
     def auth_enabled(self) -> bool:
         return bool(self.oidc_issuer)
+
+    @property
+    def allowed_emails(self) -> set[str]:
+        return {e.strip().lower() for e in self.oidc_allowed_emails.split(',') if e.strip()}
 
     @property
     def models_enabled(self) -> bool:

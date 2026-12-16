@@ -1,3 +1,5 @@
+from datetime import date, datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -22,41 +24,80 @@ def client(db, fake):  # noqa: F811
         yield c
 
 
-def role(client, name):
-    return next(r['id'] for r in client.get('/api/filters').json()['roles'] if r['name'] == name)
-
-
 def test_writes_need_the_header(client):
     assert client.post('/api/profile/skills', json={'name': 'x'}, headers={'X-Requested-With': ''}).status_code == 403
 
 
-def test_overview_shows_failed_sites(client, fake, monkeypatch):  # noqa: F811
+def test_pipeline_shows_failed_sites(client, fake, monkeypatch):  # noqa: F811
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: ([], 'blocked') if site == 'linkedin' else ([], None))
     daily.run_daily(get_settings())
-    data = client.get('/api/overview').json()
-    assert data['kpis']['jobs'] == 2 and data['runs'][0]['status'] == 'partial'
+    data = client.get('/api/pipeline').json()
+    assert data['counts']['jobs'] == 2 and data['runs'][0]['status'] == 'partial'
     assert data['runs'][0]['sites']['linkedin']['problem'] == 14 and data['storage']['bytes_per_text'] > 100
 
 
-def test_demand_separates_technical_and_general_skills_per_role(client):
-    data = client.get('/api/demand', params={'role_id': role(client, 'Data Engineer')}).json()
+def test_overview_counts_every_day_and_places_cities(client, db):
+    first = db.scalar(select(Posting).order_by(Posting.id))
+    first.date_posted = date.today() - timedelta(days=3)
+    db.commit()
+    data = client.get('/api/overview').json()
+    assert len(data['daily']) == 90 and [d['jobs'] for d in data['daily'][-4:]] == [1, 0, 0, 1]
+    assert {c['name']: round(c['lat']) for c in data['cities']} == {'Saarbrücken': 49, 'Luxembourg': 50}
+    assert 'AWS' in [p['name'] for p in data['platforms']] and 'AWS' not in [s['name'] for s in data['skills']]
+
+
+def test_deepdive_separates_technical_and_general_skills(client):
+    data = client.get('/api/deepdive', params={'country': 'Germany'}).json()
     names = {s['name']: s for s in data['skills']}
     assert data['total'] == 1 and names['Python']['required'] == 1 and 'Ansible' not in names
     assert {lang['language']: lang['required'] for lang in data['languages']}['de'] == 1
-    assert client.get('/api/demand', params={'country': 'Luxembourg'}).json()['total'] == 1
-    assert client.get('/api/demand', params={'language': 'fr'}).json()['total'] == 1
+    assert client.get('/api/deepdive', params={'language': 'fr'}).json()['total'] == 1
+    assert client.get('/api/deepdive', params={'skill_id': names['Databricks']['id']}).json()['total'] == 1
+
+
+def test_several_industries_can_be_chosen(client, db):
+    a, b = db.scalars(select(Company).order_by(Company.id))
+    a.industry, b.industry = 'Automotive', None
+    db.commit()
+    total = lambda *names: client.get('/api/jobs', params={'industries': names}).json()['total']  # noqa: E731
+    assert [total(), total('Automotive'), total('none'), total('Automotive', 'none'), total('Legal')] == [2, 1, 1, 2, 0]
+    assert len(client.get('/api/recommendations', params={'industries': ['Automotive']}).json()) == 1
+
+
+def test_jobs_can_be_filtered_by_job_board(client, fake, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: ([payload(7, site='linkedin')] if site == 'linkedin' else [], None))
+    daily.run_daily(get_settings())
+    assert {s['name']: s['jobs'] for s in client.get('/api/filters').json()['sites']} == {'indeed': 2, 'linkedin': 1}
+    total = lambda *names: client.get('/api/jobs', params={'sites': names}).json()['total']  # noqa: E731
+    assert [total('indeed'), total('linkedin'), total('indeed', 'linkedin')] == [2, 1, 2]
+
+
+def test_retired_job_stays_retired_and_leaves_only_the_recommendations(client, db):
+    job = client.get('/api/recommendations').json()[0]
+    assert client.post(f'/api/jobs/{job["id"]}/retire').json()['status'] == 'retired'
+    daily.run_daily(get_settings())
+    assert job['id'] not in [j['id'] for j in client.get('/api/recommendations').json()]
+    assert client.get('/api/overview').json()['kpis']['jobs'] == 2
+    assert client.post(f'/api/jobs/{job["id"]}/reopen').json()['status'] == 'open'
+
+
+def test_job_goes_offline_30_days_after_it_was_last_seen(client, db):
+    posting = db.scalar(select(Posting).order_by(Posting.id))
+    posting.last_seen = datetime.now(timezone.utc) - timedelta(days=31)
+    db.commit()
+    assert client.get(f'/api/jobs/{posting.id}').json()['status'] == 'offline'
+    assert posting.id not in [j['id'] for j in client.get('/api/recommendations').json()]
 
 
 def test_adding_my_skills_changes_the_qualification(client):
-    role_id = role(client, 'Data Engineer')
-    before = client.get('/api/jobs', params={'role_id': role_id}).json()['jobs'][0]
-    assert before['qualification'] == 'not_yet' and 'Python' in before['missing']
-    for name in ('python', 'SQL'):
-        client.post('/api/profile/skills', json={'name': name})
+    def job():
+        return client.get('/api/jobs', params={'country': 'Germany'}).json()['jobs'][0]
+    assert job()['qualification'] == 'not_yet' and 'Python' in job()['missing']
     client.put('/api/profile', json={'years_experience': 5, 'education': 'master', 'languages': {'de': 'C2', 'en': 'C1'}})
-    after = client.get('/api/jobs', params={'role_id': role_id, 'qualification': 'qualified'}).json()
-    assert after['total'] == 1 and set(after['jobs'][0]['matched']) == {'Python', 'SQL'}
-    assert 'Python' not in [s['name'] for s in client.get('/api/learn-next').json()]
+    client.post('/api/profile/skills', json={'name': 'python'})
+    assert 'SQL' in [g['name'] for g in client.get('/api/deepdive').json()['gaps']]
+    client.post('/api/profile/skills', json={'name': 'SQL'})
+    assert job()['qualification'] == 'qualified' and set(job()['matched']) == {'Python', 'SQL'}
 
 
 def test_unknown_skill_of_mine_is_found_in_stored_jobs_after_the_next_run(client, db):
@@ -115,8 +156,6 @@ def test_searches_are_editable(client):
 
 
 def test_trend_uses_term_statistics_before_a_skill_was_learned(client, db):
-    from datetime import datetime, timedelta, timezone
-
     from app.models import TermWeek
     from app.taxonomy import add_skill
     old = datetime.now(timezone.utc) - timedelta(weeks=10)
@@ -124,7 +163,7 @@ def test_trend_uses_term_statistics_before_a_skill_was_learned(client, db):
     posting = db.scalar(select(Posting).order_by(Posting.id))
     posting.first_seen = old
     skill = add_skill(db, 'Quuxer', 'tool', origin='llm')
-    db.add(TermWeek(term='quuxer', role_id=posting.role_id, week=monday, postings=1))
+    db.add(TermWeek(term='quuxer', week=monday, postings=1))
     db.commit()
     week = client.get(f'/api/trend/{skill.id}').json()['weeks'][0]
     assert (week['jobs'], week['total'], week['approximate']) == (1, 1, True)

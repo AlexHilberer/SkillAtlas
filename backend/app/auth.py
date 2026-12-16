@@ -27,11 +27,15 @@ def client():
     return _client(s.oidc_issuer, s.oidc_client_id, s.oidc_client_secret)
 
 
+def _allowed(user: dict) -> bool:
+    return (user.get('email') or '').lower() in get_settings().allowed_emails
+
+
 def require_user(request: Request) -> dict | None:
     if not get_settings().auth_enabled:
         return None
     user = request.session.get('user')
-    if not user:
+    if not user or not _allowed(user):
         raise HTTPException(401, 'not logged in')
     return user
 
@@ -59,9 +63,12 @@ async def callback(request: Request):
         log.warning('login failed: %s', e.error)
         return RedirectResponse('/?error=login')
     claims = token.get('userinfo') or {}
-    request.session['user'] = {
-        'sub': claims.get('sub'), 'name': claims.get('name') or claims.get('preferred_username'),
-        'email': claims.get('email')}
+    user = {'sub': claims.get('sub'), 'name': claims.get('name') or claims.get('preferred_username'),
+            'email': claims.get('email')}
+    if not _allowed(user):
+        log.warning('login rejected, the email is not in OIDC_ALLOWED_EMAILS')
+        return RedirectResponse('/?error=not_allowed')
+    request.session['user'] = user
     return RedirectResponse('/')
 
 

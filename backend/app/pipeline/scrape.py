@@ -1,4 +1,4 @@
-"""Scrapes every role x location x site into bronze_posting and records how each search went."""
+"""Scrapes every search term x location x site into bronze_posting and records how each search went."""
 import hashlib
 import json
 import logging
@@ -20,7 +20,7 @@ KM_PER_MILE = 1.609
 DROPPED_FIELDS = {'emails', 'company_logo'}
 
 
-def scrape(db, settings, run_id: int) -> dict:
+def scrape(db, settings, run_id: int, backfill_days: int | None = None) -> dict:
     roles = db.scalars(select(SearchRole).where(SearchRole.enabled).order_by(SearchRole.id)).all()
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
     totals = {'scraped': 0, 'new_sources': 0}
@@ -30,7 +30,7 @@ def scrape(db, settings, run_id: int) -> dict:
             for role in roles:
                 search = RunSearch(run_id=run_id, search_role_id=role.id, search_location_id=location.id, site=site,
                                    started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
-                                   hours_old=_window_hours(db, role.id, location.id, site))
+                                   hours_old=backfill_days * 24 if backfill_days else _window_hours(db, role.id, location.id, site))
                 if failures_in_a_row >= 2:
                     search.status, search.error = 'skipped', f'{site} failed twice in a row'
                 else:

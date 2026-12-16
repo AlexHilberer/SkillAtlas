@@ -19,7 +19,7 @@ log = logging.getLogger('app.run')
 LOCK_ID = 715001
 
 
-def run_daily(settings, with_scrape: bool = True) -> str:
+def run_daily(settings, with_scrape: bool = True, backfill_days: int | None = None) -> str:
     """Returns the status: ok, partial (some searches failed), failed, or locked (another run is active)."""
     with engine().connect() as lock:
         if not lock.scalar(text('SELECT pg_try_advisory_xact_lock(:id)'), {'id': LOCK_ID}):
@@ -27,12 +27,12 @@ def run_daily(settings, with_scrape: bool = True) -> str:
             return 'locked'
         db = SessionLocal()
         try:
-            return _run(db, settings, with_scrape)
+            return _run(db, settings, with_scrape, backfill_days)
         finally:
             db.close()
 
 
-def _run(db, settings, with_scrape: bool) -> str:
+def _run(db, settings, with_scrape: bool, backfill_days: int | None) -> str:
     db.execute(update(Run).where(Run.status == 'running').values(status='failed', error='interrupted'))
     taxonomy.sync(db)
     run = Run(llm_tokens=0, embedding_tokens=0, counts={})
@@ -63,7 +63,7 @@ def _run(db, settings, with_scrape: bool) -> str:
         return counts
 
     if with_scrape:
-        step('scrape', lambda: scrape(db, settings, run.id))
+        step('scrape', lambda: scrape(db, settings, run.id, backfill_days))
         step('linkedin details', lambda: fetch_details(db, settings))
     step('silver', lambda: build_silver(db))
     step('extract', lambda: extract(db))
