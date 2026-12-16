@@ -154,7 +154,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Salaries are stored but not shown anywhere in the app.
 - Job status: `retired` (set by hand), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
-- A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. LinkedIn runs only `LINKEDIN_SEARCHES_PER_RUN` searches per run, longest waiting first. A backfill runs all of them.
+- A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. LinkedIn runs only `LINKEDIN_SEARCHES_PER_RUN` searches per run, longest waiting first. The sites take turns (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), so LinkedIn rests between its searches. A backfill runs all of them.
 - Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
 - Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet, hatched grey unclear.
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
@@ -180,7 +180,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ### Known issues
 
-- LinkedIn answers with 429 after a few searches. Impact: those searches are stored as `partial` or `failed`, and the next run covers the same period again. Location: `pipeline/scrape.py`
+- LinkedIn answers with 429 after a few searches. Impact: those searches are stored as `partial` or `failed`, and the next run covers the same period again. A failed search is retried twice after waits that double with every bad search in a row of that site (`RETRIES`, `MAX_BACKOFF_STEPS`). Backoff does not help against an IP block. Location: `pipeline/scrape.py`
 - Job boards don't say when a job closes, and a search rarely returns an old ad again. Impact: "offline" usually means 30 days after the ad was found.
 - Glassdoor has no Luxembourg site in JobSpy. Its Luxembourg searches go through glassdoor.de (`GLASSDOOR_COUNTRIES`).
 - A job split by hand has no skills until the next run. Until then the job list shows it, but the charts and their counts don't.

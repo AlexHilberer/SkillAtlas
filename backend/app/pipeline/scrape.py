@@ -3,7 +3,10 @@ import hashlib
 import json
 import logging
 import math
+import random
 import time
+from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
 from sqlalchemy import func, select
@@ -16,7 +19,8 @@ SITES = ('indeed', 'glassdoor', 'linkedin')
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
 MAX_WINDOW_HOURS = 30 * 24
 OVERLAP_HOURS = 6
-RETRY_PAUSE_FACTOR = 4
+RETRIES = 2            # a failed search is tried up to two more times, each time after a longer wait
+MAX_BACKOFF_STEPS = 5  # the wait doubles with every search in a row that went wrong, up to 32 pauses
 KM_PER_MILE = 1.609
 DROPPED_FIELDS = {'emails', 'company_logo'}
 
@@ -25,31 +29,63 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None) -> dict:
     roles = db.scalars(select(SearchRole).where(SearchRole.enabled).order_by(SearchRole.id)).all()
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
     totals = {'scraped': 0, 'new_sources': 0}
-    for site in SITES:
-        failures_in_a_row = 0
-        pairs = [(role, location) for location in locations for role in roles]
-        if site == 'linkedin':
-            pairs = _longest_waiting(db, site, pairs)[:None if backfill_days else settings.linkedin_searches_per_run]
-        for role, location in pairs:
-            search = RunSearch(run_id=run_id, search_role_id=role.id, search_location_id=location.id, site=site,
-                               started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
-                               hours_old=backfill_days * 24 if backfill_days else _window_hours(db, role.id, location.id, site))
-            if failures_in_a_row >= 2:
-                search.status, search.error = 'skipped', f'{site} failed twice in a row'
-            else:
-                _search(db, settings, search, role, location)
-                if search.status == 'failed':
-                    time.sleep(settings.search_pause_seconds * RETRY_PAUSE_FACTOR)
-                    _search(db, settings, search, role, location)
-                failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
-                time.sleep(settings.search_pause_seconds if site == 'linkedin' else settings.search_pause_seconds / 10)
-            db.add(search)
-            db.commit()
-            totals['scraped'] += search.rows
-            totals['new_sources'] += search.new_rows
-            log.info('%s | %s | %s: %s, %d rows, %d new %s', site, role.term, location.name, search.status,
-                     search.rows, search.new_rows, search.error or '')
+    todo = [Turn(*t) for t in _turns(db, settings, roles, locations, backfill_days)]
+    ready_at: dict[str, float] = defaultdict(float)
+    bad_streak: dict[str, int] = defaultdict(int)
+    failures_in_a_row: dict[str, int] = defaultdict(int)
+    while todo:
+        turn = next((t for t in todo if ready_at[t.site] <= time.monotonic()), None)
+        if turn is None:
+            time.sleep(max(0.0, min(ready_at[t.site] for t in todo) - time.monotonic()))
+            continue
+        todo.remove(turn)
+        site = turn.site
+        if turn.search is None:
+            turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,
+                                    started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
+                                    hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
+        search = turn.search
+        if failures_in_a_row[site] >= 2:
+            search.status, search.error = 'skipped', f'{site} failed twice in a row'
+        else:
+            _search(db, settings, search, turn.role, turn.location)
+            bad_streak[site] = 0 if search.status == 'ok' else bad_streak[site] + 1
+            pause = settings.search_pause_seconds if site == 'linkedin' else settings.search_pause_seconds / 10
+            ready_at[site] = time.monotonic() + pause * 2 ** min(bad_streak[site], MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25)
+            if search.status == 'failed' and turn.attempt < RETRIES:
+                turn.attempt += 1
+                todo.insert(0, turn)
+                continue
+            failures_in_a_row[site] = failures_in_a_row[site] + 1 if search.status == 'failed' else 0
+        db.add(search)
+        db.commit()
+        totals['scraped'] += search.rows
+        totals['new_sources'] += search.new_rows
+        log.info('%s | %s | %s: %s, %d rows, %d new %s', site, turn.role.term, turn.location.name, search.status,
+                 search.rows, search.new_rows, search.error or '')
     return totals
+
+
+@dataclass
+class Turn:
+    site: str
+    role: SearchRole
+    location: SearchLocation
+    attempt: int = 0
+    search: RunSearch | None = None
+
+
+def _turns(db, settings, roles, locations, backfill_days) -> list[tuple]:
+    """A LinkedIn search comes before every search of Indeed and Glassdoor, which take turns, so LinkedIn rests in between."""
+    pairs = [(role, location) for location in locations for role in roles]
+    linkedin = _longest_waiting(db, 'linkedin', pairs)[:None if backfill_days else settings.linkedin_searches_per_run]
+    others = [(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor')]
+    turns = []
+    waiting = [('linkedin', *pair) for pair in linkedin]
+    for other in others:
+        turns += [waiting.pop(0)] if waiting else []
+        turns.append(other)
+    return turns + waiting
 
 
 def _longest_waiting(db, site: str, pairs: list) -> list:

@@ -35,6 +35,38 @@ def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, r
     assert totals['new_sources'] == 2, 'one on Indeed, one on Glassdoor'
 
 
+@pytest.fixture
+def clock(monkeypatch):
+    """Time only moves when the scraper waits, and the random spread of the waits is off."""
+    now = [0.0]
+    monkeypatch.setattr(scrape, 'time', SimpleNamespace(monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s)))
+    monkeypatch.setattr(scrape.random, 'uniform', lambda a, b: 1.0)
+    return now
+
+
+def test_linkedin_rests_between_its_searches_while_the_others_take_turns(db, run, monkeypatch):
+    sites = []
+    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: sites.append(site) or ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    assert sites[:6] == ['linkedin', 'indeed', 'linkedin', 'glassdoor', 'linkedin', 'indeed']
+
+
+def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):
+    monkeypatch.setattr(get_settings(), 'search_pause_seconds', 20)
+    linkedin_calls = []
+
+    def fetch(site, *a):
+        if site != 'linkedin':
+            return [], None
+        linkedin_calls.append(clock[0])
+        return ([row('linkedin')], None) if len(linkedin_calls) >= 3 else ([], 'status code 429')
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id)
+    assert {s.status for s in searches(db, 'linkedin')} == {'ok'}
+    assert linkedin_calls[1] - linkedin_calls[0] >= 40 and linkedin_calls[2] - linkedin_calls[1] >= 80
+
+
 def test_window_reaches_back_to_the_last_successful_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id)
