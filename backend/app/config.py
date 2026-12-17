@@ -18,8 +18,6 @@ class Settings(BaseSettings):
     llm_daily_token_cap: int = 20000
     results_per_search: int = 50
     search_pause_seconds: float = 20
-    linkedin_searches_per_run: int = 14   # more get blocked, the rest takes turns in the next runs
-    linkedin_details_per_run: int = 200   # one request each, the rest waits for the next run
     linkedin_detail_pause_seconds: float = 8
     raw_retention_days: int = 30    # original posting payload
     text_retention_days: int = 0    # cleaned posting text, 0 = keep forever

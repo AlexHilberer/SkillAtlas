@@ -1,61 +1,52 @@
-"""Fetches LinkedIn descriptions slowly, once per posting. Newest first."""
-import logging
-import time
+"""The queue of LinkedIn postings without description, and the one-by-one reading of their pages."""
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 
-from ..models import BronzePosting
-from .scrape import _clean_row
+from ..models import BronzePosting, DetailQueue
+from .rows import clean_row
 
-log = logging.getLogger('app.linkedin')
-PASSES = 3
-BLOCK_PAUSE_FACTOR = 4
-MAX_BLOCKS_IN_A_ROW = 5
 GIVE_UP_AFTER_DAYS = 3
-LOG_EVERY = 20
 
 
 def missing_description():
     return func.coalesce(BronzePosting.payload['description'].astext, '') == ''
 
 
-def fetch_details(db, settings, fetch_one=None) -> dict:
-    """Stops when LinkedIn keeps blocking; the remaining postings wait for the next run."""
+def enqueue_missing(db) -> None:
+    """Queues every LinkedIn posting still without text, and gives up on those that waited too long."""
     since = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
-    waiting = db.scalars(select(BronzePosting).where(
+    db.execute(update(DetailQueue).where(DetailQueue.status == 'pending', DetailQueue.bronze_id == BronzePosting.id,
+                                         BronzePosting.first_seen < since).values(status='gave_up'))
+    db.execute(insert(DetailQueue).from_select(['bronze_id'], select(BronzePosting.id).where(
         BronzePosting.site == 'linkedin', BronzePosting.payload.is_not(None), missing_description(),
-        BronzePosting.last_seen >= since)).all()
-    if not waiting:
-        return {'details': 0, 'details_waiting': 0}
-    waiting.sort(key=lambda b: (b.payload.get('date_posted') or '', b.id), reverse=True)
-    fetch_one = fetch_one or _jobspy_fetcher()
-    queue = waiting[:settings.linkedin_details_per_run]
-    done = blocked_in_a_row = tried = 0
-    for _ in range(PASSES):
-        blocked_ones = []
-        for posting in queue:
-            details, blocked = fetch_one(posting.source_id)
-            tried += 1
-            if tried % LOG_EVERY == 0:
-                log.info('linkedin details: %d tried, %d fetched, %d queued', tried, done, len(queue))
-            if details.get('description'):
-                posting.payload = {**posting.payload, **_clean_row(details)}
-                posting.processed = False
-                done += 1
-                db.commit()
-            if blocked:
-                blocked_ones.append(posting)
-            blocked_in_a_row = blocked_in_a_row + 1 if blocked else 0
-            if blocked_in_a_row == MAX_BLOCKS_IN_A_ROW:
-                log.warning('LinkedIn keeps blocking, %d postings wait for the next run', len(waiting) - done)
-                return {'details': done, 'details_waiting': len(waiting) - done}
-            time.sleep(settings.linkedin_detail_pause_seconds * (BLOCK_PAUSE_FACTOR if blocked else 1))
-        queue = blocked_ones
-    return {'details': done, 'details_waiting': len(waiting) - done}
+        BronzePosting.first_seen >= since)).on_conflict_do_nothing())
+    db.commit()
 
 
-def _jobspy_fetcher():
+def pending(db) -> list[tuple[DetailQueue, BronzePosting]]:
+    """Newest postings first."""
+    rows = db.execute(select(DetailQueue, BronzePosting).join(BronzePosting, BronzePosting.id == DetailQueue.bronze_id)
+                      .where(DetailQueue.status == 'pending', BronzePosting.payload.is_not(None))).all()
+    return sorted(rows, key=lambda r: (r[1].payload.get('date_posted') or '', r[1].id), reverse=True)
+
+
+def read_page(db, entry: DetailQueue, posting: BronzePosting, fetch_one) -> str:
+    """Returns done, blocked, or empty (the page has no text, which retrying will not change)."""
+    details, blocked = fetch_one(posting.source_id)
+    if details.get('description'):
+        posting.payload = {**posting.payload, **clean_row(details)}
+        posting.processed = False
+        entry.status, entry.done_at = 'done', datetime.now(timezone.utc)
+    else:
+        entry.attempts += 1
+        entry.last_error = 'blocked' if blocked else 'no text on the page'
+    db.commit()
+    return 'done' if entry.status == 'done' else 'blocked' if blocked else 'empty'
+
+
+def jobspy_fetcher():
     from jobspy.linkedin import LinkedIn, RequestsRotating, create_session, headers
     from jobspy.model import ScraperInput, Site
     scraper = LinkedIn()

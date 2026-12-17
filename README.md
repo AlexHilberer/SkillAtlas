@@ -93,7 +93,7 @@ Any scheduler works. Example for cron, at 06:15:
 
 The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in **Settings > Searches**, and the next run covers the missed period. Two runs at the same time are not possible.
 
-A run takes a while because LinkedIn is queried slowly on purpose. The job boards strictly take turns (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), so LinkedIn rests after every search. A failed search is retried twice, with longer and longer waits. `LINKEDIN_SEARCHES_PER_RUN` (default 6 in `.env.example`) limits its searches per run. Those that waited longest go first, and each one covers the whole time since its last success.
+A run takes a while because LinkedIn is queried slowly on purpose. Every search covers the last 48 hours, since its last success at most. LinkedIn work and the other job boards strictly take turns (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), so LinkedIn rests after every request. First the LinkedIn searches list the postings, and a search that fails or ends partial is tried again after longer and longer waits. Every posting without text goes into a queue (`bronze_detail_queue`). Then its page is read, one by one. A blocked page is tried up to five more times, with waits that double up to five minutes. If it stays blocked, it stays queued for the next run. A posting that waited more than 3 days is processed without its text.
 
 ## Storage
 

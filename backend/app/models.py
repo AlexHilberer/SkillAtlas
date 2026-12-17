@@ -105,6 +105,17 @@ class BronzePosting(Base):
     __table_args__ = (UniqueConstraint('site', 'source_id'),)
 
 
+class DetailQueue(Base):
+    """LinkedIn postings whose page still has to be read."""
+    __tablename__ = 'bronze_detail_queue'
+    bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)
+    status: Mapped[str] = mapped_column(Text, server_default='pending', index=True)  # pending | done | gave_up
+    attempts: Mapped[int] = mapped_column(Integer, server_default='0')
+    last_error: Mapped[str | None] = mapped_column(Text)
+    queued_at: Mapped[datetime] = timestamp(server_default=func.now())
+    done_at: Mapped[datetime | None] = timestamp()
+
+
 class PostingSearch(Base):
     """Search terms that found an ad."""
     __tablename__ = 'bronze_posting_search'
