@@ -125,3 +125,10 @@ def test_languages_of_a_text(text, expected):
     ('Data Center - Supply Chain Manager', 'data'), ('Senior Engineer, Embedded Software / Linux', 'software')])
 def test_job_type_from_the_title(title, expected):
     assert signals.job_type(title) == expected
+
+
+def test_job_board_industry_labels_map_to_the_right_industry():
+    from app.pipeline.dedup import map_industry
+    assert map_industry('Anlage- & Vermögensverwaltung') == 'Finance & Banking'
+    assert map_industry('Herstellung von Transportmitteln') == 'Manufacturing & Engineering'
+    assert map_industry('Verwaltung') == 'Public Sector'
