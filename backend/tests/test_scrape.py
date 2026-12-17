@@ -204,11 +204,13 @@ def test_fetch_reads_errors_from_jobspy_attributes(monkeypatch):
     assert error == 'blocked' and 'min_amount' not in rows[0] and 'emails' not in rows[0]
 
 
-def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
+def test_every_search_that_finds_an_ad_is_kept_with_its_place(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda site, term, *a: ([row()] if term in ('Data Engineer', 'AI Engineer') else [], None))
     scrape.scrape(db, get_settings(), run.id)
-    terms = db.scalars(select(SearchRole.term).join(PostingSearch).join(BronzePosting).where(BronzePosting.site == 'indeed'))
-    assert sorted(terms) == ['AI Engineer', 'Data Engineer']
+    found = db.execute(select(SearchRole.term, SearchLocation.name).select_from(PostingSearch).join(SearchRole).join(SearchLocation)
+                       .join(BronzePosting).where(BronzePosting.site == 'indeed')).all()
+    places = db.scalars(select(SearchLocation.name).where(SearchLocation.sites.any('indeed'))).all()
+    assert sorted(found) == sorted((term, place) for term in ('AI Engineer', 'Data Engineer') for place in places), 'every term at every place'
 
 
 def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):

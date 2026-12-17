@@ -73,8 +73,10 @@ erDiagram
         int weekday
     }
     dim_search {
-        int id PK
+        int role_id PK
+        int location_id PK
         text term
+        text place
     }
     bridge_posting_skill {
         int posting_id FK
@@ -84,7 +86,7 @@ erDiagram
 ```
 
 - **Grain.** `fact_posting` has one row per real job. `ads` tells how many ads were merged into it.
-- **Bridges instead of wide rows.** A job has many skills, towns and search terms. `bridge_posting_skill` also carries the importance, so "required" and "nice to have" are separable in any query.
+- **Bridges instead of wide rows.** A job has many skills, towns and searches (a search is a term at a place, so the filter groups terms by place). `bridge_posting_skill` also carries the importance, so "required" and "nice to have" are separable in any query.
 - **Two facts.** `fact_fit` depends on the user's profile and is expensive, so market statistics do not touch it.
 - **Corrections win.** `dim_company` puts manual values (`company_override`) over scraped ones with `COALESCE`. A later scrape cannot undo an edit, and `industry_source` shows where a value came from.
 - **Views, not tables.** There is no refresh step and no stale copy. With 777 jobs, the largest request of the app takes less than 0.2 seconds.
@@ -126,6 +128,7 @@ erDiagram
     bronze_posting ||--o{ bronze_posting_search : "found by"
     bronze_posting ||--o| bronze_detail_queue : "page still to read"
     search_role ||--o{ bronze_posting_search : ""
+    search_location ||--o{ bronze_posting_search : ""
     bronze_posting ||--o| silver_posting_source : "merged into"
     silver_posting ||--|{ silver_posting_source : "rule, score"
     silver_company |o--o{ silver_posting : ""

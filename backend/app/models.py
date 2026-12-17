@@ -119,10 +119,11 @@ class DetailQueue(Base):
 
 
 class PostingSearch(Base):
-    """Search terms that found an ad."""
+    """Searches (a term at a place) that found an ad."""
     __tablename__ = 'bronze_posting_search'
     bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)
     search_role_id: Mapped[int] = fk('search_role.id', primary_key=True, index=True)
+    search_location_id: Mapped[int] = fk('search_location.id', primary_key=True)
 
 
 # ---- silver

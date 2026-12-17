@@ -138,7 +138,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/api/review.py`, `review_hints.py` | Review tab: cases with a recommendation (plain rules, reason code the frontend words), links to the ads, evidence endpoints `/api/decisions/{term}/examples` and `/api/titles/{key}/jobs` |
 | `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/foundry.py` | The only code that calls the model |
-| `backend/alembic/` | Migrations. `0003`, `0004` and `0006` hold the current star schema views |
+| `backend/alembic/` | Migrations. `0003` and `0006` hold the current star schema views, `0022` the search views |
 | `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates region map, world map and coordinates from the authorities' data |
 | `NOTICE` | Licences of map data, coordinates, fonts and libraries. Every new source or dependency goes here |
 | `docs/` | Public documentation: pipeline, data model, analysis, design decisions, operations. Update the page when the behaviour changes. Figures there describe the load of 16 Dec 2026 |
@@ -151,7 +151,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Only the jobs container gets the model key.
 - `company_override` and review decisions always win over scraped or model values.
 - `fact_fit` is separate from `fact_posting`, so statistics don't compute fit scores.
-- Search terms (`search_role`) find ads and can be filtered by (`bronze_posting_search` records which term found an ad). They are not job categories.
+- Searches, a term (`search_role`) at a place (`search_location`), find ads and can be filtered by as `place / term` (`bronze_posting_search` records term and place, `dim_search` is every term at every place). They are not job categories.
 - The language of an ad is required at B2 (a higher stated level stays), in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
 - All endpoints share one filter, `JobFilter` in `api/common.py`. `/api/history` ignores its period. The default period is 30 days, in `PERIOD_DAYS` and in `navigation.ts`.
 - The deep dive has two separate layers: filters (address, stored) and the chart selection (memory only, parameters `s_*`, `ChartSelection` in `api/common.py`). A chart ignores its own selection. Skill charts are the exception, except for junior against senior and the pairs. `jobs` follows the selection, `base` never does.

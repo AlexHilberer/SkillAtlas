@@ -45,12 +45,15 @@ def at_least(a: int, n: int) -> float:
     return (a / n + z * z / (2 * n) - z * ((a * (n - a) / n + z * z / 4) / n ** 2) ** .5) / (1 + z * z / n)
 
 
+SEARCH_NAME = "d.place || ' / ' || d.term"  # one search, such as 'Luxembourg / AI Engineer'
+
+
 class JobFilter:
     """Conditions on fact_posting p and dim_company c."""
 
     def __init__(self, days: int = Query(PERIOD_DAYS, ge=1, le=3650), industries: list[str] = Query([]),
                  sites: list[str] = Query([], description='job boards; a job on several boards matches each of them'),
-                 searches: list[str] = Query([], description='search terms that found the job'),
+                 searches: list[str] = Query([], description="searches that found the job, as 'place / term'"),
                  cities: list[int] = Query([]), seniority: str | None = None,
                  languages: list[str] = Query([], description='jobs that require no other language than these'),
                  working_model: str | None = None,
@@ -66,8 +69,8 @@ class JobFilter:
         add(industries, f"coalesce(c.industry, '{NOT_SET}') = ANY(:industries)", 'industries')
         add(sites, 'p.id IN (SELECT s.posting_id FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id '
                    'WHERE b.site = ANY(:sites))', 'sites')
-        add(searches, f"(p.id IN (SELECT b.posting_id FROM bridge_posting_search b JOIN dim_search d ON d.id = b.search_id "
-                      f"WHERE d.term = ANY(:searches)) OR '{NOT_SET}' = ANY(:searches) "
+        add(searches, f"(p.id IN (SELECT b.posting_id FROM bridge_posting_search b JOIN dim_search d ON d.role_id = b.role_id "
+                      f"AND d.location_id = b.location_id WHERE {SEARCH_NAME} = ANY(:searches)) OR '{NOT_SET}' = ANY(:searches) "
                       "AND NOT EXISTS (SELECT 1 FROM bridge_posting_search b WHERE b.posting_id = p.id))", 'searches')
         add(cities, 'p.id IN (SELECT posting_id FROM bridge_posting_city WHERE city_id = ANY(:cities))', 'cities')
         add(seniority, 'p.seniority = :seniority', 'seniority')

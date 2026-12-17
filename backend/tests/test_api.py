@@ -189,24 +189,26 @@ def test_searches_are_editable(client):
     assert len(client.delete(f'/api/searches/roles/{roles[-1]["id"]}').json()['roles']) == len(roles) - 1
 
 
-def test_filter_by_search_term_controls_both_pages(client, fake, db, monkeypatch):  # noqa: F811
+def test_filter_by_search_controls_both_pages(client, fake, db, monkeypatch):  # noqa: F811
     from app.models import PostingSearch
-    ads = {'Data Engineer': [payload()], 'AI Engineer': [payload(), payload(3, title='AI Engineer', description=ENGLISH)]}
+    ai = payload(3, title='AI Engineer', description=ENGLISH)
+    ads = {('Saarland', 'Data Engineer'): [payload()], ('Saarland', 'AI Engineer'): [ai], ('Luxembourg', 'AI Engineer'): [payload(), ai]}
     db.query(PostingSearch).delete()
     db.commit()
-    monkeypatch.setattr(scrape, 'fetch', lambda site, term, *a: (ads.get(term, []) if site == 'indeed' else [], None))
+    monkeypatch.setattr(scrape, 'fetch', lambda site, term, place, *a: (ads.get((place.name, term), []) if site == 'indeed' else [], None))
     daily.run_daily(get_settings())
-    found = {s['name']: s['jobs'] for s in client.get('/api/filters').json()['searches']}
-    assert found == {'Data Engineer': 1, 'AI Engineer': 2, 'none': 1}
+    found = [(s['place'], s['term'], s['jobs']) for s in client.get('/api/filters').json()['searches']]
+    assert found == [('Saarland', 'AI Engineer', 1), ('Saarland', 'Data Engineer', 1), ('Luxembourg', 'AI Engineer', 2), (None, None, 1)], 'grouped by place'
 
     def totals(*terms):
         params = {'searches': terms}
         overview = client.get('/api/overview', params=params).json()
         assert overview['kpis']['jobs'] == sum(d['jobs'] for d in overview['daily']) == sum(len(c['ages']) for c in overview['cities'])
         return overview['kpis']['jobs'], client.get('/api/jobs', params=params).json()['total'], client.get('/api/deepdive', params=params).json()['total']
-    assert totals('Data Engineer') == (1, 1, 1) and totals('AI Engineer') == (2, 2, 2)
-    assert totals('Data Engineer', 'AI Engineer') == (2, 2, 2) and totals('none') == (1, 1, 1) and totals() == (3, 3, 3)
-    assert len(client.get('/api/recommendations', params={'searches': 'Data Engineer'}).json()) == 1
+    assert totals('Saarland / Data Engineer') == (1, 1, 1) and totals('Luxembourg / AI Engineer') == (2, 2, 2)
+    assert totals('Saarland / AI Engineer') == (1, 1, 1), 'the same term at another place is another search'
+    assert totals('Saarland / Data Engineer', 'Saarland / AI Engineer') == (2, 2, 2) and totals('none') == (1, 1, 1) and totals() == (3, 3, 3)
+    assert len(client.get('/api/recommendations', params={'searches': 'Saarland / Data Engineer'}).json()) == 1
 
 
 def test_overview_follows_the_period(client, db):
@@ -230,7 +232,7 @@ def test_history_reaches_back_ten_years(client, db):
     total = lambda **q: sum(p['jobs'] for p in client.get('/api/history', params=q).json()['points'])  # noqa: E731
     cities = [c['id'] for c in client.get('/api/filters').json()['cities']]
     assert total() == 2 and total(years=1) == 1 and total(days=7) == 2 and total(cities=cities) == 2 and total(cities=cities[:1]) == 1
-    assert total(searches=['Data Engineer']) == 2 and total(searches=['none']) == 0
+    assert total(searches=['Saarland / Data Engineer']) == 2 and total(searches=['none']) == 0
 
 
 def test_several_skills_match_jobs_with_any_of_them(client):

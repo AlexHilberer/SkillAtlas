@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from .common import NOT_SET, JobFilter, rows
+from .common import NOT_SET, SEARCH_NAME, JobFilter, rows
 
 router = APIRouter(prefix='/api')
 DEMAND = """
@@ -60,9 +60,10 @@ def filters(db: Session = Depends(get_db)):
             JOIN silver_posting_source s ON s.bronze_id = b.id JOIN fact_posting p ON p.id = s.posting_id
             GROUP BY 1 ORDER BY 2 DESC, 1"""),
         'searches': rows(db, f"""
-            SELECT coalesce(d.term, '{NOT_SET}') AS name, count(*) AS jobs FROM fact_posting p
-            LEFT JOIN bridge_posting_search b ON b.posting_id = p.id LEFT JOIN dim_search d ON d.id = b.search_id
-            GROUP BY 1 ORDER BY bool_or(d.id IS NULL), jobs DESC, 1"""),
+            SELECT coalesce({SEARCH_NAME}, '{NOT_SET}') AS name, d.place, d.term, count(DISTINCT p.id) AS jobs FROM fact_posting p
+            LEFT JOIN bridge_posting_search b ON b.posting_id = p.id
+            LEFT JOIN dim_search d ON d.role_id = b.role_id AND d.location_id = b.location_id
+            GROUP BY 1, 2, 3, d.location_id ORDER BY d.location_id IS NULL, d.location_id, jobs DESC, 1"""),
         'industries': rows(db, f"""
             SELECT coalesce(c.industry, '{NOT_SET}') AS name, count(*) AS jobs FROM fact_posting p
             LEFT JOIN dim_company c ON c.id = p.company_id

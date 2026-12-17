@@ -10,7 +10,7 @@ from app.pipeline.scrape import store
 from tests.test_scrape import row
 
 
-def test_existing_ads_get_the_term_that_was_running(db):
+def test_existing_ads_get_the_term_and_place_that_were_running(db):
     start = datetime.now(timezone.utc) - timedelta(hours=1)
     run, location = Run(), db.scalar(select(SearchLocation))
     db.add(run)
@@ -28,5 +28,6 @@ def test_existing_ads_get_the_term_that_was_running(db):
     config = Config(str(REPO_ROOT / 'backend' / 'alembic.ini'))
     command.downgrade(config, '0003')
     command.upgrade(config, 'head')
-    assert dict(db.execute(select(PostingSearch.bronze_id, PostingSearch.search_role_id)).all()) == expected
-    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 18
+    found = db.execute(select(PostingSearch.bronze_id, PostingSearch.search_role_id, PostingSearch.search_location_id)).all()
+    assert {ad: role for ad, role, _ in found} == expected and {place for *_, place in found} == {location.id}
+    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 18 * 6, 'every term at every place'

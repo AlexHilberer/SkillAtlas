@@ -188,7 +188,7 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
     search.rows, search.error = max(search.rows, offset + len(rows)), None
     db.execute(select(BronzePosting.id).where(BronzePosting.site == search.site, BronzePosting.source_id.in_([str(r['id']) for r in rows]))
                .order_by(BronzePosting.id).with_for_update())  # locks in id order, like the processing pass, so the two never deadlock
-    search.new_rows += sum(store(db, search.site, row, role.id) for row in rows)
+    search.new_rows += sum(store(db, search.site, row, role.id, location.id) for row in rows)
     if error:
         search.status, search.error = ('partial' if search.rows else 'failed'), error[:1000]
     else:
@@ -214,7 +214,7 @@ def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit:
     return [clean_row(r) for r in df.to_dict('records')], (str(errors[site]) if errors.get(site) else None)
 
 
-def store(db, site: str, row: dict, search_role_id: int | None = None) -> bool:
+def store(db, site: str, row: dict, search_role_id: int | None = None, search_location_id: int | None = None) -> bool:
     """Upserts one posting, returns True if it is new. A sighting without description keeps the stored one."""
     digest = hashlib.sha256(json.dumps(row, sort_keys=True, default=str).encode()).hexdigest()
     now = datetime.now(timezone.utc)
@@ -223,8 +223,9 @@ def store(db, site: str, row: dict, search_role_id: int | None = None) -> bool:
     bronze_id = existing.id if existing else db.scalar(
         insert(BronzePosting).values(site=site, source_id=str(row['id']), url=row['job_url'], payload=row, payload_hash=digest,
                                      first_seen=now, last_seen=now).returning(BronzePosting.id))
-    if search_role_id:
-        db.execute(insert(PostingSearch).values(bronze_id=bronze_id, search_role_id=search_role_id).on_conflict_do_nothing())
+    if search_role_id and search_location_id:
+        db.execute(insert(PostingSearch).values(bronze_id=bronze_id, search_role_id=search_role_id,
+                                                search_location_id=search_location_id).on_conflict_do_nothing())
     if existing is None:
         return True
     existing.last_seen = now

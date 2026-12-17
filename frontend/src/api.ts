@@ -6,7 +6,7 @@ export type Status = 'open' | 'offline' | 'retired'
 export type Category = 'platform' | 'database' | 'bi' | 'pipeline' | 'ai' | 'devops' | 'language' | 'other'
 type Count = { name: string; jobs: number }
 export type Filters = {
-  searches: Count[]; sites: Count[]; industries: Count[]; cities: { id: number; name: string; country: string; jobs: number }[]
+  searches: (Count & { place: string | null; term: string | null })[]; sites: Count[]; industries: Count[]; cities: { id: number; name: string; country: string; jobs: number }[]
   skills: { id: number; name: string; jobs: number }[]; languages: Count[]
 }
 /** The filter of both pages. */

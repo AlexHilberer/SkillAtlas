@@ -13,14 +13,14 @@ const PERIODS: [number, string][] = [[7, t('7 days')], [30, t('30 days')], [90, 
 const LISTS = ['searches', 'industries', 'sites', 'cities', 'languages', 'skills'] as const
 type List = typeof LISTS[number]
 const NAMES: Record<List, [label: string, all: string, hint?: string]> = {
-  searches: [t('Search term'), t('All terms'), t('The search that found the job')], industries: [t('Industry'), t('All industries')], sites: [t('Source'), t('All sources')], cities: [t('Place'), t('All places')],
+  searches: [t('Searches'), t('All searches'), t('Place and term of the search that found the job')], industries: [t('Industry'), t('All industries')], sites: [t('Source'), t('All sources')], cities: [t('Place'), t('All places')],
   languages: [t('Languages'), t('All languages'), t('Hides jobs that need a language you did not tick. The language of the ad counts as B2.')], skills: [t('Skills'), t('All skills'), t('Jobs that name at least one of them')],
 }
 
 function optionsOf(f: Filters): Record<List, Option[]> {
   const named = (list: { name: string; jobs: number }[], label: (n: string) => string) => list.map(x => ({ value: x.name, label: label(x.name), jobs: x.jobs }))
   return {
-    searches: named(f.searches, n => n === 'none' ? t('Not recorded') : n), industries: named(f.industries, industryName), sites: named(f.sites, siteName),
+    searches: f.searches.map(x => ({ value: x.name, label: x.term ?? t('Not recorded'), jobs: x.jobs, group: x.place ?? undefined })), industries: named(f.industries, industryName), sites: named(f.sites, siteName),
     languages: named(f.languages, n => LANGUAGES[n] ?? n), skills: f.skills.map(s => ({ value: String(s.id), label: s.name, jobs: s.jobs })),
     cities: f.cities.map(c => ({ value: String(c.id), label: c.name === 'Unspecified' ? t('Town not stated') : c.name, jobs: c.jobs, group: countryName(c.country) })),
   }
@@ -53,7 +53,7 @@ export function FilterBar() {
     if (k === 'days') return PERIODS.find(([d]) => d === value.days)?.[1] ?? t('{n} days', { n: value.days! })
     if (k === 'seniority') return SENIORITY[value.seniority!]
     if (k === 'working_model') return WORKING[value.working_model!]
-    const chosen = value[k]!.map(v => options?.[k].find(o => o.value === String(v))?.label ?? String(v))
+    const chosen = value[k]!.map(v => k === 'searches' ? String(v) : options?.[k].find(o => o.value === String(v))?.label ?? String(v))
     return chosen.length > 2 ? t('{label}: {n} chosen', { label: NAMES[k][0], n: chosen.length }) : chosen.join(', ')
   }
   const hiddenActive = active.some(k => k === 'skills' || k === 'seniority' || k === 'working_model')
