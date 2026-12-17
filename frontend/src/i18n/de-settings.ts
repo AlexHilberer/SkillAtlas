@@ -58,12 +58,10 @@ export const DE_SETTINGS: Record<string, string> = {
   '{n} years of experience asked': '{n} Jahre Erfahrung verlangt',
   // Searches
   Netherlands: 'Niederlande', Austria: 'Österreich', Switzerland: 'Schweiz',
-  'Searches per run: {counts}. A job board searches an active term at an active place if both selected it.':
-    'Suchen pro Lauf: {counts}. Eine Jobbörse sucht einen aktiven Begriff an einem aktiven Ort, wenn beide sie ausgewählt haben.',
-  'Search terms': 'Suchbegriffe', 'Used to find ads and to filter. New terms start with the next run.': 'Dienen zum Finden von Anzeigen und zum Filtern. Neue Begriffe starten mit dem nächsten Lauf.',
+  'Search terms': 'Suchbegriffe', 'Saved: {change}': 'Gespeichert: {change}', Undone: 'Rückgängig gemacht', 'Deleted: {name}': 'Gelöscht: {name}',
+  '{name} active': '{name} aktiv', '{name} inactive': '{name} inaktiv', '{site} at {name} on': '{site} bei {name} an', '{site} at {name} off': '{site} bei {name} aus',
   'New search term': 'Neuer Suchbegriff', 'For example Cloud Architect': 'Zum Beispiel Cloud Architect', Add: 'Hinzufügen', Places: 'Orte',
-  'LinkedIn: {linkedin}. Indeed, Glassdoor and StepStone: {indeed}, {km} km': 'LinkedIn: {linkedin}. Indeed, Glassdoor und StepStone: {indeed}, {km} km',
-  'whole country': 'ganzes Land', 'Place on LinkedIn': 'Ort auf LinkedIn', 'Country on Indeed and Glassdoor': 'Land auf Indeed und Glassdoor',
+  Active: 'Aktiv', 'Place on LinkedIn': 'Ort auf LinkedIn', 'Country on Indeed and Glassdoor': 'Land auf Indeed und Glassdoor',
   'Town on Indeed and Glassdoor (empty: whole country)': 'Ort auf Indeed und Glassdoor (leer: ganzes Land)', 'Radius in km': 'Radius in km', 'Add place': 'Ort hinzufügen',
   'Last run': 'Letzter Lauf', '{tokens} tokens used so far, database {size}': 'Bisher {tokens} Tokens verbraucht, Datenbank {size}',
   'No finished run yet.': 'Noch kein abgeschlossener Lauf.', 'The run was stopped before it finished.': 'Der Lauf wurde vor dem Ende abgebrochen.',

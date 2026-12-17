@@ -244,6 +244,13 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     for (const tab of ['My profile', 'Companies', 'Searches', 'Review']) {
       await page.getByRole('tab', { name: tab }).click()
       await check(`panel-${tab.toLowerCase().replace(' ', '-')}`)
+      if (tab !== 'Searches') continue
+      const box = page.getByRole('checkbox', { name: /: Glassdoor$/ }).first(), was = await box.isChecked()
+      await box.click()
+      await page.getByRole('status').filter({ hasText: /^Saved: / }).waitFor()
+      await page.getByRole('button', { name: 'Undo', exact: true }).click()
+      await page.getByRole('status').filter({ hasText: 'Undone' }).waitFor()
+      if (await box.isChecked() !== was) problem('undo in the search settings did not restore the box')
     }
   })
   await page.close()

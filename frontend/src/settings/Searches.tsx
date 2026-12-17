@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, type SearchLocation } from '../api'
 import { Icon } from '../components/Icon'
 import { Card, ErrorText, Loaded, Select } from '../components/ui'
@@ -10,37 +10,53 @@ const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 
 const BOARDS = ['linkedin', 'indeed', 'glassdoor', 'jobslu', 'stepstone', 'moovijob']
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true, sites: ['linkedin', 'indeed', 'glassdoor'] }
 
+type Kind = 'roles' | 'locations'
+type Row = { id: number; enabled: boolean; sites: string[] }
+type Notice = { text: string; undo?: () => void }
+const NOTICE_SECONDS = 8
+
 export function SearchSettings() {
   const query = useQuery({ queryKey: ['searches'], queryFn: api.searches })
   const qc = useQueryClient()
   const done = { onSuccess: (d: Awaited<ReturnType<typeof api.searches>>) => qc.setQueryData(['searches'], d) }
-  const save = useMutation({ mutationFn: (v: { kind: 'roles' | 'locations'; id: number | null; body: unknown }) => api.saveSearch(v.kind, v.id, v.body), ...done })
-  const remove = useMutation({ mutationFn: (v: { kind: 'roles' | 'locations'; id: number }) => api.deleteSearch(v.kind, v.id), ...done })
+  const save = useMutation({ mutationFn: (v: { kind: Kind; id: number | null; body: unknown }) => api.saveSearch(v.kind, v.id, v.body), ...done })
+  const remove = useMutation({ mutationFn: (v: { kind: Kind; id: number }) => api.deleteSearch(v.kind, v.id), ...done })
   const [term, setTerm] = useState('')
   const [place, setPlace] = useState(NEW)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), NOTICE_SECONDS * 1000)
+    return () => clearTimeout(timer)
+  }, [notice])
   const addRole = (e: FormEvent) => { e.preventDefault(); save.mutate({ kind: 'roles', id: null, body: { term } }, { onSuccess: () => setTerm('') }) }
   const addPlace = (e: FormEvent) => {
     e.preventDefault()
     save.mutate({ kind: 'locations', id: null, body: { ...place, indeed_location: place.indeed_location || null } }, { onSuccess: () => setPlace(NEW) })
   }
-  const active = (list: { enabled: boolean; sites: string[] }[] = [], board: string) => list.filter(x => x.enabled && x.sites.includes(board)).length
-  const counts = BOARDS.map(b => `${siteName(b)} ${active(query.data?.roles, b) * active(query.data?.locations, b)}`).join(', ')
+  // Saved at once; the banner confirms it and can put the row back as it was.
+  const change = (kind: Kind, before: Row, after: Row, text: string) => save.mutate({ kind, id: before.id, body: after }, {
+    onSuccess: () => setNotice({ text: t('Saved: {change}', { change: text }), undo: () => save.mutate({ kind, id: before.id, body: before }, { onSuccess: () => setNotice({ text: t('Undone') }) }) }),
+  })
+  const drop = (kind: Kind, id: number, name: string) => remove.mutate({ kind, id }, { onSuccess: () => setNotice({ text: t('Deleted: {name}', { name }) }) })
   return (
     <>
+      {notice && (
+        <div role="status" className="sticky top-0 z-20 mb-4 flex items-center gap-3 border border-market/60 bg-surface-2 px-3 py-2 text-sm">
+          <Icon name="check" className="size-4 text-you-text" /><span className="flex-1">{notice.text}</span>
+          {notice.undo && <button className="link text-xs" onClick={notice.undo}>{t('Undo')}</button>}
+          <button className="p-1 text-faint hover:text-ink" aria-label={t('Close')} onClick={() => setNotice(null)}><Icon name="close" className="size-3.5" /></button>
+        </div>)}
       <LastRun />
-      {query.data && <p className="text-sm text-muted">{t('Searches per run: {counts}. A job board searches an active term at an active place if both selected it.', { counts })}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
         <div className="grid gap-5">
-          <Card title={t('Search terms')} sub={t('Used to find ads and to filter. New terms start with the next run.')}>
-            <ul className="divide-y divide-line">{d.roles.map(r => (
-              <Entry key={r.id} name={r.term} enabled={r.enabled} boards={{ chosen: r.sites, onChange: sites => save.mutate({ kind: 'roles', id: r.id, body: { ...r, sites } }) }} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
+          <Card title={t('Search terms')}>
+            <Table kind="roles" rows={d.roles.map(r => ({ row: r, name: r.term }))} onChange={change} onDelete={drop} />
             <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">{t('New search term')}<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder={t('For example Cloud Architect')} /></label><button className="btn" disabled={save.isPending}>{t('Add')}</button></form>
           </Card>
           <Card title={t('Places')}>
-            <ul className="divide-y divide-line">{d.locations.map(l => (
-              <Entry key={l.id} name={l.name} detail={t('LinkedIn: {linkedin}. Indeed, Glassdoor and StepStone: {indeed}, {km} km', { linkedin: l.linkedin_location, indeed: l.indeed_location ?? t('whole country'), km: l.radius_km })} enabled={l.enabled}
-                     boards={{ chosen: l.sites, onChange: sites => save.mutate({ kind: 'locations', id: l.id, body: { ...l, sites } }) }} onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
+            <Table kind="locations" rows={d.locations.map(l => ({ row: l, name: l.name }))} onChange={change} onDelete={drop} />
             <form onSubmit={addPlace} className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="label">{t('Name')}<input className="input" required minLength={2} value={place.name} onChange={e => setPlace({ ...place, name: e.target.value })} placeholder="Trier" /></label>
               <label className="label">{t('Place on LinkedIn')}<input className="input" required minLength={2} value={place.linkedin_location} onChange={e => setPlace({ ...place, linkedin_location: e.target.value })} placeholder="Trier, Germany" /></label>
@@ -75,18 +91,31 @@ function LastRun() {
   )
 }
 
-function Entry({ name, detail, enabled, boards, onToggle, onDelete }: { name: string; detail?: string; enabled: boolean; boards?: { chosen: string[]; onChange: (sites: string[]) => void }; onToggle: () => void; onDelete: () => void }) {
+/** One row per term or place, one column per job board. */
+function Table<R extends Row>({ kind, rows, onChange, onDelete }: {
+  kind: Kind; rows: { row: R; name: string }[]; onChange: (kind: Kind, before: R, after: R, text: string) => void; onDelete: (kind: Kind, id: number, name: string) => void
+}) {
   return (
-    <li className="flex items-center gap-3 py-2 text-sm">
-      <div className="min-w-0 flex-1">
-        <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-market" checked={enabled} onChange={onToggle} />
-          <span className={enabled ? '' : 'text-muted'}>{name}{detail && <span className="sub block">{detail}</span>}</span></label>
-        {boards && <div className="sub mt-1 flex flex-wrap gap-x-4 gap-y-1 pl-7">{BOARDS.map(b => (
-          <label key={b} className="flex items-center gap-1.5"><input type="checkbox" className="size-3.5 accent-market" checked={boards.chosen.includes(b)}
-            disabled={boards.chosen.length === 1 && boards.chosen.includes(b)}
-            onChange={e => boards.onChange(BOARDS.filter(x => x === b ? e.target.checked : boards.chosen.includes(x)))} />{siteName(b)}</label>))}</div>}
-      </div>
-      <button className="p-1 text-faint hover:text-ink" aria-label={t('Delete {name}', { name })} onClick={() => { if (confirm(t('Delete the search “{name}”? Collected jobs stay.', { name }))) onDelete() }}><Icon name="trash" /></button>
-    </li>
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead><tr className="text-left font-mono text-xs text-faint">
+          <th className="py-2 pr-2 font-normal">{t('Active')}</th><th className="py-2 pr-2 font-normal" />
+          {BOARDS.map(b => <th key={b} className="px-1 py-2 text-center text-[11px] font-normal">{siteName(b)}</th>)}<th />
+        </tr></thead>
+        <tbody className="divide-y divide-line">{rows.map(({ row, name }) => (
+          <tr key={row.id}>
+            <td className="py-1.5 pr-2"><input type="checkbox" className="size-4 accent-market" aria-label={t('{name} active', { name })} checked={row.enabled}
+              onChange={() => onChange(kind, row, { ...row, enabled: !row.enabled }, t(row.enabled ? '{name} inactive' : '{name} active', { name }))} /></td>
+            <td className={`py-1.5 pr-2 ${row.enabled ? '' : 'text-muted'}`}>{name}</td>
+            {BOARDS.map(b => {
+              const on = row.sites.includes(b)
+              return <td key={b} className="px-1 py-1.5 text-center"><input type="checkbox" className="size-3.5 accent-market" aria-label={`${name}: ${siteName(b)}`} checked={on}
+                disabled={on && row.sites.length === 1}
+                onChange={() => onChange(kind, row, { ...row, sites: BOARDS.filter(x => x === b ? !on : row.sites.includes(x)) }, t(on ? '{site} at {name} off' : '{site} at {name} on', { site: siteName(b), name }))} /></td>
+            })}
+            <td className="py-1.5 text-right"><button className="p-1 text-faint hover:text-ink" aria-label={t('Delete {name}', { name })} onClick={() => { if (confirm(t('Delete the search “{name}”? Collected jobs stay.', { name }))) onDelete(kind, row.id, name) }}><Icon name="trash" /></button></td>
+          </tr>))}</tbody>
+      </table>
+    </div>
   )
 }
