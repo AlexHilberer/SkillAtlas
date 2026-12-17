@@ -153,6 +153,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Job types come from the title by ordered rules (`signals.JOB_TYPES`, first match wins). `cli migrate` updates stored jobs, so a rule change needs no scrape. The type can't be corrected by hand.
 - `/api/trends` ignores the period and compares the last 4 weeks with the 8 before. `differs` in `api/common.py` decides what counts as chance, also for junior against senior.
 - Executive and director count as `lead`.
+- Level: title or board first, then minimum years (`signals.sync_levels`, never lead), then the LLM in the daily call (asked once, used from 0.7). `seniority_source` records which; a rule change never overwrites a title level.
 - Jobs outside IT are hidden in `fact_posting` by `title_decision` (one LLM verdict per `title_key`, only for job types `other`, `engineering`, `consulting`). They stay in silver, so dedup still sees them. Review lists them with "Show again".
 - Salaries are stored but not shown anywhere in the app.
 - Job status: `retired` (set by hand, shown as "inactive"), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job. The frontend shows only `retired`, because the boards can't tell whether a job is still online. The top 5 leaves out only retired jobs.

@@ -20,7 +20,8 @@ NEW_SKILL = GERMAN.replace('Python und SQL', 'Python und Zorblax')
 
 @pytest.fixture
 def fake(monkeypatch):
-    """Foundry answers: every term is a tool except "Noise", every company is in Insurance, only a secretary is outside IT."""
+    """Foundry answers: every term is a tool except "Noise", every company is in Insurance, only a secretary is outside IT,
+    every job without a level is a lead."""
     state = SimpleNamespace(llm_calls=[], rows=[
         payload(n, company=f'Firma {n}', title=title, description=NEW_SKILL)
         for n, title in enumerate(('Data Engineer', 'Data Analyst', 'DevOps Engineer'))],
@@ -33,7 +34,8 @@ def fake(monkeypatch):
         return {'terms': [{'id': t['id'], 'verdict': 'skill' if t['term'] == 'Zorblax' else 'noise', 'canonical': t['term'],
                            'kind': 'tool', 'category': 'bi', 'confidence': state.confidence} for t in data['terms']],
                 'companies': [{'id': c['id'], 'industry': 'Insurance', 'confidence': 0.9} for c in data['companies']],
-                'titles': [{'id': j['id'], 'on_topic': 'Sekretär' not in j['title'], 'confidence': 0.9} for j in data['titles']]}, 500
+                'titles': [{'id': j['id'], 'on_topic': 'Sekretär' not in j['title'], 'confidence': 0.9} for j in data['titles']],
+                'levels': [{'id': j['id'], 'level': 'lead', 'confidence': 0.9} for j in data['levels']]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: (state.rows if site == 'indeed' else [], None))
@@ -170,3 +172,16 @@ def test_jobs_outside_the_field_are_hidden_until_shown_again(db, fake):
     [hidden] = client.get('/api/review').json()['off_topic']
     client.post(f"/api/titles/{hidden['title_key']}/on-topic")
     assert len(client.get('/api/jobs').json()['jobs']) == 4
+
+
+def test_level_comes_from_the_title_then_the_years_then_the_llm(db, fake):
+    no_years = NEW_SKILL.replace('Mindestens 3 Jahre Erfahrung', 'Erfahrung')
+    fake.rows += [payload(7, company='Firma 7', title='Cloud Engineer', description=no_years),
+                  payload(8, company='Firma 8', title='Senior Cloud Engineer', description=NEW_SKILL)]
+    daily.run_daily(get_settings())
+    daily.run_daily(get_settings())
+    db.expire_all()
+    level = {p.title: (p.seniority, p.seniority_source) for p in db.scalars(select(Posting))}
+    assert level['Data Engineer'] == ('mid', 'years') and level['Senior Cloud Engineer'] == ('senior', 'title')
+    assert level['Cloud Engineer'] == ('lead', 'llm')
+    assert [j['title'] for j in fake.llm_calls[0]['levels']] == ['Cloud Engineer'] and len(fake.llm_calls) == 1

@@ -42,6 +42,7 @@ def extract(db) -> dict:
             index_elements=['term', 'week'], set_={'postings': TermWeek.postings + count}))
     db.flush()
     require_ad_languages(db)
+    signals.sync_levels(db)
     return {'extracted': len(postings)}
 
 

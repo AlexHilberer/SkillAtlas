@@ -1,7 +1,7 @@
 """Rules for seniority, experience, education, languages, employment, working model and salary (DE, EN, FR)."""
 import re
 
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 from ..models import Posting
 from ..scales import EDUCATION
@@ -85,6 +85,15 @@ def sync_job_types(db) -> None:
     for posting_id, title, stored in db.execute(select(Posting.id, Posting.title, Posting.job_type)).all():
         if (current := job_type(title)) != stored:
             db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
+
+
+def sync_levels(db) -> None:
+    """A job without a level in its title gets one from its minimum years. Lead is a role, so years never give it."""
+    db.execute(text("""
+        UPDATE silver_posting SET seniority_source = 'years',
+               seniority = CASE WHEN years_min <= 1 THEN 'junior' WHEN years_min <= 4 THEN 'mid' ELSE 'senior' END
+        WHERE seniority_source IS DISTINCT FROM 'title' AND years_min IS NOT NULL"""))
+    db.execute(text("UPDATE silver_posting SET seniority = NULL, seniority_source = NULL WHERE seniority_source = 'years' AND years_min IS NULL"))
 
 
 def years_of_experience(lines: list[Line]) -> tuple[int | None, int | None]:

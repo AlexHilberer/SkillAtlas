@@ -88,7 +88,7 @@ A language model per ad would be slow, costly and hard to reproduce. Rules do th
 2. **Skills.** A dictionary of 349 skills with 658 spellings is compiled into one regular expression. Benefits and company presentation are ignored, because "we use Kafka" in a company portrait is not a requirement.
 3. **Importance.** The sentence or its section decides between `required`, `preferred` and `unspecified`.
 4. **Ambiguous names** such as R, Go or Chef are matched with exact case and count only if the same line names another skill.
-5. **Further signals:** level, years of experience, lowest accepted degree, languages with CEFR level, employment, work model and job type.
+5. **Further signals:** level, years of experience, lowest accepted degree, languages with CEFR level, employment, work model and job type. The level comes from the title or the job board first. Without one, the minimum years decide (up to 1 junior, up to 4 mid, otherwise senior, never lead). Only then the LLM reads title and requirements, in the one call per run, and its level counts from 70 % confidence. `seniority_source` keeps where it came from.
 
 How often an ad states a value at all (777 jobs):
 
