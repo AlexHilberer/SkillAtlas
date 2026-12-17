@@ -26,7 +26,8 @@ For every term decide the verdict:
 canonical: the established English name. Use the common name if the term is a spelling, abbreviation or translation
 ("Postgres DB" -> "PostgreSQL"). For noise repeat the term.
 kind: technical (language, field of knowledge), tool (product, platform, library), methodology (process, practice, standard), soft.
-category: platform (cloud, data or business platform), database (storage, query engines), bi (reporting, analysis), pipeline (data
+category: platform (one concrete cloud, data or business platform; an umbrella term for a class of products such as ERP or CRM is
+technical and other), database (storage, query engines), bi (reporting, analysis), pipeline (data
 integration, modeling, governance), ai (machine learning, LLMs), devops (infrastructure, operations), language (programming), other.
 confidence: 0 to 1."""
 FIELDS = {'verdict': {'type': 'string', 'enum': ['skill', 'noise']}, 'canonical': {'type': 'string'},
