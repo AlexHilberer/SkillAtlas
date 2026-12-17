@@ -1,4 +1,4 @@
-import type { Category, Job, Qualification, Status } from './api'
+import type { Category, Job, Qualification } from './api'
 
 export const LANGUAGES: Record<string, string> = {
   de: 'German', en: 'English', fr: 'French', lb: 'Luxembourgish', nl: 'Dutch', it: 'Italian', es: 'Spanish', pl: 'Polish', pt: 'Portuguese',
@@ -26,11 +26,6 @@ export const CATEGORIES: Record<Category, string> = {
   platform: 'Cloud and data platforms', database: 'Storage and databases', bi: 'BI and analysis', pipeline: 'Data engineering', ai: 'ML and AI',
   devops: 'DevOps and infrastructure', language: 'Programming languages', other: 'Other',
 }
-export const STATUS: Record<Status, { label: string; hint: string }> = {
-  open: { label: 'Online', hint: 'Seen on a job board in the last 30 days' },
-  offline: { label: 'Offline', hint: 'Not seen for 30 days, so it is assumed to be offline' },
-  retired: { label: 'Retired', hint: 'You marked it as no longer available' },
-}
 export const industryName = (name: string | null) => !name || name === 'none' ? 'Industry not set' : name
 export const KINDS = { technical: 'Technical', tool: 'Tool or platform', methodology: 'Method', soft: 'General skill' } as const
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
@@ -53,6 +48,12 @@ export function gapText(gap: string) {
     return `${LANGUAGES[code] ?? code}${level ? ` ${level}` : ''}`
   }
   return kind === 'experience' ? `${value}+ years of experience` : `${EDUCATION[value] ?? value} degree`
+}
+
+/** Why the level of a job does not suit my experience, or nothing. */
+export function levelNote(j: Job) {
+  const years = j.gaps?.find(g => g.startsWith('experience:'))?.split(':')[1]
+  return j.level_fit === 'over' ? 'Overqualified' : j.level_fit === 'under' && years ? `Needs ${years}+ years` : undefined
 }
 
 /** Links come from job boards, so only web addresses are accepted. */

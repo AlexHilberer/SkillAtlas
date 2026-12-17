@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type JobDetail } from '../api'
-import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, safeUrl, siteName, STATUS } from '../format'
+import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, safeUrl, siteName } from '../format'
 import { Drawer } from './Drawer'
 import { Icon } from './Icon'
 import { PostingText } from './PostingText'
@@ -18,12 +18,12 @@ function Content({ j }: { j: JobDetail }) {
     onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
   const add = useMutation({ mutationFn: (name: string) => api.addSkill(name, 'technical'), onSuccess: () => qc.invalidateQueries() })
   const split = useMutation({ mutationFn: api.split, onSuccess: () => qc.invalidateQueries() })
+  const inactive = j.status === 'retired'
   const conditions: [string, string][] = [
     ['Experience', j.years_min ? `${j.years_min}${j.years_max ? `–${j.years_max}` : '+'} years` : 'Not stated'],
     ['Degree', j.education ? `${EDUCATION[j.education]} or higher` : 'Not stated'],
     ['Contract', [j.employment_type, j.workload].filter(Boolean).map(v => EMPLOYMENT[v!] ?? v).join(', ') || 'Not stated'],
     ['Written in', j.ad_language ? LANGUAGES[j.ad_language] ?? j.ad_language : 'Unknown'],
-    ['Last seen online', day(j.last_seen)],
   ]
   return (
     <article>
@@ -31,19 +31,20 @@ function Content({ j }: { j: JobDetail }) {
         <p className="text-sm text-muted">{j.company ?? 'Company not named'} · {industryName(j.industry)}</p>
         <h2 className="mt-1 num text-2xl leading-tight md:text-3xl">{j.title}</h2>
         <p className="mt-2 text-sm">{facts(j)}</p>
-        <p className="mt-1 text-sm text-muted">Posted {day(j.posted_on)} · <span title={STATUS[j.status].hint} className={j.status === 'open' ? 'text-you-text' : 'text-bad'}>{STATUS[j.status].label}</span></p>
+        <p className="mt-1 text-sm text-muted">Posted {day(j.posted_on)}{inactive && <> · <span className="text-unfit-text">Inactive</span></>}</p>
       </header>
       <div className="mt-5 flex flex-wrap gap-2">
-        {j.sources.map((s, i) => <a key={s.id} href={safeUrl(s.url)} target="_blank" rel="noreferrer" className={j.status === 'open' ? 'btn' : 'btn-light'}>Open on {siteName(s.site)}{j.sources.filter(o => o.site === s.site).length > 1 && `, ad ${j.sources.slice(0, i + 1).filter(o => o.site === s.site).length}`}<Icon name="external" className="size-3.5" /></a>)}
-        {j.status === 'open'
-          ? <button className="btn-light" disabled={status.isPending} title="Removes the job from your recommendations. It stays in the statistics." onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />Retire: no longer online</button>
-          : <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />{j.status === 'retired' ? 'Undo retire' : 'Still online'}</button>}
+        {j.sources.map((s, i) => <a key={s.id} href={safeUrl(s.url)} target="_blank" rel="noreferrer" className="btn">Open on {siteName(s.site)}{j.sources.filter(o => o.site === s.site).length > 1 && `, ad ${j.sources.slice(0, i + 1).filter(o => o.site === s.site).length}`}<Icon name="external" className="size-3.5" /></a>)}
+        {inactive
+          ? <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />Undo</button>
+          : <button className="btn-light" disabled={status.isPending} title="Removes the job from your recommendations. It stays in the statistics." onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />Mark as inactive</button>}
       </div>
       <ErrorText error={status.error} />
 
       <section className="card mt-6">
-        <div className="flex items-center gap-6"><Score score={j.score} large /><div><QualificationBadge value={j.qualification} />
-          {j.gaps?.length ? <p className="mt-1.5 text-sm text-market-text">Not met: {j.gaps.map(gapText).join(', ')}</p> : <p className="mt-1.5 text-sm text-muted">Languages, experience and degree fit.</p>}</div></div>
+        <div className="flex items-center gap-6"><Score score={j.score} size="lg" /><div><QualificationBadge value={j.qualification} />
+          {j.gaps?.length ? <p className="mt-1.5 text-sm text-market-text">Not met: {j.gaps.map(gapText).join(', ')}</p> : <p className="mt-1.5 text-sm text-muted">Languages, experience and degree fit.</p>}
+          {j.level_fit === 'over' && <p className="mt-1 text-sm text-market-text">Overqualified: the level is below your experience, so the score is lower.</p>}</div></div>
         {(['required', 'unspecified', 'preferred'] as const).map(level => {
           const skills = j.skills.filter(s => s.importance === level).sort((a, b) => Number(b.known) - Number(a.known))
           return !!skills.length && (

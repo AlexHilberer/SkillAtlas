@@ -62,16 +62,17 @@ export function FilterBar() {
     <div className="border-b border-line bg-page">
       <div className="mx-auto max-w-[92rem] px-4 py-3 md:px-8">
         <button className="btn-light w-full md:hidden" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="filter" className="size-3.5" />Filters{active.length > 0 && ` (${active.length})`}</button>
-        <div className={`${open ? 'mt-3 grid grid-cols-2' : 'hidden'} gap-3 md:mt-0 md:flex md:flex-wrap md:items-end`}>
+        <div className={`${open ? 'mt-3 grid max-h-[calc(100dvh-8rem)] grid-cols-2 overflow-y-auto' : 'hidden'} gap-3 md:mt-0 md:flex md:max-h-none md:flex-wrap md:items-end md:overflow-visible`}>
           {list('searches')}{list('industries')}{list('cities')}{list('languages')}{list('sites')}
           <Select label="Posted in the last" value={value.days ?? DEFAULT_DAYS} onChange={v => change({ days: Number(v) === DEFAULT_DAYS ? undefined : Number(v) })} options={PERIODS} all={null} />
           {(more || hiddenActive) ? <>{list('skills')}
             <Select label="Level" value={value.seniority} onChange={seniority => change({ seniority })} options={Object.entries(SENIORITY)} />
             <Select label="Work" value={value.working_model} onChange={working_model => change({ working_model })} options={Object.entries(WORKING)} /></>
             : <button className="btn-light h-9 self-end" onClick={() => setMore(true)}><Icon name="plus" className="size-3.5" />Skills and more</button>}
+          <button className="btn col-span-2 md:hidden" onClick={() => setOpen(false)}>Show jobs</button>
         </div>
         {active.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Active filters">
+          <div className={`mt-3 flex-wrap items-center gap-2 ${open ? 'flex' : 'hidden md:flex'}`} aria-label="Active filters">
             {active.map(k => <button key={k} className="chip !border-market/60 font-mono hover:!border-market-text" aria-label={`Remove filter ${tag(k)}`} onClick={() => change({ [k]: undefined })}>{tag(k)}<Icon name="close" className="size-3" /></button>)}
             <button className="link font-mono text-xs" onClick={() => change(NO_FILTER)}>Reset</button>
           </div>)}

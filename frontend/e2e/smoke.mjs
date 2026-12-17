@@ -26,7 +26,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problem(`${name} scrolls sideways`)
     if (shots) await page.screenshot({ path: `${shots}/${device}-${name}.png`, fullPage: !name.startsWith('panel') })
   }
-  const step = async (name, action) => { try { await action() } catch (e) { problem(`${name}: ${e.message.split('\n')[0]}`) } }
+  const step = async (name, action) => { try { await action() } catch (e) { problem(`${name}: ${e.message.split('\n')[0]} (${e.stack?.match(/smoke\.mjs:\d+/)?.[0] ?? 'no line'})`) } }
   const intro = () => page.getByRole('img', { name: /^Zoom from the globe/ })
   const number = async () => Number(await page.locator('h1 span').first().getAttribute('aria-label'))
   const showFilters = async () => { if (device === 'phone') await page.getByRole('button', { name: /^Filters/ }).click() }
@@ -80,6 +80,8 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await start.press('Home'); await end.press('End')
     await page.getByText(/in the last \d+ days/).first().waitFor()
   })
+  // The phone shows only the number of filters until the panel is opened.
+  const englishShown = () => page.getByRole('button', device === 'phone' ? { name: /^Filters \(1\)/ } : { name: 'Remove filter English' }).waitFor()
   await step('filter is shared and remembered', async () => {
     const before = await number()
     await showFilters()
@@ -90,21 +92,23 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await page.getByRole('checkbox', { name: /^English/ }).check()
     await page.getByRole('button', { name: 'Languages: English' }).waitFor()
     await page.keyboard.press('Escape')
+    if (device === 'phone') await page.getByRole('button', { name: 'Show jobs' }).click()
     await page.waitForFunction(old => Number(document.querySelector('h1 span').getAttribute('aria-label')) < old, before)
     await check('filtered')
     for (const tab of ['Deep dive', 'Market', 'Jobs']) {
       await page.getByRole('link', { name: tab, exact: true }).click()
-      await page.getByRole('button', { name: 'Remove filter English' }).waitFor()
+      await englishShown()
     }
     await page.close()
     page = await open('/')
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Remove filter English' }).waitFor()
+    await englishShown()
+    await showFilters()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
     await page.waitForFunction(old => Number(document.querySelector('h1 span').getAttribute('aria-label')) === old, before)
     await page.reload()
     await page.getByRole('heading', { name: 'Top 5 to apply to' }).waitFor()
-    if (await page.getByRole('button', { name: 'Remove filter English' }).count()) problem('a reset filter came back')
+    if (await page.getByRole('button', { name: device === 'phone' ? /^Filters \(1\)/ : 'Remove filter English' }).count()) problem('a reset filter came back')
   })
   await step('job panel', async () => {
     const jobs = page.locator('ol.divide-y > li')
@@ -114,9 +118,9 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await panel.getByRole('heading', { name: 'Full description' }).waitFor()
     if (!/^https?:/.test(await panel.getByRole('link', { name: /^Open on/ }).first().getAttribute('href'))) problem('no link to the original ad')
     await check('panel-job')
-    await panel.getByRole('button', { name: /^Retire/ }).click()
-    await panel.getByRole('button', { name: 'Undo retire' }).click()
-    await panel.getByRole('button', { name: /^Retire/ }).waitFor()
+    await panel.getByRole('button', { name: 'Mark as inactive' }).click()
+    await panel.getByRole('button', { name: 'Undo' }).click()
+    await panel.getByRole('button', { name: 'Mark as inactive' }).waitFor()
     await page.keyboard.press('Escape')
     await panel.waitFor({ state: 'detached' })
   })
@@ -145,7 +149,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     const two = await count(true)
     if (two >= one) problem('the second chart does not narrow the jobs')
     await tab('Jobs')
-    await page.getByText(new RegExp(`\\b${two}\\b`)).nth(1).waitFor()
+    await page.getByText(new RegExp(`^1–\\d+ of ${two}$`)).waitFor()
     await check('selection')
     await tab('Market')
     await industry.click()
@@ -203,7 +207,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await expectTags(2, 'a span and an industry')
     await page.getByRole('button', { name: 'Keep as filter' }).click()
     await expectTags(1, 'keeping the industry as filter')
-    await page.getByRole('button', { name: 'Remove filter IT & Software' }).waitFor()
+    await page.getByRole('button', device === 'phone' ? { name: /^Filters \(1\)/ } : { name: 'Remove filter IT & Software' }).waitFor()
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await page.getByRole('button', { name: /^Luxembourg: \d+ jobs/ }).press('Enter')
     await page.waitForURL(/deep-dive/)
@@ -213,8 +217,10 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await page.getByRole('link', { name: 'Deep dive', exact: true }).click()
     await count(false)
     await expectTags(0, 'leaving the deep dive')
-    await page.getByRole('button', { name: 'Remove filter IT & Software' }).waitFor()
+    await page.getByRole('button', device === 'phone' ? { name: /^Filters \(1\)/ } : { name: 'Remove filter IT & Software' }).waitFor()
+    await showFilters()
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    if (device === 'phone') await page.getByRole('button', { name: 'Show jobs' }).click()
   })
   await step('settings', async () => {
     await page.getByRole('button', { name: /^Settings/ }).click()

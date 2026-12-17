@@ -14,7 +14,7 @@ export type JobQuery = {
   days?: number; searches?: string[]; sites?: string[]; industries?: string[]; cities?: number[]; languages?: string[]; skills?: number[]
   seniority?: string; working_model?: string
 }
-export type JobList = JobQuery & SelectionQuery & { q?: string; status?: Status; sort?: string; company_id?: number; offset?: number; limit?: number }
+export type JobList = JobQuery & SelectionQuery & { q?: string; sort?: string; company_id?: number; offset?: number; limit?: number }
 export type Language = { language: string; level: string | null; importance: Importance }
 export type Job = {
   id: number; title: string; company_id: number | null; company: string | null; industry: string | null
@@ -22,7 +22,7 @@ export type Job = {
   employment_type: string | null; workload: string | null; working_model: string | null
   ad_language: string | null
   posted_on: string; first_seen: string; last_seen: string; status: Status; sites: string[]
-  score: number | null; qualification: Qualification | null; gaps: string[] | null; matched: string[] | null; missing: string[] | null
+  score: number | null; qualification: Qualification | null; level_fit: 'fits' | 'over' | 'under' | null; gaps: string[] | null; matched: string[] | null; missing: string[] | null
   required_coverage: number | null; similarity: number | null; cities: string[] | null; languages: Language[] | null
 }
 export type JobDetail = Job & {

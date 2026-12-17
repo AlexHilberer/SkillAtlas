@@ -4,7 +4,7 @@ import { api, type CompanyDetail, type Override } from '../api'
 import { Card, Empty, ErrorText, Loaded, Select } from '../components/ui'
 import { plural, safeUrl } from '../format'
 
-const SOURCE: Record<string, string> = { manual: 'set by you', llm: 'guessed by the model', source: 'from the job board' }
+const SOURCE: Record<string, string> = { manual: 'set by you', llm: 'guessed by the model', source: 'from the job board', name: 'from the company name' }
 
 export function Companies() {
   const [open, setOpen] = useState<number>()

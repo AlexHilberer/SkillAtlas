@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useSearch } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { api } from '../api'
 import { onlyFilters, storeFilters, useChange, type Search } from '../navigation'
 import { SelectionProvider } from '../pages/deepdive/selection'
@@ -17,13 +17,22 @@ export function Layout() {
   const me = useQuery({ queryKey: ['me'], queryFn: api.me }).data
   const review = useQuery({ queryKey: ['review'], queryFn: api.review }).data
   const open = (review?.pending.length ?? 0) + (review?.duplicates.length ?? 0)
+  const top = useRef<HTMLDivElement>(null)
+  // Bars further down stick right below the header and filters, whose height changes with the active filters.
+  useEffect(() => {
+    const block = top.current!
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--top', `${block.offsetHeight}px`))
+    observer.observe(block)
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => storeFilters(search), [search])
   const keep = (old: Search) => onlyFilters(old)
   const tab = 'border-b border-transparent py-1 font-mono text-xs text-muted hover:text-ink'
   const active = { className: '!border-market-text !text-ink' }
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur">
+      <div ref={top} className="sticky top-0 z-30">
+      <header className="border-b border-line bg-page/90 backdrop-blur">
         <div className="mx-auto flex max-w-[92rem] items-center gap-5 px-4 py-3 md:gap-8 md:px-8">
           <Link to="/" search={keep} className="num text-[15px] !font-semibold">SKILL<span className="text-market-text">ATLAS</span></Link>
           <nav aria-label="Main" className="flex gap-4 md:gap-6">
@@ -40,6 +49,7 @@ export function Layout() {
         </div>
       </header>
       <FilterBar />
+      </div>
       <SelectionProvider><main className="pb-16"><Outlet /></main></SelectionProvider>
       {job !== undefined && <JobPanel key={job} id={job} onClose={() => change({ job: undefined })} />}
       {settings && <SettingsDrawer tab={settings} onTab={t => change({ settings: t })} onClose={() => change({ settings: undefined })} />}

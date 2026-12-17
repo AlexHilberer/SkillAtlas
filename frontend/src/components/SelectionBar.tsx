@@ -24,9 +24,9 @@ export function SelectionBar({ jobs, of, filter }: { jobs: number; of: number; f
   const keep = () => { change(onlyFilters(Object.assign({}, ...movable.map(m => m[1])))); movable.forEach(m => s.clear(m[0])) }
   const many = [...new Set(s.picks.map(p => p.dim))].filter(dim => values(dim).length > MOST_TAGS)
   return (
-    <div role="status" className={`sticky top-[57px] z-20 -mx-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-page/95 px-4 py-2 text-xs backdrop-blur md:mx-0 md:px-0 ${s.isEmpty ? 'text-muted' : ''}`}>
+    <div role="status" className={`sticky top-[var(--top,57px)] z-20 -mx-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-page/95 px-4 py-2 text-xs backdrop-blur md:mx-0 md:px-0 ${s.isEmpty ? 'text-muted' : ''}`}>
       <span className="num text-sm">{s.isEmpty ? plural(of, 'job') : <><span className="text-lg">{jobs}</span><span className="text-muted"> of {plural(of, 'job')}</span></>}</span>
-      {s.isEmpty ? <span>Click anything in the charts to see only those jobs. Combine as many as you like, on every tab.</span> : <>
+      {s.isEmpty ? <span className="hidden sm:inline">Click anything in the charts to see only those jobs. Combine as many as you like, on every tab.</span> : <>
         {s.picks.filter(p => !many.includes(p.dim)).map(p => <button key={`${p.dim}${p.value}`} className="chip !border-ink font-mono hover:bg-line" aria-label={`Remove ${p.label} from the selection`} onClick={() => s.toggle(p)}>
           {NAMES[p.dim] && <span className="text-muted">{NAMES[p.dim]}</span>}{p.label}<Icon name="close" className="size-3" /></button>)}
         {many.map(dim => <button key={dim} className="chip !border-ink font-mono hover:bg-line" aria-label={`Remove ${NAMES[dim] ?? dim} from the selection`} onClick={() => s.clear(dim)}>
