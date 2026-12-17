@@ -93,7 +93,7 @@ def merge_companies(db, keep: Company, drop: Company) -> None:
 
 
 def require_ad_languages(db, posting_id: int | None = None) -> None:
-    """Whoever writes an ad in a language expects C1 in it. A job advertised in several languages needs each of them."""
+    """Whoever writes an ad in a language expects at least B2 in it. A job advertised in several languages needs each of them."""
     written = f"""
         WITH written AS (
             SELECT id AS posting_id, language FROM silver_posting WHERE language IS NOT NULL
@@ -107,6 +107,6 @@ def require_ad_languages(db, posting_id: int | None = None) -> None:
         WHERE l.posting_id = w.posting_id AND l.importance = 'alternative' AND l.language <> w.language""")), params)
     db.execute(text(written.format("""
         INSERT INTO posting_language (posting_id, language, level, importance)
-        SELECT w.posting_id, w.language, 'C1', 'required' FROM written w WHERE true""") + """
+        SELECT w.posting_id, w.language, 'B2', 'required' FROM written w WHERE true""") + """
         ON CONFLICT (posting_id, language) DO UPDATE
-        SET level = greatest(posting_language.level, 'C1'), importance = 'required'"""), params)
+        SET level = greatest(posting_language.level, 'B2'), importance = 'required'"""), params)

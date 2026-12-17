@@ -14,7 +14,7 @@ const LISTS = ['searches', 'industries', 'sites', 'cities', 'languages', 'skills
 type List = typeof LISTS[number]
 const NAMES: Record<List, [label: string, all: string, hint?: string]> = {
   searches: [t('Search term'), t('All terms'), t('The search that found the job')], industries: [t('Industry'), t('All industries')], sites: [t('Source'), t('All sources')], cities: [t('Place'), t('All places')],
-  languages: [t('Languages'), t('All languages'), t('Hides jobs that need a language you did not tick. The language of the ad counts as C1.')], skills: [t('Skills'), t('All skills'), t('Jobs that name at least one of them')],
+  languages: [t('Languages'), t('All languages'), t('Hides jobs that need a language you did not tick. The language of the ad counts as B2.')], skills: [t('Skills'), t('All skills'), t('Jobs that name at least one of them')],
 }
 
 function optionsOf(f: Filters): Record<List, Option[]> {

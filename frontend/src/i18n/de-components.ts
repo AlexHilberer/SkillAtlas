@@ -14,8 +14,8 @@ export const DE_COMPONENTS: Record<string, string> = {
   'Search term': 'Suchbegriff', 'All terms': 'Alle Begriffe', 'The search that found the job': 'Die Suche, die den Job gefunden hat',
   Industry: 'Branche', 'All industries': 'Alle Branchen', Source: 'Quelle', 'All sources': 'Alle Quellen', Place: 'Ort', 'All places': 'Alle Orte',
   Languages: 'Sprachen', 'All languages': 'Alle Sprachen',
-  'Hides jobs that need a language you did not tick. The language of the ad counts as C1.':
-    'Blendet Jobs aus, die eine Sprache verlangen, die du nicht angehakt hast. Die Sprache der Anzeige zählt als C1.',
+  'Hides jobs that need a language you did not tick. The language of the ad counts as B2.':
+    'Blendet Jobs aus, die eine Sprache verlangen, die du nicht angehakt hast. Die Sprache der Anzeige zählt als B2.',
   Skills: 'Skills', 'All skills': 'Alle Skills', 'Jobs that name at least one of them': 'Jobs, die mindestens einen davon nennen',
   'Not recorded': 'Nicht erfasst', '{label}: {n} chosen': '{label}: {n} ausgewählt', Filters: 'Filter', 'Posted in the last': 'Veröffentlicht in den letzten',
   Level: 'Level', Work: 'Arbeitsmodell', 'Skills and more': 'Skills und mehr', 'Show jobs': 'Jobs anzeigen', 'Active filters': 'Aktive Filter',

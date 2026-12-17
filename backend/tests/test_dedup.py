@@ -102,7 +102,7 @@ def test_translated_ad_with_the_same_title_is_merged(db):
     resolve_with_embeddings(db)
     assert db.scalar(select(func.count()).select_from(Posting)) == 1
     spoken = {row.language: (row.level, row.importance) for row in db.scalars(select(PostingLanguage))}
-    assert spoken['de'] == spoken['en'] == ('C1', 'required'), 'the job is advertised in both languages'
+    assert spoken['de'][1] == spoken['en'][1] == 'required' and spoken['en'][0] == 'B2', 'the job is advertised in both languages'
 
 
 def test_translated_ad_with_another_title_waits_for_review(db):
@@ -161,6 +161,6 @@ def test_splitting_off_the_ad_that_supplied_the_text_takes_its_language_along(db
     db.commit()
     extract(db)
     spoken = lambda ad: {row.language for row in db.scalars(select(PostingLanguage).where(  # noqa: E731
-        PostingLanguage.posting_id == db.get(PostingSource, ad.id).posting_id, PostingLanguage.level == 'C1', PostingLanguage.importance == 'required'))}
-    assert 'de' in spoken(german) and 'en' not in spoken(german)
+        PostingLanguage.posting_id == db.get(PostingSource, ad.id).posting_id, PostingLanguage.level >= 'B2', PostingLanguage.importance == 'required'))}
+    assert 'de' in spoken(german), 'the German text itself asks for English, so only the English job loses German'
     assert 'en' in spoken(english) and 'de' not in spoken(english)

@@ -23,8 +23,8 @@ export const DE_PAGES: Record<string, string> = {
   Skills: 'Skills', 'My fit': 'Meine Passung', Market: 'Markt', Conditions: 'Bedingungen', History: 'Verlauf', Jobs: 'Jobs',
   // Conditions
   'Required languages': 'Geforderte Sprachen',
-  'The most common combinations a job requires. The language of an ad counts as required at C1.':
-    'Die häufigsten Kombinationen, die ein Job fordert. Die Sprache einer Anzeige gilt als gefordert auf C1.',
+  'The most common combinations a job requires. The language of an ad counts as required at B2.':
+    'Die häufigsten Kombinationen, die ein Job fordert. Die Sprache einer Anzeige gilt als gefordert auf B2.',
   Level: 'Level', 'Share of jobs per level': 'Anteil der Jobs je Level', 'Minimum experience': 'Mindesterfahrung',
   'Years of experience an ad asks for': 'Jahre Erfahrung, die eine Anzeige verlangt', 'Years of experience': 'Jahre Erfahrung',
   'Where the work happens': 'Wo gearbeitet wird', 'One square is one percent of the jobs': 'Ein Quadrat ist ein Prozent der Jobs',

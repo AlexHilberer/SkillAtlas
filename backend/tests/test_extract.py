@@ -100,9 +100,9 @@ def test_title_and_location_keys():
     assert parse_location('Luxembourg')['name'] == 'Unspecified'
 
 
-def test_every_ad_language_is_required_at_c1(db):
+def test_every_ad_language_is_required_at_b2(db):
     _, _, spoken = process(db, GERMAN.replace('Deutsch', 'Sprache') + '\n\n' + ENGLISH)
-    assert spoken['de'] == spoken['en'] == ('C1', 'required')
+    assert spoken['de'] == spoken['en'] == ('B2', 'required')
 
 
 @pytest.mark.parametrize(('text', 'expected'), [

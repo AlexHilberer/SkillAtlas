@@ -148,7 +148,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - `company_override` and review decisions always win over scraped or model values.
 - `fact_fit` is separate from `fact_posting`, so statistics don't compute fit scores.
 - Search terms (`search_role`) find ads and can be filtered by (`bronze_posting_search` records which term found an ad). They are not job categories.
-- The language of an ad is required at C1, in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
+- The language of an ad is required at B2 (a higher stated level stays), in each language if a job has several ads. `postings.require_ad_languages` enforces it after extraction and merging.
 - All endpoints share one filter, `JobFilter` in `api/common.py`. `/api/history` ignores its period. The default period is 30 days, in `PERIOD_DAYS` and in `navigation.ts`.
 - The deep dive has two separate layers: filters (address, stored) and the chart selection (memory only, parameters `s_*`, `ChartSelection` in `api/common.py`). A chart ignores its own selection. Skill charts are the exception, except for junior against senior and the pairs. `jobs` follows the selection, `base` never does.
 - Job types come from the title by ordered rules (`signals.JOB_TYPES`, first match wins). `cli migrate` updates stored jobs, so a rule change needs no scrape. The type can't be corrected by hand.
@@ -164,7 +164,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
 - A search term and a place each choose their job boards (`search_role.sites`, `search_location.sites`, all three by default, edited in Settings). A board searches a term at a place only if both chose it. A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. Every search covers at most the last 48 hours (`MAX_WINDOW_HOURS`), only `backfill` reaches further. LinkedIn work and the other sites strictly alternate (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), and an item waits until its site has rested. LinkedIn work is first all searches, then the page of every posting in `bronze_detail_queue` (pending, done, gave_up), one by one: a blocked LinkedIn request waits 60 s, then twice as long each time, at most 300 s (a page is tried five more times, a search twice) and a page stays queued if it stays blocked. `scrape()` in `pipeline/scrape.py` is the scheduler, `pipeline/linkedin_details.py` holds the queue.
 - Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
-- Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet. Every job gets a class, however few skills it names (`0012`); a missing language or any other gap rules out qualified.
+- Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet. Every job gets a class, however few skills it names (`0012`); a missing language or any other gap rules out qualified, and a missing language allows stretch only above 90 % required coverage (`0018`).
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
 - The CSP allows no outside resources. Fonts and map are bundled.
 

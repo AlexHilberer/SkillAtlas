@@ -30,7 +30,7 @@ export const DE_COMMON: Record<string, string> = {
   Qualified: 'Qualifiziert', Stretch: 'Knapp', 'Not yet': 'Noch nicht', Unclear: 'Unklar',
   'You have at least 60% of the required skills and meet the language, experience and degree requirements':
     'Du hast mindestens 60 % der geforderten Skills und erfüllst Sprache, Erfahrung und Abschluss',
-  'You have at least 40% of the required skills, with at most one other gap': 'Du hast mindestens 40 % der geforderten Skills und höchstens eine weitere Lücke',
+  'You have at least 40% of the required skills and at most one gap, over 90% if a language is missing': 'Du hast mindestens 40 % der geforderten Skills und höchstens eine Lücke, über 90 %, wenn eine Sprache fehlt',
   'Too many required skills or conditions are missing': 'Zu viele geforderte Skills oder Bedingungen fehlen',
   'The ad has no text yet, so it cannot be judged': 'Die Anzeige hat noch keinen Text und lässt sich nicht beurteilen',
   Overqualified: 'Überqualifiziert', 'Needs {n}+ years': 'Braucht {n}+ Jahre',

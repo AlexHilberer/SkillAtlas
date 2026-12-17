@@ -91,7 +91,7 @@ The score sorts. Whether someone is qualified is decided by rules that can be re
 | Result | Rule |
 |---|---|
 | Qualified | at least 60 % of the required skills, and languages, experience and degree fit |
-| Stretch | at least 40 % of the required skills, at most one other gap, so a missing language allows at most this |
+| Stretch | at least 40 % of the required skills and at most one gap. With a missing language, more than 90 % of the required skills: qualified needs the level the ad asks for |
 | Not yet | everything else, also a job that names no technical skill |
 
 **What to learn next** is a counterfactual: for every missing skill it counts the jobs that would become "qualified" with exactly this one skill more. That differs from the most demanded missing skill.

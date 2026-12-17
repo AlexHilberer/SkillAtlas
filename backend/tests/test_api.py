@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
-from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, Run, SearchLocation, SearchRole, SkillDecision
+from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, PostingSkill, Run, SearchLocation, SearchRole, Skill, SkillDecision
 from app.pipeline import run as daily
 from app.pipeline import scrape
 from app.taxonomy import find_skill
@@ -396,3 +396,8 @@ def test_few_skills_still_get_a_class_and_a_missing_language_caps_at_stretch(cli
     db.commit()
     jobs = {j['id']: j['qualification'] for j in client.get('/api/jobs').json()['jobs']}
     assert jobs.pop(french.id) == 'stretch' and list(jobs.values()) == ['qualified']
+    db.add(PostingSkill(posting_id=french.id, skill_id=db.scalar(select(Skill.id).where(Skill.name == 'SQL')), importance='required',
+                        dictionary_version=french.extracted_version))
+    db.commit()
+    assert {j['id']: j['qualification'] for j in client.get('/api/jobs').json()['jobs']}[french.id] == 'not_yet', \
+        'a missing language needs more than 90 % of the required skills for stretch'
