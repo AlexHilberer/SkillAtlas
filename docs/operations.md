@@ -61,6 +61,8 @@ Any scheduler works, for example cron at 06:15:
 15 6 * * * cd /path/to/SkillAtlas && docker compose run --rm -T jobs >> /var/log/skillatlas.log 2>&1
 ```
 
+Every log line of a job board's lane starts with what it is doing, also JobSpy's own lines, for example `[linkedin | Data Engineer | Saarland | try 2/5 | from row 20 | 30 h back] response status code 429` or `[jobslu | page jl-289588 | try 3/5]`. A search or page that goes wrong logs a warning with the next wait on every try, the last try logs how the search ended.
+
 | Command | Effect |
 |---|---|
 | `docker compose run --rm jobs` | the daily run |

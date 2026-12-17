@@ -130,6 +130,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `packages/jobslu/`, `stepstone/`, `moovijob/` | Own small libraries per board: search and job pages, Chrome TLS fingerprint via curl_cffi, a pause between requests. Installed into the jobs image from `requirements-jobs.txt` |
 | `backend/app/pipeline/jobs_lu.py`, `stepstone_de.py`, `moovijob_lu.py`, `detail_queue.py` | Those boards in the pipeline (`OWN` in `scrape.py`; place per search, rows like JobSpy's) and the page queue they share with LinkedIn |
 | `backend/app/pipeline/` | Daily run: `scrape` lanes with `processing.py` passes (`clean` + `dedup` → `extract` → `embed` → `discover`) next to them, then `purge`, driven by `run.py` |
+| `backend/app/pipeline/lane_log.py` | Prefixes every log line of a scrape lane, JobSpy's too, with board, search, try and window (`set_lane`, installed by `cli.py`) |
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the LLM judge them |
 | `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, limits per run, no token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |

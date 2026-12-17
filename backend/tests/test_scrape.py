@@ -295,3 +295,23 @@ def test_an_unreadable_page_counts_as_a_page_without_text(monkeypatch):
     page = Job(id='a/one', url='u', title='A', location='Metz', country='FR', description='Text')
     monkeypatch.setattr(moovijob_lu, 'client', lambda: SimpleNamespace(details=lambda job_id: page))
     assert moovijob_lu.fetch_one('mj-a/one') == ({'description': 'Text', 'location': 'Metz, France'}, False)
+
+
+def test_log_lines_name_the_board_search_and_try(db, run, monkeypatch, caplog):
+    import logging
+
+    from app.pipeline import lane_log
+
+    def fetch(site, *a):
+        logging.getLogger('jobspy.linkedin').error('response status code 429')
+        return [], 'status code 429'
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    monkeypatch.setattr(scrape, '_sleep_until', lambda *a: None)
+    caplog.handler.addFilter(lane_log.LaneFilter())
+    with caplog.at_level(logging.INFO):
+        scrape.scrape(db, get_settings(), run.id, sites=('linkedin',))
+    lines = [f'{r.lane}{r.getMessage()}' for r in caplog.records]
+    term, place = db.scalars(select(SearchRole.term).order_by(SearchRole.id)).first(), db.scalars(select(SearchLocation.name).order_by(SearchLocation.id)).first()
+    assert f'[linkedin | {term} | {place} | try 1/5 | 48 h back] response status code 429' in lines, 'JobSpy\'s own line too'
+    assert any(line.startswith(f'[linkedin | {term} | {place} | try 2/5') and 'next try in' in line for line in lines)
+    assert any(line.startswith(f'[linkedin | {term} | {place} | try 5/5') and line.endswith('failed, 0 rows, 0 new: status code 429') for line in lines)

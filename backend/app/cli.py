@@ -13,6 +13,7 @@ from sqlalchemy import text
 
 from .config import REPO_ROOT, get_settings
 from .db import engine, session_scope
+from .pipeline import lane_log
 
 MIGRATION_LOCK_ID = 715002
 
@@ -35,8 +36,9 @@ def migrate() -> None:
 
 
 def main(args: list[str]) -> int:
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
+    logging.basicConfig(level=logging.INFO, format=lane_log.FORMAT)
     logging.getLogger('alembic.runtime.plugins').setLevel(logging.WARNING)
+    lane_log.install()
     backfill = int(args[1]) if args[:1] == ['backfill'] and len(args) in (2, 3) and args[1].isdigit() else None
     sites = tuple(args[2].split(',')) if backfill and len(args) == 3 else None
     if sites and not set(sites) <= {'linkedin', 'indeed', 'glassdoor', 'jobslu', 'stepstone', 'moovijob'}:  # the backend image has no JobSpy, so SITES is not imported here

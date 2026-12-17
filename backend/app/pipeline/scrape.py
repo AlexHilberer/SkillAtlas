@@ -17,6 +17,7 @@ from ..db import SessionLocal
 from ..models import BronzePosting, DetailQueue, PostingSearch, RunSearch, SearchLocation, SearchRole
 from .browser import use_chrome_for_linkedin
 from . import jobs_lu, moovijob_lu, stepstone_de
+from .lane_log import set_lane
 from .detail_queue import enqueue_missing, jobspy_fetcher, pending, read_page
 from .rows import clean_row
 
@@ -63,6 +64,7 @@ def _lane(site: str, turns: list, settings, run_id: int, backfill_days: int | No
         stop.set()  # the other lanes end at their next turn
         raise
     finally:
+        set_lane()
         db.close()
 
 
@@ -84,6 +86,7 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
         if stop.is_set():
             break
         if turn.kind == 'page':
+            set_lane(site, f'page {turn.posting.source_id}', f'try {turn.attempt + 1}/{MAX_TRIES}')
             fetch_one = fetch_one or QUEUED[site]()
             outcome = read_page(db, turn.entry, turn.posting, fetch_one)
             work.set()
@@ -98,6 +101,7 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
                 totals['details'] += 1
                 totals['details_waiting'] -= 1
             elif outcome == 'blocked' and turn.attempt + 1 < MAX_TRIES:
+                log.warning('blocked, %d pages blocked in a row, next try in %.0f s', blocked_pages, wait)
                 turn.attempt += 1
                 turns.insert(0, turn)
             elif outcome == 'blocked':
@@ -108,6 +112,8 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
                                     started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
                                     hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
         search = turn.search
+        set_lane(site, turn.role.term, turn.location.name, f'try {turn.attempt + 1}/{MAX_TRIES}',
+                 f'from row {search.rows}' if search.rows else None, f'{search.hours_old} h back')
         if failures_in_a_row >= 2:
             search.status, search.error = 'skipped', f'{site} failed twice in a row'
         else:
@@ -122,6 +128,8 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
                 wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak, MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25) if bad_streak else 0
             ready_at = time.monotonic() + wait
             if search.status != 'ok' and turn.attempt + 1 < MAX_TRIES:
+                log.warning('%s, %d rows, %d new so far, %d bad searches in a row, next try in %.0f s: %s', search.status,
+                            search.rows, search.new_rows, bad_streak, wait, search.error)
                 turn.attempt += 1
                 turns.insert(0, turn)
                 continue
@@ -131,8 +139,8 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
         work.set()
         totals['scraped'] += search.rows
         totals['new_sources'] += search.new_rows
-        log.info('%s | %s | %s: %s, %d rows, %d new %s', site, turn.role.term, turn.location.name, search.status,
-                 search.rows, search.new_rows, search.error or '')
+        (log.info if search.status == 'ok' else log.warning)('%s, %d rows, %d new%s', search.status, search.rows, search.new_rows,
+                                                             f': {search.error}' if search.error else '')
     return totals
 
 
@@ -175,7 +183,7 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
     try:
         rows, error = fetch(search.site, role.term, location, search.hours_old, max(1, settings.results_per_search - offset), offset)
     except Exception as e:  # any JobSpy failure concerns only this search
-        log.exception('search failed')
+        log.exception('search raised')
         rows, error = [], f'{type(e).__name__}: {e}'
     search.rows, search.error = max(search.rows, offset + len(rows)), None
     db.execute(select(BronzePosting.id).where(BronzePosting.site == search.site, BronzePosting.source_id.in_([str(r['id']) for r in rows]))
