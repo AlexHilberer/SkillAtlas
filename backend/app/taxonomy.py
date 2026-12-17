@@ -25,12 +25,6 @@ SEARCH_LOCATIONS = [
      'indeed_location': None, 'radius_km': 40, 'sites': ['linkedin', 'indeed', 'glassdoor', 'jobslu', 'moovijob']},
     {'name': 'Trier', 'linkedin_location': 'Trier, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
      'indeed_location': 'Trier', 'radius_km': 40, 'sites': GERMAN_BOARDS},
-    {'name': 'Kaiserslautern', 'linkedin_location': 'Kaiserslautern, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Kaiserslautern', 'radius_km': 40, 'sites': GERMAN_BOARDS},
-    {'name': 'Koblenz', 'linkedin_location': 'Koblenz, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Koblenz', 'radius_km': 40, 'sites': GERMAN_BOARDS},
-    {'name': 'Landau', 'linkedin_location': 'Landau in der Pfalz, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Landau in der Pfalz', 'radius_km': 40, 'sites': GERMAN_BOARDS},
 ]
 
 

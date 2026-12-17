@@ -171,6 +171,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
 - Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet. Every job gets a class, however few skills it names (`0012`); a missing language or any other gap rules out qualified, and a missing language allows stretch only above 90 % required coverage (`0018`).
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
+- The map shows Saarland, Luxembourg and the Trier region (frame in `charts/projection.ts`, `ON_MAP` in `api/overview.py`). Towns outside count as "without a town on this map".
 - The CSP allows no outside resources. Fonts and map are bundled.
 
 ## Conventions

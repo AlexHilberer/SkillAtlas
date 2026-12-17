@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
@@ -46,6 +46,10 @@ def test_overview_counts_every_day_and_places_cities(client, db):
     data = client.get('/api/overview').json()
     assert len(data['daily']) == 30 and [d['jobs'] for d in data['daily'][-4:]] == [1, 0, 0, 1]
     assert {c['name']: round(c['lat']) for c in data['cities']} == {'Saarbrücken': 49, 'Luxembourg': 50}
+    db.execute(update(City).where(City.name == 'Saarbrücken').values(lat=49.44, lon=7.77))  # where Kaiserslautern is
+    db.commit()
+    moved = client.get('/api/overview').json()
+    assert [c['name'] for c in moved['cities']] == ['Luxembourg'] and moved['without_place'] == data['without_place'] + 1, 'off the map'
     assert 'AWS' in [p['name'] for p in data['platforms']] and 'AWS' not in [s['name'] for s in data['skills']]
 
 

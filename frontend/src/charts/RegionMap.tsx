@@ -8,9 +8,9 @@ import { t } from '../i18n'
 import { coordinates, mapView } from './projection'
 import { useGlide, useTerrain } from './useTerrain'
 
-type Area = Feature & { properties: { name: string; group: 'saarland' | 'luxembourg' | 'palatinate' | 'neighbour' } }
+type Area = Feature & { properties: { name: string; group: 'saarland' | 'luxembourg' | 'trier' | 'neighbour' } }
 const AREAS = (region as unknown as FeatureCollection).features as Area[]
-const COUNTRY_LABELS: [string, number, number][] = [[t('LUXEMBOURG'), 6.05, 49.93], ['SAARLAND', 6.98, 49.5], [t('PALATINATE'), 7.85, 49.3], ['TRIER', 6.72, 49.9], ['KOBLENZ', 7.6, 50.42]]
+const COUNTRY_LABELS: [string, number, number][] = [[t('LUXEMBOURG'), 6.05, 49.93], ['SAARLAND', 6.98, 49.5], ['TRIER', 6.72, 49.9]]
 const NEIGHBOURS: [string, number, number][] = [[t('FRANCE'), 6.5, 49.12], [t('BELGIUM'), 5.62, 50.02], ['HUNSRÜCK', 7.5, 50.0]]
 const NOTHING = new Map<number, number>()
 const NEW_DAYS = 7
@@ -81,7 +81,7 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
   const line = live ? 'animate-draw' : 'opacity-0'
   return (
     <div ref={frame} className="relative h-[34rem] md:h-[clamp(36rem,54vw,52rem)]">
-      <svg ref={svg} id="region-map" viewBox={`0 0 ${view.width} ${view.height}`} className="block h-full w-full" role="group" aria-label={t('Map of Saarland, Luxembourg and Rhineland-Palatinate with the number of jobs per town')}
+      <svg ref={svg} id="region-map" viewBox={`0 0 ${view.width} ${view.height}`} className="block h-full w-full" role="group" aria-label={t('Map of Saarland, Luxembourg and the Trier region with the number of jobs per town')}
            onPointerMove={follow} onPointerLeave={() => { cross.current!.style.opacity = '0' }}>
         <defs>
           {(['x', 'y'] as const).map(axis => {

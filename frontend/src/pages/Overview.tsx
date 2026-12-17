@@ -53,7 +53,7 @@ function Hero({ d, live, onIntro }: { d: Overview; live: boolean; onIntro: () =>
     <section className="relative overflow-hidden">
       <div className="pointer-events-none relative z-10 px-4 pt-8 md:absolute md:inset-x-0 md:top-0 md:mx-auto md:flex md:h-[clamp(36rem,54vw,52rem)] md:max-w-[92rem] md:flex-col md:justify-center md:px-8 md:pt-0 [&>*]:md:max-w-[34%]">
         <h1><span className="num block text-[6.5rem] leading-[.85] !tracking-[-.07em] md:text-[clamp(8rem,13vw,13rem)]" aria-label={String(shown)}>{count}</span>
-          <span className="mt-5 block max-w-sm text-lg leading-snug text-muted md:text-xl">{t('data, AI and platform jobs posted in Saarland, Luxembourg and Rhineland-Palatinate {when}', { when })}</span></h1>
+          <span className="mt-5 block max-w-sm text-lg leading-snug text-muted md:text-xl">{t('data, AI and platform jobs posted in Saarland, Luxembourg and the Trier region {when}', { when })}</span></h1>
         {live && <dl className="mt-8 grid max-w-md animate-rise grid-cols-2 gap-x-8 gap-y-5 [animation-delay:500ms]">
           {facts.map(([label, value]) => <div key={label} className="border-l border-market pl-3"><dd className="num text-2xl">{value}</dd><dt className="sub">{label}</dt></div>)}
         </dl>}

@@ -30,4 +30,13 @@ def test_existing_ads_get_the_term_and_place_that_were_running(db):
     command.upgrade(config, 'head')
     found = db.execute(select(PostingSearch.bronze_id, PostingSearch.search_role_id, PostingSearch.search_location_id)).all()
     assert {ad: role for ad, role, _ in found} == expected and {place for *_, place in found} == {location.id}
-    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 18 * 6, 'every term at every place'
+    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 18 * 3, 'every term at every place'
+
+
+def test_only_saarland_luxembourg_and_trier_are_searched(db):
+    config = Config(str(REPO_ROOT / 'backend' / 'alembic.ini'))
+    command.downgrade(config, '0022')
+    assert {'Kaiserslautern', 'Koblenz', 'Landau'} <= set(db.scalars(select(SearchLocation.name)))
+    command.upgrade(config, 'head')
+    db.expire_all()
+    assert set(db.scalars(select(SearchLocation.name))) == {'Saarland', 'Luxembourg', 'Trier'}

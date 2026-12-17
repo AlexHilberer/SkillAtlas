@@ -6,6 +6,8 @@ from ..db import get_db
 from .common import NOT_SET, SEARCH_NAME, JobFilter, rows
 
 router = APIRouter(prefix='/api')
+# The map frame in projection.ts with a small margin; towns outside count as without a town on the map.
+ON_MAP = 'ci.lon BETWEEN 5.65 AND 7.5 AND ci.lat BETWEEN 49.05 AND 50.45'
 DEMAND = """
     SELECT s.id, s.name, s.kind, s.category, count(*) AS jobs, count(*) FILTER (WHERE b.importance = 'required') AS required,
            EXISTS (SELECT 1 FROM profile_skill u WHERE u.skill_id = s.id) AS known
@@ -43,12 +45,12 @@ def overview(f: JobFilter = Depends(), db: Session = Depends(get_db)):
             SELECT ci.id, ci.name, ci.country, ci.lat, ci.lon, count(*) AS jobs, count(DISTINCT p.company_id) AS companies,
                    array_agg(current_date - p.posted_on ORDER BY p.posted_on DESC) AS ages
             FROM {jobs} JOIN bridge_posting_city b ON b.posting_id = p.id JOIN dim_city ci ON ci.id = b.city_id
-            WHERE {f.where} AND ci.lat IS NOT NULL
+            WHERE {f.where} AND {ON_MAP}
             GROUP BY 1, 2, 3, 4, 5 ORDER BY jobs DESC, ci.name""", **f.params),
         'without_place': rows(db, f"""
             SELECT count(*) AS n FROM {jobs} WHERE {f.where} AND NOT EXISTS (
                 SELECT 1 FROM bridge_posting_city b JOIN dim_city ci ON ci.id = b.city_id
-                WHERE b.posting_id = p.id AND ci.lat IS NOT NULL)""", **f.params)[0]['n']}
+                WHERE b.posting_id = p.id AND {ON_MAP})""", **f.params)[0]['n']}
 
 
 @router.get('/filters')

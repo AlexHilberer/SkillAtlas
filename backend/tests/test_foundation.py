@@ -18,7 +18,7 @@ def test_seed_is_loaded_once(db):
     taxonomy.sync(db)
     assert db.scalar(select(func.count()).select_from(Skill)) == count
     assert db.get(DictionaryState, 1).version == 1
-    assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg', 'Trier', 'Kaiserslautern', 'Koblenz', 'Landau'}
+    assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg', 'Trier'}
 
 
 def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):

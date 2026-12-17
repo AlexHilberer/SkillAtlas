@@ -29,10 +29,7 @@ NATURAL_EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/
 GEONAMES = 'https://download.geonames.org/export/dump/{}.zip'
 COUNTRIES = {'DE': 'Germany', 'LU': 'Luxembourg', 'FR': 'France', 'BE': 'Belgium'}
 SAARLAND = {'Regionalverband Saarbrücken', 'Merzig-Wadern', 'Neunkirchen', 'Saarlouis', 'Saarpfalz-Kreis', 'St. Wendel'}
-PALATINATE = {'Trier', 'Trier-Saarburg', 'Eifelkreis Bitburg-Prüm', 'Vulkaneifel', 'Bernkastel-Wittlich', 'Birkenfeld', 'Kusel',
-              'Kaiserslautern', 'Donnersbergkreis', 'Pirmasens', 'Zweibrücken', 'Südwestpfalz', 'Landau in der Pfalz', 'Südliche Weinstraße',
-              'Neustadt an der Weinstraße', 'Bad Dürkheim', 'Germersheim', 'Koblenz', 'Mayen-Koblenz', 'Neuwied', 'Rhein-Lahn-Kreis',
-              'Cochem-Zell', 'Rhein-Hunsrück-Kreis'}
+TRIER = {'Trier', 'Trier-Saarburg', 'Eifelkreis Bitburg-Prüm', 'Vulkaneifel', 'Bernkastel-Wittlich'}
 
 
 def get(url: str) -> bytes:
@@ -63,10 +60,10 @@ def build_map() -> None:
     found = set()
     for f in features_of(GERMANY):
         name = f['properties']['gen']
-        group = 'saarland' if name in SAARLAND else 'palatinate' if name in PALATINATE else 'neighbour'
+        group = 'saarland' if name in SAARLAND else 'trier' if name in TRIER else 'neighbour'
         areas.append((name, group, shape(f['geometry'])))
         found.add(name)
-    if missing := (SAARLAND | PALATINATE) - found:
+    if missing := (SAARLAND | TRIER) - found:
         raise SystemExit(f'districts not found: {missing}')
     cantons: dict[str, list] = {}
     for f in features_of(LUXEMBOURG):

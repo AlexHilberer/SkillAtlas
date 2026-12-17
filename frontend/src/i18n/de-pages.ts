@@ -5,8 +5,8 @@ export const DE_PAGES: Record<string, string> = {
   'repeated ads removed': 'doppelte Anzeigen entfernt',
   'in the last 10 years': 'in den letzten 10 Jahren', 'in the last {n} days': 'in den letzten {n} Tagen', 'since {date}': 'seit {date}',
   'from {from} to {to}': 'vom {from} bis {to}',
-  'data, AI and platform jobs posted in Saarland, Luxembourg and Rhineland-Palatinate {when}':
-    'Daten-, KI- und Plattform-Jobs im Saarland, in Luxemburg und Rheinland-Pfalz, ausgeschrieben {when}',
+  'data, AI and platform jobs posted in Saarland, Luxembourg and the Trier region {when}':
+    'Daten-, KI- und Plattform-Jobs im Saarland, in Luxemburg und der Region Trier, ausgeschrieben {when}',
   'Contour lines show how many jobs are nearby. Pulsing towns have new jobs this week.':
     'Höhenlinien zeigen, wie viele Jobs in der Nähe sind. Pulsierende Orte haben diese Woche neue Jobs.',
   '{jobs} without a town on this map.': '{jobs} ohne Ort auf dieser Karte.', 'Last updated {time}': 'Zuletzt aktualisiert {time}',
