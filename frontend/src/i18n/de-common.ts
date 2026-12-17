@@ -32,7 +32,7 @@ export const DE_COMMON: Record<string, string> = {
     'Du hast mindestens 60 % der geforderten Skills und erfüllst Sprache, Erfahrung und Abschluss',
   'You have at least 40% of the required skills, with at most one other gap': 'Du hast mindestens 40 % der geforderten Skills und höchstens eine weitere Lücke',
   'Too many required skills or conditions are missing': 'Zu viele geforderte Skills oder Bedingungen fehlen',
-  'The posting names fewer than three skills, so it cannot be judged': 'Die Anzeige nennt weniger als drei Skills und lässt sich nicht beurteilen',
+  'The ad has no text yet, so it cannot be judged': 'Die Anzeige hat noch keinen Text und lässt sich nicht beurteilen',
   Overqualified: 'Überqualifiziert', 'Needs {n}+ years': 'Braucht {n}+ Jahre',
   '{n}+ years of experience': '{n}+ Jahre Erfahrung', '{degree} degree': 'Abschluss {degree}',
   // Numbers and sentences

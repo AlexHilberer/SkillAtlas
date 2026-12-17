@@ -36,7 +36,7 @@ export const QUALIFICATION: Record<Qualification, { label: string; hint: string;
   qualified: { label: t('Qualified'), hint: t('You have at least 60% of the required skills and meet the language, experience and degree requirements'), className: 'border-you/60 text-you-text' },
   stretch: { label: t('Stretch'), hint: t('You have at least 40% of the required skills, with at most one other gap'), className: 'border-market/60 text-market-text' },
   not_yet: { label: t('Not yet'), hint: t('Too many required skills or conditions are missing'), className: 'border-unfit/70 text-unfit-text' },
-  unclear: { label: t('Unclear'), hint: t('The posting names fewer than three skills, so it cannot be judged'), className: 'border-faint/60 text-muted' },
+  unclear: { label: t('Unclear'), hint: t('The ad has no text yet, so it cannot be judged'), className: 'border-faint/60 text-muted' },
 }
 
 export const shortDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })

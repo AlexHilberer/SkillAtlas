@@ -6,8 +6,8 @@ import { QUALIFICATION } from '../../format'
 import { t } from '../../i18n'
 import { useSelection } from './selection'
 
-const ORDER = ['qualified', 'stretch', 'not_yet', 'unclear'] as const
-const COLOUR = { qualified: 'bg-you', stretch: 'bg-market', not_yet: 'bg-unfit', unclear: 'hatched' }
+const ORDER = ['qualified', 'stretch', 'not_yet'] as const
+const COLOUR = { qualified: 'bg-you', stretch: 'bg-market', not_yet: 'bg-unfit' }
 
 export function FitTab({ d }: { d: DeepDive }) {
   const s = useSelection()
@@ -19,7 +19,7 @@ export function FitTab({ d }: { d: DeepDive }) {
     <>
       <Card open title={t('Your position')} className="lg:col-span-6" onBlank={() => s.clear('fit')}>
         <div className="flex h-5 gap-0.5" aria-hidden>{ORDER.map(k => <span key={k} className={`min-w-0 cursor-pointer transition-[flex-grow,opacity] duration-500 ${COLOUR[k]} ${s.uses('fit') && !s.has('fit', k) ? 'opacity-40' : ''}`} data-pick style={{ flexGrow: value(k).jobs, flexBasis: 0 }} onClick={() => toggle(k)} />)}</div>
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">{ORDER.map(k => (
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-3">{ORDER.map(k => (
           <button key={k} aria-pressed={s.has('fit', k)} onClick={() => toggle(k)} className={`flex flex-col border-l-2 p-3 text-left hover:bg-surface-2 ${s.has('fit', k) ? 'border-ink bg-surface-2' : 'border-transparent'} ${s.uses('fit') && !s.has('fit', k) ? 'opacity-50' : ''}`}>
             <span className="num block text-4xl">{value(k).jobs}{value(k).jobs !== value(k).base && <span className="text-base text-faint"> {t('of {n}', { n: value(k).base })}</span>}</span><span className="mt-1 block text-sm"><i className={`mr-2 inline-block size-2.5 ${COLOUR[k]}`} />{QUALIFICATION[k].label}</span><span className="sub mt-1 block max-w-60">{QUALIFICATION[k].hint}</span></button>))}</div>
       </Card>
