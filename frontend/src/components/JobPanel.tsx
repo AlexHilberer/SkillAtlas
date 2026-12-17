@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type JobDetail } from '../api'
-import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, safeUrl, siteName } from '../format'
+import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, siteName } from '../format'
 import { t } from '../i18n'
 import { Drawer } from './Drawer'
 import { Icon } from './Icon'
 import { PostingText } from './PostingText'
 import { Score } from './Score'
+import { SourceLinks } from './SourceLinks'
 import { ErrorText, LanguageList, Loaded, QualificationBadge } from './ui'
 
 export function JobPanel({ id, onClose }: { id: number; onClose: () => void }) {
@@ -35,7 +36,7 @@ function Content({ j }: { j: JobDetail }) {
         <p className="mt-1 text-sm text-muted">{t('Posted {date}', { date: day(j.posted_on) })}{inactive && <> · <span className="text-unfit-text">{t('Inactive')}</span></>}</p>
       </header>
       <div className="mt-5 flex flex-wrap gap-2">
-        {j.sources.map((s, i) => <a key={s.id} href={safeUrl(s.url)} target="_blank" rel="noreferrer" className="btn">{t('Open on {site}', { site: siteName(s.site) })}{j.sources.filter(o => o.site === s.site).length > 1 && t(', ad {n}', { n: j.sources.slice(0, i + 1).filter(o => o.site === s.site).length })}<Icon name="external" className="size-3.5" /></a>)}
+        <SourceLinks sources={j.sources} />
         {inactive
           ? <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />{t('Undo')}</button>
           : <button className="btn-light" disabled={status.isPending} title={t('Removes the job from your recommendations. It stays in the statistics.')} onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />{t('Mark as inactive')}</button>}

@@ -74,14 +74,19 @@ export type Company = {
 export type CompanyDetail = Omit<Company, 'jobs' | 'cities'> & {
   scraped: Override & { industry_raw: string | null }; override: Override; aliases: string[]; skills: { name: string; jobs: number }[]
 }
-export type Decision = { term: string; display: string; verdict: string; target: string | null; kind: Kind | null; confidence: number; postings: number; status: string; decided_by: string }
+export type Hint = { action: string; why: string } & Record<string, string | number | null>
+export type Source = { site: string; url: string | null }
+export type Decision = { term: string; display: string; verdict: string; target: string | null; kind: Kind | null; confidence: number; postings: number; status: string; decided_by: string; hint: Hint }
 export type Duplicate = {
   posting_a: number; posting_b: number; text_similarity: number; cosine: number | null; title_a: string; title_b: string
   company_a: string | null; company_b: string | null; language_a: string | null; language_b: string | null
+  same_company: boolean; same_title: boolean; sources_a: Source[]; sources_b: Source[]; hint: Hint
 }
-export type OffTopic = { title_key: string; title: string; confidence: number; decided_by: string; jobs: number }
-export type LevelSuggestion = { id: number; title: string; company: string | null; level: string }
+export type OffTopic = { title_key: string; title: string; confidence: number; decided_by: string; jobs: number; avg_skills: number | null; hint: Hint }
+export type LevelSuggestion = { id: number; title: string; company: string | null; level: string; years_min: number | null; sources: Source[]; hint: Hint }
 export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[]; off_topic: OffTopic[]; off_topic_pending: OffTopic[]; level_suggestions: LevelSuggestion[] }
+export type TermExample = { id: number; title: string; company: string | null; before: string; match: string; after: string; sources: Source[] }
+export type TitleJob = { id: number; title: string; company: string | null; start: string | null; sources: Source[] }
 export type SearchRole = { id: number; term: string; enabled: boolean; sites: string[] }
 export type SearchLocation = { id: number; name: string; linkedin_location: string; indeed_country: string; indeed_location: string | null; radius_km: number; enabled: boolean; sites: string[] }
 export type Searches = { roles: SearchRole[]; locations: SearchLocation[] }
@@ -142,6 +147,8 @@ export const api = {
   review: () => req<Review>('GET', '/api/review'),
   accept: (t: string, body: { target: string; kind: Kind }) => req<Review>('POST', `/api/decisions/${term(t)}/accept`, body),
   reject: (t: string) => req<Review>('POST', `/api/decisions/${term(t)}/reject`),
+  examples: (t: string) => req<TermExample[]>('GET', `/api/decisions/${term(t)}/examples`),
+  titleJobs: (key: string) => req<TitleJob[]>('GET', `/api/titles/${term(key)}/jobs`),
   onTopic: (key: string) => req<Review>('POST', `/api/titles/${term(key)}/on-topic`),
   hideTitle: (key: string) => req<Review>('POST', `/api/titles/${term(key)}/hide`),
   answerLevel: (id: number, answer: 'accept' | 'reject') => req<Review>('POST', `/api/jobs/${id}/level/${answer}`),

@@ -12,7 +12,7 @@ const CONTENT: Record<SettingsTab, () => React.ReactNode> = { profile: ProfileSe
 export function SettingsDrawer({ tab, onTab, onClose }: { tab: SettingsTab; onTab: (t: SettingsTab) => void; onClose: () => void }) {
   const Content = CONTENT[tab]
   return (
-    <Drawer label={t('Settings')} onClose={onClose}>
+    <Drawer label={t('Settings')} onClose={onClose} wide={tab === 'review'}>
       <h2 className="num text-2xl">{t('Settings')}</h2>
       <div className="mb-6 mt-5 flex gap-5 overflow-x-auto border-b border-line" role="tablist">
         {SETTINGS_TABS.map(t => <button key={t} role="tab" aria-selected={t === tab} onClick={() => onTab(t)}

@@ -43,6 +43,19 @@ export const DE_SETTINGS: Record<string, string> = {
   'Skill name for {term}': 'Skill-Name für {term}', 'Type of {term}': 'Typ von {term}', Accept: 'Akzeptieren', Ignore: 'Ignorieren',
   ', in {language}': ', auf {language}', '{p}% same wording': '{p} % gleicher Wortlaut', ', {p}% same meaning': ', {p} % gleiche Bedeutung',
   'Same job': 'Gleicher Job', 'Different jobs': 'Verschiedene Jobs',
+  // Review rows
+  'Recommended: accept': 'Empfehlung: akzeptieren', 'Recommended: ignore': 'Empfehlung: ignorieren', 'No clear recommendation': 'Keine klare Empfehlung',
+  'Recommended: keep': 'Empfehlung: behalten', 'Recommended: hide': 'Empfehlung: ausblenden', 'Recommended: same job': 'Empfehlung: gleicher Job', 'Recommended: different jobs': 'Empfehlung: verschiedene Jobs',
+  Details: 'Details', 'Only here:': 'Nur hier:',
+  'Found in {n} ads, the model is {p}% sure.': 'In {n} Anzeigen gefunden, das Modell ist zu {p} % sicher.', 'Found in only {n} ads.': 'Nur in {n} Anzeigen gefunden.',
+  'Found in only {n} ad.': 'Nur in {n} Anzeige gefunden.', 'Found in {n} ads.': 'In {n} Anzeigen gefunden.',
+  'Its jobs name {n} skills on average.': 'Seine Jobs nennen im Schnitt {n} Skills.', 'No skills found in its jobs.': 'In seinen Jobs wurden keine Skills gefunden.',
+  'The ad asks for {years} years, which fits {implied}.': 'Die Anzeige verlangt {years} Jahre, das passt zu {implied}.',
+  'No years stated, and mid-level is the model’s default guess.': 'Keine Jahre genannt, und Mid-level ist der Standardtipp des Modells.', 'No years stated.': 'Keine Jahre genannt.',
+  'Same company and title, {meaning}% same meaning.': 'Gleiche Firma und gleicher Titel, {meaning} % gleiche Bedeutung.',
+  'Little in common: {text}% same wording.': 'Wenig gemeinsam: {text} % gleicher Wortlaut.', '{text}% same wording, not conclusive.': '{text} % gleicher Wortlaut, nicht eindeutig.',
+  'The text of these ads is no longer stored.': 'Der Text dieser Anzeigen ist nicht mehr gespeichert.', 'The text of this ad is no longer stored.': 'Der Text dieser Anzeige ist nicht mehr gespeichert.',
+  '{n} years of experience asked': '{n} Jahre Erfahrung verlangt',
   // Searches
   Netherlands: 'Niederlande', Austria: 'Österreich', Switzerland: 'Schweiz',
   'Searches per run: {counts}. A job board searches an active term at an active place if both selected it.':
