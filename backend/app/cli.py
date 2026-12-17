@@ -1,6 +1,7 @@
 """Commands:
   python -m app.cli run                          migrate, then the whole daily run
   python -m app.cli backfill 90                  the daily run, but every search reaches back 90 days
+  python -m app.cli backfill 90 indeed,glassdoor the same, only on the named job boards
   python -m app.cli process                      the daily run without scraping
   python -m app.cli migrate                      create or update the tables
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
@@ -36,11 +37,15 @@ def migrate() -> None:
 def main(args: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
     logging.getLogger('alembic.runtime.plugins').setLevel(logging.WARNING)
-    backfill = int(args[1]) if len(args) == 2 and args[0] == 'backfill' and args[1].isdigit() else None
+    backfill = int(args[1]) if args[:1] == ['backfill'] and len(args) in (2, 3) and args[1].isdigit() else None
+    sites = tuple(args[2].split(',')) if backfill and len(args) == 3 else None
+    if sites and not set(sites) <= {'linkedin', 'indeed', 'glassdoor'}:  # the backend image has no JobSpy, so SITES is not imported here
+        print(f'unknown job board in {args[2]}, choose from linkedin, indeed, glassdoor')
+        return 2
     if args in (['run'], ['process']) or backfill:
         from .pipeline.run import run_daily
         migrate()
-        status = run_daily(get_settings(), with_scrape=args != ['process'], backfill_days=backfill)
+        status = run_daily(get_settings(), with_scrape=args != ['process'], backfill_days=backfill, sites=sites)
         print(f'run finished: {status}')
         return 1 if status == 'failed' else 0
     if args == ['migrate']:

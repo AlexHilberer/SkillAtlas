@@ -120,6 +120,41 @@ def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monk
     assert (first.status, first.rows, first.new_rows) == ('ok', 25, 30)
 
 
+def test_a_backfill_can_be_limited_to_some_boards(db, run, monkeypatch):
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id, backfill_days=90, sites=('indeed', 'glassdoor'))
+    assert not searches(db, 'linkedin') and {s.hours_old for s in searches(db, 'indeed') + searches(db, 'glassdoor')} == {90 * 24}
+
+
+def test_a_search_is_tried_five_times_at_most(db, run, monkeypatch):
+    calls = []
+
+    def fetch(site, *a):
+        calls.append(site)
+        return [], ('status code 429' if site == 'linkedin' else None)
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id)
+    assert calls.count('linkedin') == 2 * scrape.MAX_TRIES, 'two failed searches, then the rest is skipped'
+
+
+def test_a_search_that_gets_further_counts_its_tries_again(db, run, monkeypatch):
+    calls = []
+
+    def fetch(site, term, location, hours_old, limit, offset=0):
+        if site != 'linkedin':
+            return [], None
+        calls.append(offset)
+        if len(calls) <= 8:
+            return [row('linkedin', len(calls) * 10 + n) for n in range(10)], 'status code 429'
+        return [], None
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id)
+    assert calls[:9] == [0, 10, 20, 30, 40, 50, 60, 70, 80]
+    assert searches(db, 'linkedin')[0].status == 'ok'
+
+
 def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):
     monkeypatch.setattr(get_settings(), 'linkedin_block_wait_seconds', 60)
     linkedin_calls = []

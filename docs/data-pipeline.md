@@ -36,9 +36,9 @@ flowchart TB
 
 Every search covers the time since it last succeeded completely, plus six hours of overlap, at most 48 hours. Only `backfill` reaches further back. The state lives in `run_search`, one row per term, region and board. Each search term and each place choose their boards; a board searches a term at a place only if both chose it, for example LinkedIn only in Saarland and Luxembourg.
 
-- **A blocked search is retried in the same run.** A `partial` or `failed` search is tried up to two more times, after waits that double with every bad search in a row on that board. A partial LinkedIn search starts again at the page that failed. Only the status `ok` moves the window forward, so the next run covers the period again.
+- **A blocked search is retried in the same run.** A `partial` or `failed` search is tried at most five times in a row, after waits that double with every bad search in a row on that board. A try that brings new rows, such as another LinkedIn page, starts the count of tries again, the wait does not shrink until a search ends `ok`. A partial LinkedIn search starts again at the page that failed. Only the status `ok` moves the window forward, so the next run covers the period again.
 - **An ad is never stored twice.** Bronze is keyed by board and the board's own id. A second sighting updates `last_seen`, which later decides whether a job is still online.
-- **LinkedIn and the other boards take turns.** The order is LinkedIn, Indeed, LinkedIn, Glassdoor and so on, so LinkedIn rests after every request. After a 429 it waits one minute, then twice as long each time, at most five minutes.
+- **Each board runs at its own pace.** LinkedIn waits one minute after a 429, then twice as long each time, at most five minutes; Indeed and Glassdoor run straight through. The processing of stored ads runs next to the boards.
 - **Descriptions wait in a queue.** LinkedIn lists ads without their text. Each one goes into `bronze_detail_queue`, and its page is read after all searches. A page that stays blocked after five more tries stays queued for the next run. After three days the ad is processed without its text.
 - **Two failures in a row** skip the rest of that board. The other boards are not affected.
 - **A gap of more than 48 hours is not caught up** by the daily run. After a longer outage, run `backfill`.

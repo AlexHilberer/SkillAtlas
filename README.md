@@ -78,7 +78,7 @@ flowchart LR
 ## Engineering highlights
 
 - **Entity resolution.** MinHash text signatures, fuzzy titles and embeddings decide step by step whether two ads are the same job. Each decision is stored with rule and score, and can be undone.
-- **Incremental and patient.** Every search remembers its last success and covers only the time since. LinkedIn and the other boards take turns, blocked searches are retried with growing waits, and missing descriptions wait in a queue in Postgres until LinkedIn answers.
+- **Incremental and patient.** Every search remembers its last success and covers only the time since. each board runs at its own pace, blocked searches are retried with growing waits, and missing descriptions wait in a queue in Postgres until LinkedIn answers.
 - **Extraction without a model call per ad.** Section detection, a skill dictionary and rules for German, English and French separate "required" from "nice to have".
 - **A dictionary that learns.** Statistics find unknown terms, a small LLM call judges them, and all stored ads are read again with the larger vocabulary.
 - **Honest statistics.** Differences between groups are tested, small samples are penalised with a Wilson bound, and missing values appear as "Not stated".

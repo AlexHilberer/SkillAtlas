@@ -24,16 +24,16 @@ SITES = ('indeed', 'glassdoor', 'linkedin')  # also the choices of SearchRole.si
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
 MAX_WINDOW_HOURS = 48
 OVERLAP_HOURS = 6
-RETRIES = 2            # a search that did not end ok is tried up to two more times, each time after a longer wait
+MAX_TRIES = 5          # a search or page is tried five times in a row, a search that got further starts counting again
 MAX_BACKOFF_STEPS = 5  # the wait doubles with every search in a row that went wrong, up to 32 pauses
-PAGE_RETRIES = 5       # a blocked LinkedIn page is tried up to five more times
 MAX_BLOCK_WAIT_FACTOR = 5  # the wait after a 429 stops growing at this multiple of the first one
 LOG_EVERY = 20
 LINKEDIN_PAGE = 10     # results per LinkedIn page in JobSpy
 KM_PER_MILE = 1.609
 
 
-def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_one=None, work: threading.Event | None = None) -> dict:
+def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_one=None, work: threading.Event | None = None,
+           sites: tuple[str, ...] | None = None) -> dict:
     """One lane per job board, each at its own pace. `work` is set whenever a lane has stored something new."""
     roles = db.scalars(select(SearchRole).where(SearchRole.enabled).order_by(SearchRole.id)).all()
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
@@ -41,9 +41,9 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
         db.expunge(item)  # the lanes only read them, each with a session of its own
     pairs = [(role, location) for location in locations for role in roles]
     # A board searches a term at a place only if both chose it.
-    lanes = {site: [Turn(site, *pair) for pair in pairs if site in pair[0].sites and site in pair[1].sites] for site in SITES}
+    lanes = {site: [Turn(site, *pair) for pair in pairs if site in pair[0].sites and site in pair[1].sites] for site in SITES if sites is None or site in sites}
     work, stop = work or threading.Event(), threading.Event()
-    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+    with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
         futures = [pool.submit(_lane, site, turns, settings, run_id, backfill_days, fetch_one, work, stop) for site, turns in lanes.items()]
     totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
     for future in futures:
@@ -93,11 +93,11 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
             if outcome == 'done':
                 totals['details'] += 1
                 totals['details_waiting'] -= 1
-            elif outcome == 'blocked' and turn.attempt < PAGE_RETRIES:
+            elif outcome == 'blocked' and turn.attempt + 1 < MAX_TRIES:
                 turn.attempt += 1
                 turns.insert(0, turn)
             elif outcome == 'blocked':
-                log.warning('linkedin page %s stays queued, still blocked after %d tries', turn.posting.source_id, PAGE_RETRIES + 1)
+                log.warning('linkedin page %s stays queued, still blocked after %d tries', turn.posting.source_id, MAX_TRIES)
             continue
         if turn.search is None:
             turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,
@@ -107,14 +107,17 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
         if failures_in_a_row >= 2:
             search.status, search.error = 'skipped', f'{site} failed twice in a row'
         else:
+            rows_before = search.rows
             _search(db, settings, search, turn.role, turn.location)
+            if search.rows > rows_before:
+                turn.attempt = 0
             bad_streak = 0 if search.status == 'ok' else bad_streak + 1
             if site == 'linkedin':
                 wait = _block_wait(settings, bad_streak) if bad_streak else settings.search_pause_seconds * random.uniform(0.75, 1.25)
             else:  # the fast boards only slow down after a search that went wrong
                 wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak, MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25) if bad_streak else 0
             ready_at = time.monotonic() + wait
-            if search.status != 'ok' and turn.attempt < RETRIES:
+            if search.status != 'ok' and turn.attempt + 1 < MAX_TRIES:
                 turn.attempt += 1
                 turns.insert(0, turn)
                 continue

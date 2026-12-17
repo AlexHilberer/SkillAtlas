@@ -71,15 +71,15 @@ def test_a_page_is_read_once_and_its_text_is_kept(db, run):
     assert calls == ['linkedin-1']
 
 
-def test_a_blocked_page_is_tried_five_more_times_after_waits_from_one_to_five_minutes(db, run, clock, monkeypatch):  # noqa: F811
+def test_a_blocked_page_is_tried_five_times_after_waits_from_one_to_five_minutes(db, run, clock, monkeypatch):  # noqa: F811
     monkeypatch.setattr(get_settings(), 'linkedin_block_wait_seconds', 60)
     add(db, 'linkedin', 1, description=None)
     times = []
     fetch_one = lambda source_id: times.append(clock[0]) or BLOCKED  # noqa: E731
     scrape.scrape(db, get_settings(), run.id, fetch_one=fetch_one)
-    assert [b - a for a, b in zip(times, times[1:])] == [60, 120, 240, 300, 300]
+    assert [b - a for a, b in zip(times, times[1:])] == [60, 120, 240, 300]
     entry = db.scalar(select(DetailQueue))
-    assert (entry.status, entry.attempts, entry.last_error) == ('pending', 6, 'blocked')
+    assert (entry.status, entry.attempts, entry.last_error) == ('pending', 5, 'blocked')
 
 
 def test_the_next_page_is_tried_when_one_stays_blocked(db, run, clock):  # noqa: F811
@@ -88,7 +88,7 @@ def test_the_next_page_is_tried_when_one_stays_blocked(db, run, clock):  # noqa:
     calls = []
     fetch_one = lambda source_id: calls.append(source_id) or (BLOCKED if source_id == 'linkedin-2' else PAGE)  # noqa: E731
     scrape.scrape(db, get_settings(), run.id, fetch_one=fetch_one)
-    assert calls == ['linkedin-2'] * 6 + ['linkedin-1']
+    assert calls == ['linkedin-2'] * 5 + ['linkedin-1']
     assert queued(db, 'done') == {'linkedin-1'} and queued(db, 'pending') == {'linkedin-2'}
 
 
