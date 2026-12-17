@@ -111,6 +111,17 @@ def test_details_stop_when_blocked_for_good(db):
     assert result == {'details': 0, 'details_waiting': 9} and len(calls) == 5
 
 
+def test_details_log_their_progress(db, monkeypatch, caplog):
+    monkeypatch.setattr('app.pipeline.linkedin_details.time.sleep', lambda s: None)
+    for n in range(45):
+        scrape.store(db, 'linkedin', row('linkedin', n, description=None))
+    db.commit()
+    with caplog.at_level('INFO', logger='app.linkedin'):
+        fetch_details(db, get_settings(), lambda i: ({'description': 'SQL', 'salary_source': None}, False))
+    lines = [r.getMessage() for r in caplog.records if 'linkedin details' in r.getMessage()]
+    assert len(lines) == 2 and lines[0].startswith('linkedin details: 20 tried, 19 fetched')
+
+
 def test_fetch_reads_errors_from_jobspy_attributes(monkeypatch):
     import jobspy
     import pandas as pd

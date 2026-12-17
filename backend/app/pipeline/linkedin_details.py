@@ -13,6 +13,7 @@ PASSES = 3
 BLOCK_PAUSE_FACTOR = 4
 MAX_BLOCKS_IN_A_ROW = 5
 GIVE_UP_AFTER_DAYS = 3
+LOG_EVERY = 20
 
 
 def missing_description():
@@ -30,11 +31,14 @@ def fetch_details(db, settings, fetch_one=None) -> dict:
     waiting.sort(key=lambda b: (b.payload.get('date_posted') or '', b.id), reverse=True)
     fetch_one = fetch_one or _jobspy_fetcher()
     queue = waiting[:settings.linkedin_details_per_run]
-    done = blocked_in_a_row = 0
+    done = blocked_in_a_row = tried = 0
     for _ in range(PASSES):
         blocked_ones = []
         for posting in queue:
             details, blocked = fetch_one(posting.source_id)
+            tried += 1
+            if tried % LOG_EVERY == 0:
+                log.info('linkedin details: %d tried, %d fetched, %d queued', tried, done, len(queue))
             if details.get('description'):
                 posting.payload = {**posting.payload, **_clean_row(details)}
                 posting.processed = False
