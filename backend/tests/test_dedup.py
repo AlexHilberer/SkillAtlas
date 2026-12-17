@@ -118,6 +118,20 @@ def test_a_merge_that_removes_the_pairs_of_a_dropped_job_does_not_stop_the_pass(
     assert db.scalar(select(func.count()).select_from(Posting)) == 2, 'the pairs of a dropped ad are gone with it'
 
 
+def test_the_language_is_noted_for_a_text_that_arrived_after_the_row_was_loaded(db):
+    from app.db import SessionLocal
+    from app.pipeline.dedup import _note_languages
+    store(db, 'jobslu', payload(1, id='jl-1', description=None))
+    db.commit()
+    bronze = db.scalar(select(BronzePosting))
+    assert 'description' not in (bronze.payload or {}) or not bronze.payload['description']
+    with SessionLocal() as lane:  # the detail lane reads the page meanwhile
+        lane.get(BronzePosting, bronze.id).payload = {**bronze.payload, 'description': GERMAN}
+        lane.commit()
+    _note_languages(db)
+    assert bronze.languages == ['de']
+
+
 def test_translated_ad_with_another_title_waits_for_review(db):
     assert jobs(db, ('indeed', payload()), ('indeed', payload(2, title='Data Scientist', description=ENGLISH))) == 2
     extract(db)

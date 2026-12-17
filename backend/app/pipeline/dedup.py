@@ -52,8 +52,9 @@ def build_silver(db) -> dict:
 
 
 def _note_languages(db) -> None:
-    for bronze in db.scalars(select(BronzePosting).where(BronzePosting.languages.is_(None), BronzePosting.payload['description'].astext != '')
-                            .order_by(BronzePosting.id)):
+    rows = select(BronzePosting).where(BronzePosting.languages.is_(None), BronzePosting.payload['description'].astext != '')
+    # populate_existing: a lane may have stored the text after this session loaded the row without it
+    for bronze in db.scalars(rows.order_by(BronzePosting.id).execution_options(populate_existing=True)):
         bronze.languages = detect_languages(clean_text(bronze.payload['description']))
     db.flush()
 
