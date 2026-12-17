@@ -24,10 +24,9 @@ export const DE_CHARTS: Record<string, string> = {
     'Ein Vergleich braucht mindestens {n} Junior- und {n} Senior-Jobs. Hier sind es {junior} und {senior}. Wähle einen längeren Zeitraum oder entferne einen Teil der Auswahl.',
   'Junior and intern': 'Junior und Praktikum', 'Senior and lead': 'Senior und Lead',
   '{skill}: {junior} of junior jobs, {senior} of senior jobs': '{skill}: {junior} der Junior-Jobs, {senior} der Senior-Jobs',
-  'No clear difference in these jobs.': 'Kein klarer Unterschied in diesen Jobs.',
-  '← {n} pp more often junior': '← {n} Pp. häufiger bei Junior', 'more often senior {n} pp →': 'häufiger bei Senior {n} Pp. →', 'junior / senior': 'Junior / Senior',
-  'Hatched bars may be chance.': 'Schraffierte Balken können Zufall sein.', 'Asked of both': 'Bei beiden gefragt',
-  'About the same share at every level': 'Etwa gleicher Anteil auf jedem Level',
+  'Asked more of juniors': 'Bei Junior öfter gefragt', 'Learn these to get in': 'Damit kommst du rein', 'Asked of both': 'Bei beiden gefragt',
+  'About the same share': 'Etwa gleicher Anteil', 'Asked more of seniors': 'Bei Senior öfter gefragt', 'Learn these to move up': 'Damit kommst du weiter',
+  'No clear case in these jobs.': 'In diesen Jobs kein klarer Fall.',
   // Map, intro and timeline
   'Play the intro again': 'Intro noch einmal abspielen', ROME: 'ROM', BRUSSELS: 'BRÜSSEL', STRASBOURG: 'STRASSBURG', COLOGNE: 'KÖLN',
   'View {km} km wide': 'Sicht {km} km breit', 'Zoom from the globe to the region': 'Zoom vom Globus in die Region',
