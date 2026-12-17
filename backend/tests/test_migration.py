@@ -29,4 +29,4 @@ def test_existing_ads_get_the_term_that_was_running(db):
     command.downgrade(config, '0003')
     command.upgrade(config, 'head')
     assert dict(db.execute(select(PostingSearch.bronze_id, PostingSearch.search_role_id)).all()) == expected
-    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 19
+    assert db.execute(text('SELECT count(*) FROM dim_search')).scalar() == 18

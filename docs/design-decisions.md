@@ -39,7 +39,7 @@ The decisions that shape SkillAtlas, each with the reason and the price.
 | | |
 |---|---|
 | Decision | Every search stores its own result, and the next time window follows from it. |
-| Why | Any scheduler works, missed days are made up for, and a blocked board repeats only what is missing. |
+| Why | Any scheduler works, a missed day is made up for, and a blocked board repeats only what is missing. The window is capped at 48 hours, so a long outage needs a `backfill`. |
 | Price | More bookkeeping than a fixed "last 24 hours". |
 
 ### Three containers, split by dependency and secret

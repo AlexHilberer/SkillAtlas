@@ -79,7 +79,7 @@ export type Duplicate = {
   company_a: string | null; company_b: string | null; language_a: string | null; language_b: string | null
 }
 export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[] }
-export type SearchRole = { id: number; term: string; enabled: boolean }
+export type SearchRole = { id: number; term: string; enabled: boolean; sites: string[] }
 export type SearchLocation = { id: number; name: string; linkedin_location: string; indeed_country: string; indeed_location: string | null; radius_km: number; enabled: boolean }
 export type Searches = { roles: SearchRole[]; locations: SearchLocation[] }
 export type Me = { enabled: boolean; user: { name: string | null; email: string | null } | null }

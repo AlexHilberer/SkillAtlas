@@ -121,6 +121,7 @@ erDiagram
     search_role ||--o{ run_search : ""
     search_location ||--o{ run_search : ""
     bronze_posting ||--o{ bronze_posting_search : "found by"
+    bronze_posting ||--o| bronze_detail_queue : "page still to read"
     search_role ||--o{ bronze_posting_search : ""
     bronze_posting ||--o| silver_posting_source : "merged into"
     silver_posting ||--|{ silver_posting_source : "rule, score"
@@ -141,6 +142,7 @@ erDiagram
 - **Lineage.** `silver_posting_source` links every ad to its job with the rule and score of the match. Any number in a chart can be traced back to ads and their original address.
 - **Company names** are resolved through `company_alias`. Merging two companies in the app moves the aliases, so future ads land on the right one.
 - **Vectors** are stored next to the job (`vector(512)`, pgvector). There is no vector index: exact comparison is fast enough for this size and has no recall loss.
+- **The LinkedIn queue** `bronze_detail_queue` holds one row per ad whose page must still be read, with `pending`, `done` or `gave_up` and the number of attempts. It survives a crashed or blocked run.
 - **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen. A repost after that is a new job.
 
 ## Dictionary

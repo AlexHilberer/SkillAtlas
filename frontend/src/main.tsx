@@ -32,7 +32,7 @@ function App() {
   if (me.isError || me.data === null) {
     const error = LOGIN_ERRORS[new URLSearchParams(location.search).get('error') ?? '']
     return (
-      <main className="grid min-h-screen place-items-center p-4">
+      <main className="grid h-dvh place-items-center overflow-hidden p-4">
         <div className="w-full max-w-sm text-center">
           <h1 className="num text-4xl">SKILL<span className="text-market-text">ATLAS</span></h1>
           {me.isError ? <p role="alert" className="mt-6 text-sm text-bad">The server cannot be reached. Reload the page in a moment.</p>

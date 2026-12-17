@@ -7,7 +7,6 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.models import BronzePosting, PostingSearch, Run, RunSearch, SearchRole
 from app.pipeline import scrape
-from app.pipeline.linkedin_details import fetch_details
 
 
 def row(site='indeed', n=1, **kw):
@@ -35,16 +34,81 @@ def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, r
     assert totals['new_sources'] == 2, 'one on Indeed, one on Glassdoor'
 
 
-def test_window_reaches_back_to_the_last_successful_search(db, run, monkeypatch):
+@pytest.fixture
+def clock(monkeypatch):
+    """Time only moves when the scraper waits, and the random spread of the waits is off."""
+    now = [0.0]
+    monkeypatch.setattr(scrape, 'time', SimpleNamespace(monotonic=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s)))
+    monkeypatch.setattr(scrape.random, 'uniform', lambda a, b: 1.0)
+    return now
+
+
+def test_linkedin_and_the_others_strictly_alternate(db, run, monkeypatch):
+    sites = []
+    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: sites.append(site) or ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    searches_of_linkedin = sites.count('linkedin')
+    assert sites[:2 * searches_of_linkedin:2] == ['linkedin'] * searches_of_linkedin
+    assert 'linkedin' not in sites[1:2 * searches_of_linkedin:2] and sites[1:6:2] == ['indeed', 'glassdoor', 'indeed']
+
+
+def test_a_term_is_searched_only_by_the_job_boards_it_chose(db, run, monkeypatch):
+    first = db.scalars(select(SearchRole).order_by(SearchRole.id)).first()
+    first.sites = ['indeed']
+    db.commit()
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    used = {site: {s.search_role_id for s in searches(db, site)} for site in ('linkedin', 'indeed', 'glassdoor')}
+    assert first.id in used['indeed'] and first.id not in used['linkedin'] | used['glassdoor']
+
+
+def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monkeypatch):
+    calls = []
+
+    def fetch(site, term, location, hours_old, limit, offset=0):
+        if site != 'linkedin':
+            return [], None
+        calls.append((limit, offset))
+        if len(calls) == 1:
+            return [row('linkedin', n) for n in range(25)], 'status code 429'
+        return [row('linkedin', 100 + n) for n in range(5)], None
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id)
+    first = searches(db, 'linkedin')[0]
+    assert calls[:2] == [(get_settings().results_per_search, 0), (get_settings().results_per_search - 20, 20)]
+    assert (first.status, first.rows, first.new_rows) == ('ok', 25, 30)
+
+
+def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):
+    monkeypatch.setattr(get_settings(), 'linkedin_block_wait_seconds', 60)
+    linkedin_calls = []
+
+    def fetch(site, *a):
+        if site != 'linkedin':
+            return [], None
+        linkedin_calls.append(clock[0])
+        return ([row('linkedin')], None) if len(linkedin_calls) >= 3 else ([], 'status code 429')
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id)
+    assert {s.status for s in searches(db, 'linkedin')} == {'ok'}
+    assert linkedin_calls[1] - linkedin_calls[0] == 60 and linkedin_calls[2] - linkedin_calls[1] == 120
+
+
+def test_window_reaches_back_to_the_last_successful_search_but_not_past_48_hours(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id)
     first = searches(db, 'indeed')[0]
-    assert first.hours_old == scrape.MAX_WINDOW_HOURS
+    assert first.hours_old == scrape.MAX_WINDOW_HOURS == 48
     first.started_at = datetime.now(timezone.utc) - timedelta(hours=49.5)
     db.add(RunSearch(run_id=run.id, search_role_id=first.search_role_id, search_location_id=first.search_location_id,
                      site='indeed', status='failed', hours_old=1, started_at=datetime.now(timezone.utc)))
     db.commit()
-    assert scrape._window_hours(db, first.search_role_id, first.search_location_id, 'indeed') == 56
+    assert scrape._window_hours(db, first.search_role_id, first.search_location_id, 'indeed') == 48
+    first.started_at = datetime.now(timezone.utc) - timedelta(hours=9.5)
+    db.commit()
+    assert scrape._window_hours(db, first.search_role_id, first.search_location_id, 'indeed') == 16
 
 
 def test_sighting_without_description_keeps_the_stored_text(db):
@@ -52,31 +116,6 @@ def test_sighting_without_description_keeps_the_stored_text(db):
     db.commit()
     assert scrape.store(db, 'linkedin', row('linkedin', description=None)) is False
     assert db.scalar(select(BronzePosting)).payload['description'] == 'Python'
-
-
-def test_details_are_retried_later_and_fetched_once(db):
-    for n in (1, 2):
-        scrape.store(db, 'linkedin', row('linkedin', n, description=None))
-    db.commit()
-    calls = []
-
-    def fetch_one(source_id):
-        calls.append(source_id)
-        blocked = calls.count(source_id) == 1 and source_id == 'linkedin-1'
-        return ({}, True) if blocked else ({'description': 'SQL', 'salary_source': None}, False)
-
-    assert fetch_details(db, get_settings(), fetch_one) == {'details': 2, 'details_waiting': 0}
-    assert calls.count('linkedin-2') == 1 and calls.count('linkedin-1') == 2
-    assert fetch_details(db, get_settings(), fetch_one)['details'] == 0
-
-
-def test_details_stop_when_blocked_for_good(db):
-    for n in range(9):
-        scrape.store(db, 'linkedin', row('linkedin', n, description=None))
-    db.commit()
-    calls = []
-    result = fetch_details(db, get_settings(), lambda i: (calls.append(i) or {}, True))
-    assert result == {'details': 0, 'details_waiting': 9} and len(calls) == 5
 
 
 def test_fetch_reads_errors_from_jobspy_attributes(monkeypatch):
@@ -97,22 +136,10 @@ def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
     assert sorted(terms) == ['AI Engineer', 'Data Engineer']
 
 
-def test_linkedin_terms_take_turns(db, run, monkeypatch):
-    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
-    settings = get_settings()
-    everything = len(db.scalars(select(SearchRole)).all()) * 4
-    done = []
-    for n in range(1, 7):
-        scrape.scrape(db, settings, run.id)
-        done = [(s.search_role_id, s.search_location_id) for s in searches(db, 'linkedin')]
-        assert len(done) == n * settings.linkedin_searches_per_run
-    assert len(set(done)) == everything == 76
-
-
 def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id, backfill_days=90)
-    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == 76
+    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == len(db.scalars(select(SearchRole)).all()) * 4
 
 
 def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):

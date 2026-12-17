@@ -29,6 +29,7 @@ class SearchRole(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     term: Mapped[str] = mapped_column(Text, unique=True)
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
+    sites: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql("'{linkedin,indeed,glassdoor}'"))  # job boards that search it
 
 
 class SearchLocation(Base):
@@ -103,6 +104,17 @@ class BronzePosting(Base):
     first_seen: Mapped[datetime] = timestamp(server_default=func.now())
     last_seen: Mapped[datetime] = timestamp(server_default=func.now())
     __table_args__ = (UniqueConstraint('site', 'source_id'),)
+
+
+class DetailQueue(Base):
+    """LinkedIn postings whose page still has to be read."""
+    __tablename__ = 'bronze_detail_queue'
+    bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)
+    status: Mapped[str] = mapped_column(Text, server_default='pending', index=True)  # pending | done | gave_up
+    attempts: Mapped[int] = mapped_column(Integer, server_default='0')
+    last_error: Mapped[str | None] = mapped_column(Text)
+    queued_at: Mapped[datetime] = timestamp(server_default=func.now())
+    done_at: Mapped[datetime | None] = timestamp()
 
 
 class PostingSearch(Base):

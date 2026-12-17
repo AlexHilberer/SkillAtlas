@@ -11,7 +11,6 @@ from .dedup import build_silver, resolve_with_embeddings
 from .discover import discover
 from .embed import embed_new
 from .extract import extract
-from .linkedin_details import fetch_details
 from .purge import purge
 from .scrape import scrape
 
@@ -64,7 +63,6 @@ def _run(db, settings, with_scrape: bool, backfill_days: int | None) -> str:
 
     if with_scrape:
         step('scrape', lambda: scrape(db, settings, run.id, backfill_days))
-        step('linkedin details', lambda: fetch_details(db, settings))
     step('silver', lambda: build_silver(db))
     step('extract', lambda: extract(db))
     if settings.models_enabled:

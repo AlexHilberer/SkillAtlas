@@ -10,7 +10,7 @@ flowchart TB
         L[LinkedIn]
     end
     Sources --> S["<b>scrape</b><br/>19 terms x 4 regions x 3 boards"]
-    S --> LD["<b>linkedin details</b><br/>missing descriptions, one by one"]
+    S --> LD["<b>linkedin pages</b><br/>queue of missing descriptions, one by one"]
     LD --> B[("<b>Bronze</b><br/>ads as delivered, JSONB")]
     B --> CL["<b>clean + deduplicate</b><br/>MinHash, fuzzy title, city"]
     CL --> SI[("<b>Silver</b><br/>one row per real job")]
@@ -24,8 +24,8 @@ flowchart TB
 
 | Step | Reads | Writes | Code |
 |---|---|---|---|
-| scrape | search terms and places | `bronze_posting`, `run_search` | [`scrape.py`](../backend/app/pipeline/scrape.py) |
-| linkedin details | bronze ads without a description | `bronze_posting` | [`linkedin_details.py`](../backend/app/pipeline/linkedin_details.py) |
+| scrape | search terms with their boards, and places | `bronze_posting`, `run_search` | [`scrape.py`](../backend/app/pipeline/scrape.py) |
+| linkedin pages | `bronze_detail_queue` | `bronze_posting`, `bronze_detail_queue` | [`linkedin_details.py`](../backend/app/pipeline/linkedin_details.py) |
 | silver | unprocessed bronze ads | `silver_posting`, `silver_posting_source`, `silver_company`, `city` | [`clean.py`](../backend/app/pipeline/clean.py), [`dedup.py`](../backend/app/pipeline/dedup.py) |
 | extract | texts that are new or were read with an older dictionary | `posting_skill`, `posting_language`, columns of `silver_posting` | [`skills.py`](../backend/app/pipeline/skills.py), [`signals.py`](../backend/app/pipeline/signals.py) |
 | embed | texts without a vector | `silver_posting.embedding`, `posting_responsibility` | [`embed.py`](../backend/app/pipeline/embed.py) |
@@ -34,12 +34,14 @@ flowchart TB
 
 ## Incremental loading
 
-Every search covers the time since it last succeeded completely, plus six hours of overlap, at most 30 days. The state lives in `run_search`, one row per term, region and board.
+Every search covers the time since it last succeeded completely, plus six hours of overlap, at most 48 hours. Only `backfill` reaches further back. The state lives in `run_search`, one row per term, region and board. Each search term chooses the boards that search it.
 
-- **A blocked search heals itself.** Only the status `ok` moves the window forward. A `partial` or `failed` search is repeated over the same period in the next run.
+- **A blocked search is retried in the same run.** A `partial` or `failed` search is tried up to two more times, after waits that double with every bad search in a row on that board. A partial LinkedIn search starts again at the page that failed. Only the status `ok` moves the window forward, so the next run covers the period again.
 - **An ad is never stored twice.** Bronze is keyed by board and the board's own id. A second sighting updates `last_seen`, which later decides whether a job is still online.
-- **LinkedIn takes turns.** It blocks after a few requests, so a run does 14 of its 76 searches, longest waiting first.
+- **LinkedIn and the other boards take turns.** The order is LinkedIn, Indeed, LinkedIn, Glassdoor and so on, so LinkedIn rests after every request. After a 429 it waits one minute, then twice as long each time, at most five minutes.
+- **Descriptions wait in a queue.** LinkedIn lists ads without their text. Each one goes into `bronze_detail_queue`, and its page is read after all searches. A page that stays blocked after five more tries stays queued for the next run. After three days the ad is processed without its text.
 - **Two failures in a row** skip the rest of that board. The other boards are not affected.
+- **A gap of more than 48 hours is not caught up** by the daily run. After a longer outage, run `backfill`.
 
 ## One row per real job
 
@@ -138,4 +140,4 @@ Statistics do the preselection, the model only judges. A decided term is never a
 | Duration | 2 h 36 min, almost all of it slow, deliberately spaced LinkedIn requests |
 | Processing after the last request | about 2 minutes |
 
-LinkedIn blocked 55 of its 76 searches partly or completely in this run. The other boards completed all 152.
+LinkedIn blocked 55 of its 76 searches partly or completely in this run. The other boards completed all 152. The run used the scheduler before the queue and the strict alternation, which were built to bring this share down.

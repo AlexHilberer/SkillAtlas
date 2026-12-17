@@ -69,7 +69,7 @@ function Details({ p }: { p: Profile }) {
         {Object.entries(LANGUAGES).map(([code, label]) => <Select key={code} label={label} value={draft.languages[code]} onChange={v => setLanguage(code, v)} all="None" options={LEVELS.map(l => [l, l])} />)}
       </div>
       <p className="sub mt-2">B2 is good working knowledge, C1 is fluent, C2 is native. Postings that ask for “fluent” count as C1.</p>
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-2 items-end gap-3">
         <label className="label">Years of experience<input className="input" type="number" min={0} max={60} step={0.5} value={draft.years_experience ?? ''}
                onChange={e => setDraft({ ...draft, years_experience: e.target.value ? Number(e.target.value) : null })} /></label>
         <Select label="Highest degree" value={draft.education ?? undefined} onChange={v => setDraft({ ...draft, education: v ?? null })} all="None" options={Object.entries(EDUCATION)} />

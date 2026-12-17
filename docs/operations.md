@@ -44,7 +44,7 @@ docker compose run -d --name skillatlas-import jobs python -m app.cli backfill 9
 docker logs -f skillatlas-import
 ```
 
-The load runs in the background and takes two to three hours, because LinkedIn is queried slowly on purpose. The jobs appear in the app at the end.
+The load runs in the background and takes a few hours, because LinkedIn is queried slowly on purpose. The jobs appear in the app at the end.
 
 **Move existing data instead.** Into an empty schema, before the first start of the app:
 
@@ -68,7 +68,7 @@ Any scheduler works, for example cron at 06:15:
 | `... jobs python -m app.cli process` | everything except scraping |
 | `... jobs python -m app.cli migrate` | create or update the tables |
 
-The exit code is 1 if every search failed or a step crashed. Blocked searches are shown in **Settings > Searches**. Two runs at the same time are not possible.
+Every search covers the last 48 hours at most, so after an outage of more than two days run `backfill` with the missed days. The exit code is 1 if every search failed or a step crashed. Blocked searches are shown in **Settings > Searches**. Two runs at the same time are not possible.
 
 ## Settings
 
@@ -80,7 +80,8 @@ All settings come from `.env`, see [`.env.example`](../.env.example).
 | `MODEL_ENDPOINT`, `MODEL_API_KEY` | Microsoft Foundry resource. Without them, embeddings and learning are skipped |
 | `MODEL_NAME`, `MODEL_EMBEDDINGS_DEPLOYMENT` | Deployments for the one LLM call and the embeddings |
 | `LLM_DAILY_TOKEN_CAP` | Skips the LLM step when the day's limit would be exceeded |
-| `LINKEDIN_SEARCHES_PER_RUN`, `LINKEDIN_DETAILS_PER_RUN` | How much of LinkedIn one run covers |
+| `SEARCH_PAUSE_SECONDS`, `LINKEDIN_DETAIL_PAUSE_SECONDS` | Pause between two searches and between two LinkedIn pages |
+| `LINKEDIN_BLOCK_WAIT_SECONDS` | Wait after a LinkedIn 429, doubled each time, at most five times as long (60) |
 | `RAW_RETENTION_DAYS` | Raw ads are deleted this long after they were last seen (30) |
 | `TEXT_RETENTION_DAYS` | The same for cleaned descriptions, `0` keeps them |
 | `WEB_BIND`, `WEB_PORT` | Address and port of the web app (`127.0.0.1:8020`) |
@@ -115,5 +116,5 @@ docker compose run --rm -v /path/to/resume.en.yaml:/resume.yaml:ro jobs python -
 ## More job boards or another region
 
 - **Boards:** JobSpy supports more. Add one to `SITES` in [`scrape.py`](../backend/app/pipeline/scrape.py), and it appears in filters and charts by itself.
-- **Search terms and places** are edited in **Settings > Searches**.
+- **Search terms and places** are edited in **Settings > Searches**. Each term chooses the job boards that search it.
 - **The map** covers this region. [`taxonomy/build_geo.py`](../taxonomy/build_geo.py) builds it from the authorities' open data.

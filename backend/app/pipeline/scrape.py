@@ -3,63 +3,119 @@ import hashlib
 import json
 import logging
 import math
+import random
 import time
-from datetime import date, datetime, timezone
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from ..models import BronzePosting, PostingSearch, RunSearch, SearchLocation, SearchRole
+from ..models import BronzePosting, DetailQueue, PostingSearch, RunSearch, SearchLocation, SearchRole
+from .linkedin_details import enqueue_missing, jobspy_fetcher, pending, read_page
+from .rows import clean_row
 
 log = logging.getLogger('app.scrape')
-SITES = ('indeed', 'glassdoor', 'linkedin')
+SITES = ('indeed', 'glassdoor', 'linkedin')  # also the choices of SearchRole.sites
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
-MAX_WINDOW_HOURS = 30 * 24
+MAX_WINDOW_HOURS = 48
 OVERLAP_HOURS = 6
-RETRY_PAUSE_FACTOR = 4
+RETRIES = 2            # a search that did not end ok is tried up to two more times, each time after a longer wait
+MAX_BACKOFF_STEPS = 5  # the wait doubles with every search in a row that went wrong, up to 32 pauses
+PAGE_RETRIES = 5       # a blocked LinkedIn page is tried up to five more times
+MAX_BLOCK_WAIT_FACTOR = 5  # the wait after a 429 stops growing at this multiple of the first one
+LOG_EVERY = 20
+LINKEDIN_PAGE = 10     # results per LinkedIn page in JobSpy
 KM_PER_MILE = 1.609
-DROPPED_FIELDS = {'emails', 'company_logo'}
 
 
-def scrape(db, settings, run_id: int, backfill_days: int | None = None) -> dict:
+def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_one=None) -> dict:
+    """LinkedIn work (first the searches, then the page of every queued posting) and the other boards alternate one to one."""
     roles = db.scalars(select(SearchRole).where(SearchRole.enabled).order_by(SearchRole.id)).all()
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
-    totals = {'scraped': 0, 'new_sources': 0}
-    for site in SITES:
-        failures_in_a_row = 0
-        pairs = [(role, location) for location in locations for role in roles]
-        if site == 'linkedin':
-            pairs = _longest_waiting(db, site, pairs)[:None if backfill_days else settings.linkedin_searches_per_run]
-        for role, location in pairs:
-            search = RunSearch(run_id=run_id, search_role_id=role.id, search_location_id=location.id, site=site,
-                               started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
-                               hours_old=backfill_days * 24 if backfill_days else _window_hours(db, role.id, location.id, site))
-            if failures_in_a_row >= 2:
-                search.status, search.error = 'skipped', f'{site} failed twice in a row'
+    totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
+    pairs = [(role, location) for location in locations for role in roles]
+    linkedin = [Turn('linkedin', *pair) for pair in pairs if 'linkedin' in pair[0].sites]
+    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor') if site in pair[0].sites]
+    ready_at: dict[str, float] = defaultdict(float)
+    bad_streak: dict[str, int] = defaultdict(int)
+    failures_in_a_row: dict[str, int] = defaultdict(int)
+    blocked_pages = tried_pages = 0
+    pages_loaded = False
+    linkedin_next = True
+    while True:
+        if not linkedin and not pages_loaded:
+            enqueue_missing(db)
+            linkedin = [Turn('linkedin', kind='page', entry=entry, posting=posting) for entry, posting in pending(db)]
+            totals['details_waiting'], pages_loaded = len(linkedin), True
+        if not linkedin and not others:
+            return totals
+        turn = (linkedin if linkedin and (linkedin_next or not others) else others).pop(0)
+        linkedin_next = not linkedin_next
+        site = turn.site
+        time.sleep(max(0.0, ready_at[site] - time.monotonic()))
+        if turn.kind == 'page':
+            fetch_one = fetch_one or jobspy_fetcher()
+            outcome = read_page(db, turn.entry, turn.posting, fetch_one)
+            tried_pages += 1
+            if tried_pages % LOG_EVERY == 0:
+                log.info('linkedin pages: %d read, %d fetched, %d waiting', tried_pages, totals['details'], totals['details_waiting'])
+            blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
+            wait = _block_wait(settings, blocked_pages) if blocked_pages else settings.linkedin_detail_pause_seconds * random.uniform(0.75, 1.25)
+            ready_at[site] = time.monotonic() + wait
+            if outcome == 'done':
+                totals['details'] += 1
+                totals['details_waiting'] -= 1
+            elif outcome == 'blocked' and turn.attempt < PAGE_RETRIES:
+                turn.attempt += 1
+                linkedin.insert(0, turn)
+            elif outcome == 'blocked':
+                log.warning('linkedin page %s stays queued, still blocked after %d tries', turn.posting.source_id, PAGE_RETRIES + 1)
+            continue
+        if turn.search is None:
+            turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,
+                                    started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
+                                    hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
+        search = turn.search
+        if failures_in_a_row[site] >= 2:
+            search.status, search.error = 'skipped', f'{site} failed twice in a row'
+        else:
+            _search(db, settings, search, turn.role, turn.location)
+            bad_streak[site] = 0 if search.status == 'ok' else bad_streak[site] + 1
+            if site == 'linkedin':
+                wait = _block_wait(settings, bad_streak[site]) if bad_streak[site] else settings.search_pause_seconds * random.uniform(0.75, 1.25)
             else:
-                _search(db, settings, search, role, location)
-                if search.status == 'failed':
-                    time.sleep(settings.search_pause_seconds * RETRY_PAUSE_FACTOR)
-                    _search(db, settings, search, role, location)
-                failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
-                time.sleep(settings.search_pause_seconds if site == 'linkedin' else settings.search_pause_seconds / 10)
-            db.add(search)
-            db.commit()
-            totals['scraped'] += search.rows
-            totals['new_sources'] += search.new_rows
-            log.info('%s | %s | %s: %s, %d rows, %d new %s', site, role.term, location.name, search.status,
-                     search.rows, search.new_rows, search.error or '')
-    return totals
+                wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak[site], MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25)
+            ready_at[site] = time.monotonic() + wait
+            if search.status != 'ok' and turn.attempt < RETRIES:
+                turn.attempt += 1
+                (linkedin if site == 'linkedin' else others).insert(0, turn)
+                continue
+            failures_in_a_row[site] = failures_in_a_row[site] + 1 if search.status == 'failed' else 0
+        db.add(search)
+        db.commit()
+        totals['scraped'] += search.rows
+        totals['new_sources'] += search.new_rows
+        log.info('%s | %s | %s: %s, %d rows, %d new %s', site, turn.role.term, turn.location.name, search.status,
+                 search.rows, search.new_rows, search.error or '')
 
 
-def _longest_waiting(db, site: str, pairs: list) -> list:
-    """Searches never tried come first, then the ones tried longest ago."""
-    tried = {(role_id, location_id): at for role_id, location_id, at in db.execute(
-        select(RunSearch.search_role_id, RunSearch.search_location_id, func.max(RunSearch.started_at))
-        .where(RunSearch.site == site, RunSearch.status != 'skipped')
-        .group_by(RunSearch.search_role_id, RunSearch.search_location_id))}
-    never = datetime.min.replace(tzinfo=timezone.utc)
-    return sorted(pairs, key=lambda pair: tried.get((pair[0].id, pair[1].id), never))
+def _block_wait(settings, blocked_in_a_row: int) -> float:
+    first = settings.linkedin_block_wait_seconds
+    return min(first * MAX_BLOCK_WAIT_FACTOR, first * 2 ** (blocked_in_a_row - 1) * random.uniform(0.75, 1.25))
+
+
+@dataclass
+class Turn:
+    site: str
+    role: SearchRole | None = None
+    location: SearchLocation | None = None
+    attempt: int = 0
+    search: RunSearch | None = None
+    kind: str = 'search'  # search | page
+    entry: DetailQueue | None = None
+    posting: BronzePosting | None = None
 
 
 def _window_hours(db, role_id: int, location_id: int, site: str) -> int:
@@ -74,45 +130,33 @@ def _window_hours(db, role_id: int, location_id: int, site: str) -> int:
 
 
 def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchLocation) -> None:
+    offset = search.rows // LINKEDIN_PAGE * LINKEDIN_PAGE if search.site == 'linkedin' else 0  # a retry skips the pages that came through
     try:
-        rows, error = fetch(search.site, role.term, location, search.hours_old, settings.results_per_search)
+        rows, error = fetch(search.site, role.term, location, search.hours_old, max(1, settings.results_per_search - offset), offset)
     except Exception as e:  # any JobSpy failure concerns only this search
         log.exception('search failed')
         rows, error = [], f'{type(e).__name__}: {e}'
-    search.rows, search.error = len(rows), None
-    search.new_rows = sum(store(db, search.site, row, role.id) for row in rows)
+    search.rows, search.error = max(search.rows, offset + len(rows)), None
+    search.new_rows += sum(store(db, search.site, row, role.id) for row in rows)
     if error:
-        search.status, search.error = ('partial' if rows else 'failed'), error[:1000]
+        search.status, search.error = ('partial' if search.rows else 'failed'), error[:1000]
     else:
         search.status = 'ok'
 
 
-def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int) -> tuple[list[dict], str | None]:
+def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int, offset: int = 0) -> tuple[list[dict], str | None]:
     """Returns (rows, error). JobSpy reports blocked searches in `attrs`, not as exceptions."""
     from jobspy import scrape_jobs
     place = {'linkedin': location.linkedin_location, 'indeed': location.indeed_location,
              'glassdoor': location.indeed_location or location.name}[site]
     country = location.indeed_country
     df = scrape_jobs(
-        site_name=[site], search_term=term, results_wanted=limit, hours_old=hours_old, location=place,
+        site_name=[site], search_term=term, results_wanted=limit, hours_old=hours_old, offset=offset, location=place,
         country_indeed=GLASSDOOR_COUNTRIES.get(country, country) if site == 'glassdoor' else country,
         fetch_description=site == 'glassdoor', distance=round(location.radius_km / KM_PER_MILE),
         description_format='markdown', verbose=0)
     errors = df.attrs.get('errors') or {}
-    return [_clean_row(r) for r in df.to_dict('records')], (str(errors[site]) if errors.get(site) else None)
-
-
-def _clean_row(row: dict) -> dict:
-    out = {}
-    for key, value in row.items():
-        if key in DROPPED_FIELDS or value is None or (isinstance(value, float) and math.isnan(value)):
-            continue
-        if isinstance(value, (date, datetime)):
-            value = value.isoformat()[:10]
-        elif hasattr(value, 'item'):
-            value = value.item()
-        out[key] = value
-    return out
+    return [clean_row(r) for r in df.to_dict('records')], (str(errors[site]) if errors.get(site) else None)
 
 
 def store(db, site: str, row: dict, search_role_id: int | None = None) -> bool:

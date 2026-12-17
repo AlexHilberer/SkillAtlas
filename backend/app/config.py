@@ -18,9 +18,8 @@ class Settings(BaseSettings):
     llm_daily_token_cap: int = 20000
     results_per_search: int = 50
     search_pause_seconds: float = 20
-    linkedin_searches_per_run: int = 14   # more get blocked, the rest takes turns in the next runs
-    linkedin_details_per_run: int = 200   # one request each, the rest waits for the next run
     linkedin_detail_pause_seconds: float = 8
+    linkedin_block_wait_seconds: float = 60   # wait after the first 429, then twice as long each time, at most five times as long
     raw_retention_days: int = 30    # original posting payload
     text_retention_days: int = 0    # cleaned posting text, 0 = keep forever
     taxonomy_dir: Path = REPO_ROOT / 'taxonomy'
