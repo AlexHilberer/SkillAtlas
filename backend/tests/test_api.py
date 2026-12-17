@@ -371,3 +371,15 @@ def test_research_institutes_are_known_by_name(db):
     assert industry_from_name('Fraunhofer-Institut für Biomedizinische Technik') == 'Research & Academia'
     assert industry_from_name('Universitätsklinikum des Saarlandes') == 'Healthcare & Pharma'
     assert industry_from_name('univativ') is None
+
+
+def test_network_centres_on_the_chosen_skill(client, db):
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'SQL', 'Git'])] * 4 + [(None, 1, ['Python', 'Docker'])] * 2 + [(None, 1, ['Kafka'])] * 3)
+    python, sql = find_skill(db, 'Python').id, find_skill(db, 'SQL').id
+    assert client.get('/api/deepdive').json()['focus'] == {'skills': [], 'links': []}
+    focus = client.get('/api/deepdive', params={'s_skills': python}).json()['focus']
+    assert [(k['name'], k['jobs']) for k in focus['skills']] == [('Python', 6)]
+    assert [(n['name'], n['jobs']) for n in focus['links']] == [('Git', 4), ('SQL', 4), ('Docker', 2)]
+    both = client.get('/api/deepdive', params={'s_skills': python, 'skills': sql}).json()['focus']
+    assert {k['name'] for k in both['skills']} == {'Python', 'SQL'}

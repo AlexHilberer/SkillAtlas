@@ -13,6 +13,8 @@ PAIRS = 10
 PAIR_JOBS = 5
 PAIR_SHARE = .04
 LEVEL_SKILL_JOBS = 4
+MOST_FOCUS = 4
+FOCUS_NEIGHBOURS = 14
 
 
 @router.get('/deepdive')
@@ -48,6 +50,7 @@ def deepdive(s: ChartSelection = Depends(), db: Session = Depends(get_db)):
             WHERE a.posting_id = ANY(:ids) AND a.skill_id = ANY(:nodes) AND b.skill_id = ANY(:nodes)
             GROUP BY 1, 2 HAVING count(*) >= 2 OR CAST(:limit AS int) IS NULL ORDER BY jobs DESC, 1, 2 LIMIT :limit""",
                       selected, ('a', 'b'), nodes=[s['id'] for s in hard[:NETWORK_SKILLS]], limit=NETWORK_LINKS),
+        'focus': _focus(db, selected, list(dict.fromkeys(s.params['s_skills'] + s.params.get('skills', [])))),
         'gaps': _gaps(lambda sql: rows(db, sql, ids=selected)),
         'fit': chart('fit', 'SELECT qualification AS name, count(*) AS jobs FROM fact_fit WHERE posting_id = ANY(:ids) GROUP BY 1'),
         'tasks': chart('tasks', """SELECT r.name, count(*) AS jobs FROM posting_responsibility pr JOIN responsibility r
@@ -84,6 +87,26 @@ def _gaps(query) -> list[dict]:
         SELECT n.skill_id AS id, n.name, count(*) AS required,
                count(*) FILTER (WHERE n.posting_id IN (SELECT posting_id FROM close)) AS unlocks
         FROM need n WHERE NOT n.known GROUP BY 1, 2 ORDER BY unlocks DESC, required DESC, n.name LIMIT 12""")
+
+
+def _focus(db, ids: list[int], focus: list[int]) -> dict:
+    """The chosen skills and the skills named most often with them. Empty when none or too many are chosen."""
+    if not 0 < len(focus) <= MOST_FOCUS:
+        return {'skills': [], 'links': []}
+    known = 'EXISTS (SELECT 1 FROM profile_skill u WHERE u.skill_id = s.id) AS known'
+    skills = rows(db, f"""
+        SELECT s.id, s.name, {known}, count(b.posting_id) AS jobs FROM dim_skill s
+        LEFT JOIN bridge_posting_skill b ON b.skill_id = s.id AND b.posting_id = ANY(:ids)
+        WHERE s.id = ANY(:focus) GROUP BY s.id, s.name ORDER BY jobs DESC, s.name""", ids=ids, focus=focus)
+    links = rows(db, f"""
+        SELECT a, b, name, known, jobs FROM (
+            SELECT f.skill_id AS a, s.id AS b, s.name, {known}, count(*) AS jobs,
+                   row_number() OVER (PARTITION BY f.skill_id ORDER BY count(*) DESC, s.name) AS rank
+            FROM bridge_posting_skill f JOIN bridge_posting_skill o ON o.posting_id = f.posting_id AND o.skill_id <> f.skill_id
+            JOIN dim_skill s ON s.id = o.skill_id AND s.kind <> 'soft'
+            WHERE f.posting_id = ANY(:ids) AND f.skill_id = ANY(:focus) GROUP BY f.skill_id, s.id, s.name) x
+        WHERE rank <= :most ORDER BY a, jobs DESC, name""", ids=ids, focus=[k['id'] for k in skills], most=max(6, FOCUS_NEIGHBOURS // len(skills)))
+    return {'skills': skills, 'links': links}
 
 
 def _level_gap(db, ids: list[int]) -> dict:

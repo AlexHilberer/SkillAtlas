@@ -49,4 +49,7 @@ export const DE_CHARTS: Record<string, string> = {
   '{a} of {b} jobs before, {c} of {d} in the last 4 weeks': '{a} von {b} Jobs davor, {c} von {d} in den letzten 4 Wochen',
   // Tools
   'Job type': 'Jobart', 'Other tools': 'Andere Tools',
+  'in {share} of the jobs with the skill in the middle': 'in {share} der Jobs mit dem Skill in der Mitte',
+  'The skills named most often with {skills}. Closer and thicker means more often together. Select one to add it, select the empty space to see all skills.':
+    'Die Skills, die am häufigsten zusammen mit {skills} genannt werden. Näher und dicker heißt öfter zusammen. Wähle einen, um ihn hinzuzufügen, oder die freie Fläche, um alle Skills zu sehen.',
 }

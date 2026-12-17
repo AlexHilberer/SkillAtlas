@@ -26,8 +26,72 @@ function place(skills: { id: number; name: string }[], links: { a: number; b: nu
   return new Map(nodes.map(n => [n.id, { x: x(n.x!), y: y(n.y!) }]))
 }
 
-/** Skills that appear in the same ads are linked. Size is demand, lime is in my profile. The places stay when something is selected. */
+/** Skills that appear in the same ads are linked. Size is demand, lime is in my profile. Chosen skills move to the middle. */
 export function SkillNetwork({ d }: { d: DeepDive }) {
+  return d.focus.skills.length ? <FocusNetwork key="focus" d={d} /> : <WholeNetwork key="whole" d={d} />
+}
+
+/** The chosen skills in the middle, the skills named most often with them around. Closer and thicker means more often together. */
+function FocusNetwork({ d }: { d: DeepDive }) {
+  const s = useSelection()
+  const wide = useMedia('(min-width: 768px)')
+  const option = useMemo(() => {
+    const [width, height] = wide ? [620, 520] : [300, 300], middle = { x: width / 2, y: height / 2 }
+    const focus = d.focus.skills, jobsOf = new Map(focus.map(k => [k.id, k.jobs || 1]))
+    const share = new Map<number, number>(), around = new Map<number, { name: string; known: boolean }>()
+    for (const l of d.focus.links) {
+      if (jobsOf.has(l.b)) continue
+      share.set(l.b, Math.max(share.get(l.b) ?? 0, l.jobs / jobsOf.get(l.a)!))
+      around.set(l.b, { name: l.name, known: l.known })
+    }
+    const ring = [...around.keys()].sort((a, b) => share.get(b)! - share.get(a)!).slice(0, wide ? undefined : 8), strongest = Math.max(...share.values(), .01)
+    const reach = Math.min(width, height) / 2 - 40
+    const at = new Map<number, { x: number; y: number }>(focus.map((k, i) => [k.id, focus.length === 1 ? middle
+      : { x: middle.x + 46 * Math.cos(2 * Math.PI * i / focus.length), y: middle.y + 46 * Math.sin(2 * Math.PI * i / focus.length) }]))
+    // Alternating sides keep the strongest neighbours apart, so their labels don't collide.
+    ring.forEach((id, i) => {
+      const angle = -Math.PI / 2 + 2 * Math.PI * (i % 2 ? Math.ceil(i / 2) : -i / 2) / ring.length
+      const distance = reach * (.45 + .55 * (1 - share.get(id)! / strongest))
+      at.set(id, { x: middle.x + distance * Math.cos(angle), y: middle.y + distance * Math.sin(angle) })
+    })
+    const color = (known: boolean) => known ? C.you : C.market
+    return {
+      tooltip: { ...tooltip, formatter: (p: { dataType: string; data: { name: string; tip: string; known: boolean } }) =>
+        p.dataType === 'edge' ? '' : tip(p.data.name, p.data.tip, p.data.known ? t('in your profile') : t('not in your profile')) },
+      series: [{
+        id: 'focus', type: 'graph', layout: 'none', preserveAspect: 'contain', roam: false, top: 24, bottom: 34, left: wide ? 66 : 44, right: wide ? 66 : 44,
+        label: { show: true, position: 'bottom', distance: 3, color: C.ink, fontSize: wide ? 11 : 10, lineHeight: 13, textBorderColor: C.surface, textBorderWidth: 3 },
+        labelLayout: { hideOverlap: true },
+        emphasis: { focus: 'adjacency', lineStyle: { opacity: .9, color: C.marketText } }, blur: { itemStyle: { opacity: .2 }, lineStyle: { opacity: .05 }, label: { opacity: .3 } },
+        data: [
+          ...focus.map(k => ({ id: String(k.id), name: k.name, known: k.known, ...at.get(k.id), symbolSize: wide ? 54 : 40, tip: plural(k.jobs, 'job'),
+            label: { position: 'inside', fontWeight: 'bold', width: wide ? 50 : 38, overflow: 'truncate' },
+            itemStyle: { color: color(k.known), borderColor: C.ink, borderWidth: 3, shadowBlur: 24, shadowColor: `${color(k.known)}88` } })),
+          ...ring.map(id => {
+            const k = around.get(id)!, part = share.get(id)!
+            return { id: String(id), name: k.name, known: k.known, ...at.get(id), symbolSize: (wide ? 8 : 6) + (wide ? 26 : 18) * Math.sqrt(part / strongest),
+              tip: t('in {share} of the jobs with the skill in the middle', { share: t('{p}%', { p: Math.round(100 * part) }) }),
+              label: { formatter: `{b}  ${t('{p}%', { p: Math.round(100 * part) })}`, width: wide ? 130 : 80, overflow: wide ? 'break' : 'truncate' },
+              itemStyle: { color: color(k.known), borderColor: C.surface, borderWidth: 2 } }
+          }),
+        ],
+        links: d.focus.links.filter(l => at.has(l.b)).map(l => ({ source: String(l.a), target: String(l.b),
+          lineStyle: { color: '#9c9c9c', width: .5 + 5 * l.jobs / jobsOf.get(l.a)! / strongest, opacity: .15 + .45 * l.jobs / jobsOf.get(l.a)! / strongest, curveness: 0 } })),
+      }],
+    }
+  }, [d, wide])
+  const names = new Map([...d.focus.skills, ...d.focus.links.map(l => ({ id: l.b, name: l.name }))].map(k => [k.id, k.name]))
+  const pick = (id: number) => ({ dim: 'skills' as const, value: id, label: names.get(id) ?? String(id) })
+  return (
+    <div className="relative">
+      <p className="sub mb-1">{t('The skills named most often with {skills}. Closer and thicker means more often together. Select one to add it, select the empty space to see all skills.', { skills: d.focus.skills.map(k => k.name).join(' + ') })}</p>
+      <div className="absolute left-0 top-0 z-10">{[...names].map(([id, name]) => <button key={id} aria-pressed={s.has('skills', id)} className="chip sr-only focus-visible:not-sr-only" onClick={() => s.toggle(pick(id))}>{t('{skill} in the network', { skill: name })}</button>)}</div>
+      <EChart option={option} className="h-[26rem] md:h-[38rem]" label={t('Network of skills that are asked for together')} onBlank={() => s.clear('skills', [...names.keys()])}
+              onClick={(data, kind) => { if (kind !== 'edge') s.toggle(pick(Number((data as { id: string }).id))) }} />
+    </div>)
+}
+
+function WholeNetwork({ d }: { d: DeepDive }) {
   const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
   const top = JSON.stringify([d.skills.slice(0, wide ? MOST_NODES : 18).map(k => [k.id, k.name]), d.links.map(l => [l.a, l.b, l.base])])
