@@ -140,17 +140,20 @@ erDiagram
     silver_posting ||--o{ posting_responsibility : "typical tasks"
     responsibility ||--o{ posting_responsibility : ""
     silver_posting ||--o{ duplicate_candidate : "pairs to check"
+    title_decision ||--o{ silver_posting : "title_key, outside IT?"
 ```
 
 - **Lineage.** `silver_posting_source` links every ad to its job with the rule and score of the match. Any number in a chart can be traced back to ads and their original address.
 - **Company names** are resolved through `company_alias`. Merging two companies in the app moves the aliases, so future ads land on the right one.
 - **Vectors** are stored next to the job (`vector(512)`, pgvector). There is no vector index: exact comparison is fast enough for this size and has no recall loss.
 - **The LinkedIn queue** `bronze_detail_queue` holds one row per ad whose page must still be read, with `pending`, `done` or `gave_up` and the number of attempts. It survives a crashed or blocked run.
+- **Outside IT.** `title_decision` holds one verdict per normalised title (`on_topic`, `decided_by` rule, llm or manual, `status` applied or pending). `fact_posting` leaves out jobs whose title is decided outside IT; silver keeps them, so dedup still recognises reposts.
+- **Search settings.** `search_role.sites` and `search_location.sites` name the boards for a term and a place.
 - **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen, and a repost after that is a new job. The app does not show this guess. It shows only `retired`, which the user sets by hand as "inactive".
 
 ## Dictionary
 
-`skill`, `skill_alias` and `skill_decision` hold the vocabulary of the extraction. It starts from the YAML files in [`taxonomy/`](../taxonomy) and grows in the database. `dictionary_state.version` is stored with every read job, which makes it clear which texts must be read again.
+`skill`, `skill_alias` and `skill_decision` hold the vocabulary of the extraction. Product lines of one vendor count as one skill where ads use them interchangeably: SAP HANA, S/4HANA and SAP BTP are spellings of SAP. It starts from the YAML files in [`taxonomy/`](../taxonomy) and grows in the database. `dictionary_state.version` is stored with every read job, which makes it clear which texts must be read again.
 
 ## Migrations
 

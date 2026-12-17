@@ -50,7 +50,9 @@ Of the 45 data engineering jobs, 67 % name Python, 64 % SQL and 58 % ETL. Then c
 | Data modeling | 2 % | **10 %** |
 | Data governance | 2 % | **9 %** |
 
-Among jobs that state a level, there are more than twice as many for seniors and leads as for juniors and interns. The median of the stated minimum experience is 5 years. Both describe only ads that state a value: 49 % name a level and 34 % a number of years.
+Among jobs that state a level, there are more than twice as many for seniors and leads as for juniors and interns. The median of the stated minimum experience is 5 years. Both describe only ads that state a value: 49 % name a level and 34 % a number of years. Since then a job without a level in its title gets one from its minimum years, its wording or the LLM (see [the pipeline](data-pipeline.md)), so the share with a level is higher than these figures of 16 Dec.
+
+The skill network shows the most asked skills of the filtered jobs. When skills are selected, it lays out only them and the skills named most often with them, in the same force layout.
 
 ## Methods
 
