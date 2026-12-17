@@ -15,7 +15,6 @@ class Settings(BaseSettings):
     model_api_key: str = ''
     model_name: str = 'gpt-6-luna'
     model_embeddings_deployment: str = 'text-embedding-3-small'
-    llm_daily_token_cap: int = 20000
     results_per_search: int = 50
     search_pause_seconds: float = 20
     linkedin_detail_pause_seconds: float = 8

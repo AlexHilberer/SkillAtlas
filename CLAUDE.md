@@ -132,7 +132,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/pipeline/` | Daily run: `scrape` lanes with `processing.py` passes (`clean` + `dedup` → `extract` → `embed` → `discover`) next to them, then `purge`, driven by `run.py` |
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the LLM judge them |
-| `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, daily token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
+| `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, limits per run, no token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/foundry.py` | The only code that calls the model |

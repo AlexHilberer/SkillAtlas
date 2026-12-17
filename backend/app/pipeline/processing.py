@@ -10,7 +10,7 @@ from .dedup import build_silver, resolve_with_embeddings
 from .discover import discover
 from .embed import embed_new
 from .extract import extract
-from .judge import Budget, judge_companies, judge_jobs
+from .judge import Tokens, judge_companies, judge_jobs
 
 log = logging.getLogger('app.run')
 
@@ -48,7 +48,7 @@ class Processor:
 
     def run_pass(self) -> None:
         with closing(SessionLocal()) as db:
-            run, budget = db.get(Run, self.run_id), Budget(db, self.settings)
+            run, usage = db.get(Run, self.run_id), Tokens()
 
             def embedding_step() -> dict:
                 counts, tokens = embed_new(db, self.settings)
@@ -58,9 +58,9 @@ class Processor:
             def learning_step() -> dict:
                 before = db.get(DictionaryState, 1).version
                 try:
-                    counts = judge_jobs(db, self.settings, budget) | discover(db, self.settings, budget) | judge_companies(db, self.settings, budget)
+                    counts = judge_jobs(db, self.settings, usage) | discover(db, self.settings, usage) | judge_companies(db, self.settings, usage)
                 finally:
-                    run.llm_tokens += budget.spent
+                    run.llm_tokens += usage.spent
                 if db.get(DictionaryState, 1).version != before:
                     extract(db)
                 return counts

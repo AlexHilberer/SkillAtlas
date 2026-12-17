@@ -1,12 +1,12 @@
 """Small single-task LLM calls for what the rules leave open: jobs outside IT, missing levels, company industries."""
 import json
 import logging
-from datetime import date
+from dataclasses import dataclass
 
 from sqlalchemy import func, select
 
 from .. import foundry
-from ..models import Company, Posting, Run, TitleDecision
+from ..models import Company, Posting, TitleDecision
 from ..scales import SENIORITY
 from ..taxonomy import load
 from . import signals
@@ -17,7 +17,6 @@ BATCH = 25
 MAX_TITLES, MAX_LEVELS, MAX_COMPANIES = 150, 100, 20
 SURE, UNSURE = 0.7, 0.4  # from SURE a verdict applies, between UNSURE and SURE it waits for review
 INDUSTRY_SURE = 0.6
-ANSWER_TOKENS = 30  # per item, so that the estimate also counts the answer
 REQUIREMENTS = 400
 # Titles the job type rules already place in IT are never judged.
 UNSURE_TYPES = ('other', 'engineering', 'consulting')
@@ -36,20 +35,14 @@ COMPANIES = """Choose the industry of every company from its name and text.
 confidence: 0 to 1, low when you are guessing."""
 
 
-class Budget:
-    """The day's LLM tokens, shared by all calls of a run."""
-
-    def __init__(self, db, settings):
-        self.cap = settings.llm_daily_token_cap
-        self.used = db.scalar(select(func.coalesce(func.sum(Run.llm_tokens), 0)).where(func.date(Run.started_at) == date.today()))
-        self.spent = 0
-
-    def allows(self, prompt: str, items: int) -> bool:
-        return self.used + self.spent + len(prompt) // 3 + ANSWER_TOKENS * items <= self.cap
+@dataclass
+class Tokens:
+    """LLM tokens used by the calls of one processing pass, stored with the run."""
+    spent: int = 0
 
 
-def ask(settings, budget: Budget, task: str, instructions: str, items: list[dict], fields: dict) -> list[dict]:
-    """One call per batch of items, each with only this task. Stops at the daily token cap."""
+def ask(settings, usage: Tokens, task: str, instructions: str, items: list[dict], fields: dict) -> list[dict]:
+    """One call per batch of items, each with only this task."""
     schema = {'type': 'object', 'additionalProperties': False, 'required': [task], 'properties': {task: {
         'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['id', *fields],
                                    'properties': {'id': {'type': 'integer'}, **fields}}}}}
@@ -57,28 +50,25 @@ def ask(settings, budget: Budget, task: str, instructions: str, items: list[dict
     for start in range(0, len(items), BATCH):
         batch = items[start:start + BATCH]
         content = json.dumps({task: batch}, ensure_ascii=False)
-        if not budget.allows(instructions + content, len(batch)):
-            log.warning('daily token cap reached, %s stops after %d of %d', task, start, len(items))
-            break
         answer, tokens = foundry.structured(settings, instructions=instructions, content=content, schema=schema)
-        budget.spent += tokens
+        usage.spent += tokens
         verdicts += answer[task]
     return verdicts
 
 
-def judge_jobs(db, settings, budget: Budget) -> dict:
+def judge_jobs(db, settings, usage: Tokens) -> dict:
     """Rules settle the obvious titles first; the LLM sees the rest, then the levels of the jobs still shown."""
     counts = {'titles_off_topic': 0, 'titles_to_review': 0, 'levels_inferred': 0, 'levels_to_review': 0}
     _settle_obvious_titles(db)
-    _judge_titles(db, settings, budget, counts)
-    _judge_levels(db, settings, budget, counts)
+    _judge_titles(db, settings, usage, counts)
+    _judge_levels(db, settings, usage, counts)
     db.flush()
     return counts
 
 
-def judge_companies(db, settings, budget: Budget) -> dict:
+def judge_companies(db, settings, usage: Tokens) -> dict:
     counts = {'companies_classified': 0}
-    _judge_companies(db, settings, budget, counts)
+    _judge_companies(db, settings, usage, counts)
     db.flush()
     return counts
 
@@ -92,11 +82,11 @@ def _settle_obvious_titles(db) -> None:
     db.flush()
 
 
-def _judge_titles(db, settings, budget: Budget, counts: dict) -> None:
+def _judge_titles(db, settings, usage: Tokens, counts: dict) -> None:
     titles = db.execute(select(Posting.title_key, func.max(Posting.title)).where(
         Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key)))
         .group_by(Posting.title_key).order_by(func.max(Posting.first_seen).desc()).limit(MAX_TITLES)).all()
-    verdicts = ask(settings, budget, 'titles', TITLES, [{'id': i, 'title': title} for i, (_, title) in enumerate(titles)],
+    verdicts = ask(settings, usage, 'titles', TITLES, [{'id': i, 'title': title} for i, (_, title) in enumerate(titles)],
                    {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}})
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(titles):
@@ -110,12 +100,12 @@ def _judge_titles(db, settings, budget: Budget, counts: dict) -> None:
     db.flush()
 
 
-def _judge_levels(db, settings, budget: Budget, counts: dict) -> None:
+def _judge_levels(db, settings, usage: Tokens, counts: dict) -> None:
     postings = db.scalars(select(Posting).where(
         Posting.seniority.is_(None), Posting.seniority_source.is_(None), Posting.extracted_version.is_not(None),
         Posting.title_key.not_in(select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))))
         .order_by(Posting.first_seen.desc()).limit(MAX_LEVELS)).all()
-    verdicts = ask(settings, budget, 'levels', LEVELS,
+    verdicts = ask(settings, usage, 'levels', LEVELS,
                    [{'id': i, 'title': p.title, 'requirements': _requirements(p.text)} for i, p in enumerate(postings)],
                    {'level': {'type': 'string', 'enum': list(SENIORITY)}, 'confidence': {'type': 'number'}})
     for verdict in verdicts:
@@ -131,11 +121,11 @@ def _judge_levels(db, settings, budget: Budget, counts: dict) -> None:
                 posting.seniority_source = 'llm'  # asked, so that it is not asked again
 
 
-def _judge_companies(db, settings, budget: Budget, counts: dict) -> None:
+def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:
     companies = db.scalars(select(Company).where(Company.industry_source.is_(None))
                            .join(Posting, Posting.company_id == Company.id)
                            .group_by(Company.id).order_by(func.count().desc(), Company.id).limit(MAX_COMPANIES)).all()
-    verdicts = ask(settings, budget, 'companies', COMPANIES,
+    verdicts = ask(settings, usage, 'companies', COMPANIES,
                    [{'id': i, 'name': c.name, 'text': (c.industry_raw or c.description or '')[:120]} for i, c in enumerate(companies)],
                    {'industry': {'type': 'string', 'enum': list(load('industries'))}, 'confidence': {'type': 'number'}})
     for verdict in verdicts:

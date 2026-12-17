@@ -8,7 +8,7 @@ from ..dictionary import apply_decision
 from ..models import Posting, SkillDecision
 from ..taxonomy import CATEGORIES
 from .clean import parse_lines
-from .judge import Budget, ask
+from .judge import Tokens, ask
 from .skills import build_matcher
 from .terms import candidate_terms
 
@@ -34,10 +34,10 @@ FIELDS = {'verdict': {'type': 'string', 'enum': ['skill', 'noise']}, 'canonical'
           'kind': {'type': 'string', 'enum': KINDS}, 'category': {'type': 'string', 'enum': CATEGORIES}, 'confidence': {'type': 'number'}}
 
 
-def discover(db, settings, budget: Budget) -> dict:
+def discover(db, settings, usage: Tokens) -> dict:
     terms = find_terms(db)[:MAX_TERMS]
     counts = {'terms_judged': 0, 'new_skills': 0, 'terms_to_review': 0}
-    verdicts = ask(settings, budget, 'terms', INSTRUCTIONS,
+    verdicts = ask(settings, usage, 'terms', INSTRUCTIONS,
                    [{'id': i, 'term': t['display'], 'context': t['snippet']} for i, t in enumerate(terms)], FIELDS)
     _store_verdicts(db, terms, verdicts, counts)
     db.flush()

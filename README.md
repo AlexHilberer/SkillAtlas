@@ -18,7 +18,7 @@ First 90-day load, 16 December 2026:
 |---|---|
 | **1,141 ads → 777 jobs** | Every third ad repeats a job that is already known |
 | **7,491 skill mentions** | From a dictionary of 349 skills with 658 spellings in three languages |
-| **a few thousand LLM tokens per run** | Rules read the ads, the model only judges what rules leave open, capped per day |
+| **a few thousand LLM tokens per run** | Rules read the ads, the model only judges what rules leave open, each item once |
 | **under 0.2 s** | For the largest analysis request, straight from the star schema |
 | **132 backend tests in 20 s** | Plus a browser test of every page on desktop and phone |
 
@@ -160,7 +160,7 @@ The LLM is the second step, never the first. Rules and the dictionary read every
 
 - **One task per call, 25 items per call.** The model is small, so short prompts with one rule set give better answers than one long mixed prompt. Each prompt carries a few examples.
 - **Order:** outside IT, level, terms, industries. Jobs hidden in the first step are never sent to the second.
-- **Budget:** before every call the day's tokens plus an estimate are checked against `LLM_DAILY_TOKEN_CAP`; the run then stops asking and continues next time.
+- **Limits per processing pass**, no token cap: at most 150 titles, 100 levels, 40 terms and 20 companies, and nothing decided is asked again. The tokens each run used are stored in `run.llm_tokens`.
 - **You decide last.** Manual decisions beat the model and rules, and Settings → Review lists every hidden title and unsure verdict.
 - **Not sent to the LLM:** the ad texts as a whole, your profile, and anything about you. Languages, degree, experience, work model and skills in the ads are read by rules only.
 

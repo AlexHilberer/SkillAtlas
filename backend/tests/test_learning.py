@@ -98,11 +98,6 @@ def test_manual_industry_survives_the_next_scrape(db, fake):
     assert db.scalar(text('SELECT industry FROM dim_company WHERE id = :id'), {'id': company.id}) == 'Automotive'
 
 
-def test_token_cap_skips_the_llm_but_not_the_run(db, fake, monkeypatch):
-    monkeypatch.setattr(get_settings(), 'llm_daily_token_cap', 10)
-    assert daily.run_daily(get_settings()) == 'ok' and fake.llm_calls == []
-
-
 def test_failing_foundry_does_not_block_the_purge(db, fake, monkeypatch):
     def broken(*a, **kw):
         raise RuntimeError('down')
@@ -218,22 +213,13 @@ def test_obvious_titles_and_levels_are_settled_without_the_llm(db, fake):
     assert not signals.OFF_TOPIC_TITLES.search('IT Consultant') and signals.IT_WORDS.search('Consultant Microsoft Dynamics 365 Finance')
 
 
-def test_titles_are_asked_in_small_batches_until_the_token_cap(db, fake, monkeypatch):
+def test_titles_are_asked_in_small_batches(db, fake, monkeypatch):
     from app.pipeline import judge
     monkeypatch.setattr(judge, 'BATCH', 2)
     fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
     daily.run_daily(get_settings())
     assert [len(batch) for batch in asked(fake, 'titles')] == [2, 2, 1]
     assert all(len(items) <= 2 for _, items in fake.llm_calls)
-
-
-def test_token_cap_stops_after_the_first_batch(db, fake, monkeypatch):
-    from app.pipeline import judge
-    monkeypatch.setattr(judge, 'BATCH', 2)
-    monkeypatch.setattr(get_settings(), 'llm_daily_token_cap', 600)
-    fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
-    daily.run_daily(get_settings())
-    assert len(fake.llm_calls) == 1 and fake.llm_calls[0][0] == 'titles'
 
 
 def test_unsure_titles_and_levels_wait_for_review(db, fake):

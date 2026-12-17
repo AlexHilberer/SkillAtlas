@@ -124,7 +124,7 @@ sequenceDiagram
 
 Statistics do the preselection, the model only judges. A decided term is never asked again, so the number of open terms falls over time.
 
-Before the terms, separate calls sort out jobs outside the field and missing levels, and after them the industries of new companies, each with its own short prompt (`pipeline/judge.py`). Outside IT: only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are considered, obvious ones such as secretary or accountant are hidden by rule, and the rest go to the LLM once. From 70 % confidence the title's jobs are hidden from every view, from 40 % they wait in Review. A daily token cap is checked before every call. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
+Before the terms, separate calls sort out jobs outside the field and missing levels, and after them the industries of new companies, each with its own short prompt (`pipeline/judge.py`). Outside IT: only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are considered, obvious ones such as secretary or accountant are hidden by rule, and the rest go to the LLM once. From 70 % confidence the title's jobs are hidden from every view, from 40 % they wait in Review. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
 
 ## Failure handling
 
