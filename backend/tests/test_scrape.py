@@ -62,6 +62,17 @@ def test_a_term_is_searched_only_by_the_job_boards_it_chose(db, run, monkeypatch
     assert first.id in used['indeed'] and first.id not in used['linkedin'] | used['glassdoor']
 
 
+def test_a_place_is_searched_only_by_the_job_boards_it_chose(db, run, monkeypatch):
+    places = db.scalars(select(SearchLocation).order_by(SearchLocation.id)).all()
+    for place in places[1:]:
+        place.sites = ['indeed', 'glassdoor']
+    db.commit()
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    assert {s.search_location_id for s in searches(db, 'linkedin')} == {places[0].id}
+    assert {s.search_location_id for s in searches(db, 'indeed')} == {p.id for p in places}
+
+
 def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monkeypatch):
     calls = []
 

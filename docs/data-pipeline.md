@@ -9,7 +9,7 @@ flowchart TB
         G[Glassdoor]
         L[LinkedIn]
     end
-    Sources --> S["<b>scrape</b><br/>19 terms x 6 regions x 3 boards"]
+    Sources --> S["<b>scrape</b><br/>19 terms x 6 regions,<br/>on the boards both chose"]
     S --> LD["<b>linkedin pages</b><br/>queue of missing descriptions, one by one"]
     LD --> B[("<b>Bronze</b><br/>ads as delivered, JSONB")]
     B --> CL["<b>clean + deduplicate</b><br/>MinHash, fuzzy title, city"]

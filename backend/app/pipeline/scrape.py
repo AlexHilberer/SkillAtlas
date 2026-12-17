@@ -17,7 +17,7 @@ from .linkedin_details import enqueue_missing, jobspy_fetcher, pending, read_pag
 from .rows import clean_row
 
 log = logging.getLogger('app.scrape')
-SITES = ('indeed', 'glassdoor', 'linkedin')  # also the choices of SearchRole.sites
+SITES = ('indeed', 'glassdoor', 'linkedin')  # also the choices of SearchRole.sites and SearchLocation.sites
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
 MAX_WINDOW_HOURS = 48
 OVERLAP_HOURS = 6
@@ -36,8 +36,9 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
     totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
     pairs = [(role, location) for location in locations for role in roles]
-    linkedin = [Turn('linkedin', *pair) for pair in pairs if 'linkedin' in pair[0].sites]
-    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor') if site in pair[0].sites]
+    # A board searches a term at a place only if both chose it.
+    linkedin = [Turn('linkedin', *pair) for pair in pairs if 'linkedin' in pair[0].sites and 'linkedin' in pair[1].sites]
+    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor') if site in pair[0].sites and site in pair[1].sites]
     ready_at: dict[str, float] = defaultdict(float)
     bad_streak: dict[str, int] = defaultdict(int)
     failures_in_a_row: dict[str, int] = defaultdict(int)

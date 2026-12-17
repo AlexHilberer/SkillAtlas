@@ -1,4 +1,4 @@
-"""Searches: every enabled role is searched at every enabled location."""
+"""Searches: every enabled role is searched at every enabled location, on the job boards both chose."""
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -30,6 +30,7 @@ class LocationBody(BaseModel):
     indeed_location: str | None = Field(None, max_length=120)
     radius_km: int = Field(40, ge=0, le=200)
     enabled: bool = True
+    sites: list[Site] = Field(['linkedin', 'indeed', 'glassdoor'], min_length=1)
 
 
 MODELS = {'roles': SearchRole, 'locations': SearchLocation}

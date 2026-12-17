@@ -8,7 +8,7 @@ import { t } from '../i18n'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, countryName(c[0].toUpperCase() + c.slice(1))] as [string, string])
 const BOARDS = ['linkedin', 'indeed', 'glassdoor']
-const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true }
+const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true, sites: ['linkedin', 'indeed', 'glassdoor'] }
 
 export function SearchSettings() {
   const query = useQuery({ queryKey: ['searches'], queryFn: api.searches })
@@ -23,13 +23,12 @@ export function SearchSettings() {
     e.preventDefault()
     save.mutate({ kind: 'locations', id: null, body: { ...place, indeed_location: place.indeed_location || null } }, { onSuccess: () => setPlace(NEW) })
   }
-  const active = (list?: { enabled: boolean }[]) => list?.filter(x => x.enabled).length ?? 0
-  const places = active(query.data?.locations)
-  const counts = BOARDS.map(b => `${siteName(b)} ${(query.data?.roles.filter(r => r.enabled && r.sites.includes(b)).length ?? 0) * places}`).join(', ')
+  const active = (list: { enabled: boolean; sites: string[] }[] = [], board: string) => list.filter(x => x.enabled && x.sites.includes(board)).length
+  const counts = BOARDS.map(b => `${siteName(b)} ${active(query.data?.roles, b) * active(query.data?.locations, b)}`).join(', ')
   return (
     <>
       <LastRun />
-      {query.data && <p className="text-sm text-muted">{t('Searches per run: {counts}. Every active term runs at every active place, on the job boards it has selected.', { counts })}</p>}
+      {query.data && <p className="text-sm text-muted">{t('Searches per run: {counts}. A job board searches an active term at an active place if both selected it.', { counts })}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
         <div className="grid gap-5">
@@ -41,7 +40,7 @@ export function SearchSettings() {
           <Card title={t('Places')}>
             <ul className="divide-y divide-line">{d.locations.map(l => (
               <Entry key={l.id} name={l.name} detail={t('LinkedIn: {linkedin}. Indeed and Glassdoor: {indeed}, {km} km', { linkedin: l.linkedin_location, indeed: l.indeed_location ?? t('whole country'), km: l.radius_km })} enabled={l.enabled}
-                     onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
+                     boards={{ chosen: l.sites, onChange: sites => save.mutate({ kind: 'locations', id: l.id, body: { ...l, sites } }) }} onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
             <form onSubmit={addPlace} className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="label">{t('Name')}<input className="input" required minLength={2} value={place.name} onChange={e => setPlace({ ...place, name: e.target.value })} placeholder="Trier" /></label>
               <label className="label">{t('Place on LinkedIn')}<input className="input" required minLength={2} value={place.linkedin_location} onChange={e => setPlace({ ...place, linkedin_location: e.target.value })} placeholder="Trier, Germany" /></label>

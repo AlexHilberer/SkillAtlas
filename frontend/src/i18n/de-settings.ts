@@ -45,8 +45,8 @@ export const DE_SETTINGS: Record<string, string> = {
   'Same job': 'Gleicher Job', 'Different jobs': 'Verschiedene Jobs',
   // Searches
   Netherlands: 'Niederlande', Austria: 'Österreich', Switzerland: 'Schweiz',
-  'Searches per run: {counts}. Every active term runs at every active place, on the job boards it has selected.':
-    'Suchen pro Lauf: {counts}. Jeder aktive Begriff läuft an jedem aktiven Ort, auf den Jobbörsen, die er ausgewählt hat.',
+  'Searches per run: {counts}. A job board searches an active term at an active place if both selected it.':
+    'Suchen pro Lauf: {counts}. Eine Jobbörse sucht einen aktiven Begriff an einem aktiven Ort, wenn beide sie ausgewählt haben.',
   'Search terms': 'Suchbegriffe', 'Used to find ads and to filter. New terms start with the next run.': 'Dienen zum Finden von Anzeigen und zum Filtern. Neue Begriffe starten mit dem nächsten Lauf.',
   'New search term': 'Neuer Suchbegriff', 'For example Cloud Architect': 'Zum Beispiel Cloud Architect', Add: 'Hinzufügen', Places: 'Orte',
   'LinkedIn: {linkedin}. Indeed and Glassdoor: {indeed}, {km} km': 'LinkedIn: {linkedin}. Indeed und Glassdoor: {indeed}, {km} km',

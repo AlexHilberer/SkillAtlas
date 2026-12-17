@@ -41,6 +41,7 @@ class SearchLocation(Base):
     indeed_location: Mapped[str | None] = mapped_column(Text)
     radius_km: Mapped[int] = mapped_column(Integer, server_default='40')
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
+    sites: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql("'{linkedin,indeed,glassdoor}'"))  # job boards that search here
 
 
 class Profile(Base):
