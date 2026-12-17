@@ -2,6 +2,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { Language, Qualification } from '../api'
 import { LANGUAGES, QUALIFICATION } from '../format'
+import { t } from '../i18n'
 import { Icon } from './Icon'
 
 /** `onBlank` runs on a click beside everything that can be clicked. */
@@ -19,10 +20,10 @@ export function Loaded<T>({ query, children }: { query: UseQueryResult<T>; child
   if (query.data !== undefined) return <div className={`transition-opacity ${query.isPlaceholderData ? 'opacity-60 delay-300' : ''}`}>{children(query.data)}</div>
   if (query.isError) return (
     <div className="card flex flex-wrap items-center gap-3 text-sm" role="alert">
-      <Icon name="alert" className="size-4 text-bad" /><span>Could not load the data: {query.error.message}</span>
-      <button className="btn-light" onClick={() => void query.refetch()}>Try again</button>
+      <Icon name="alert" className="size-4 text-bad" /><span>{t('Could not load the data: {message}', { message: query.error.message })}</span>
+      <button className="btn-light" onClick={() => void query.refetch()}>{t('Try again')}</button>
     </div>)
-  return <div className="card h-40 animate-pulse" aria-label="Loading" />
+  return <div className="card h-40 animate-pulse" aria-label={t('Loading')} />
 }
 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>
@@ -35,16 +36,16 @@ export function QualificationBadge({ value }: { value: Qualification | null }) {
 }
 
 export function LanguageList({ languages }: { languages: Language[] | null }) {
-  if (!languages?.some(l => l.importance === 'required' || l.importance === 'alternative')) return <span className="text-faint">None required</span>
+  if (!languages?.some(l => l.importance === 'required' || l.importance === 'alternative')) return <span className="text-faint">{t('None required')}</span>
   const label = (l: Language) => `${LANGUAGES[l.language] ?? l.language}${l.level ? ` ${l.level}` : ''}`
   const groups = [
     languages.filter(l => l.importance === 'required').map(label).join(', '),
-    languages.filter(l => l.importance === 'alternative').map(label).join(' or '),
+    languages.filter(l => l.importance === 'alternative').map(label).join(t(' or ')),
   ]
   return <span>{groups.filter(Boolean).join(' · ')}</span>
 }
 
-export function Select({ label, value, onChange, options, all = 'All' }: {
+export function Select({ label, value, onChange, options, all = t('All') }: {
   label: string; value: string | number | undefined; onChange: (v: string | undefined) => void; options: [string | number, string][]; all?: string | null
 }) {
   return (

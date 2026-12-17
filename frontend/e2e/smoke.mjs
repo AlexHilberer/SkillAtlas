@@ -1,5 +1,6 @@
 // Opens both pages, every deep dive tab, the job panel and every settings tab of a running app, at desktop and phone width.
 // Fails on console errors, failed requests, missing content or sideways scrolling. Only retires a job and takes it back.
+// The steps run in English. A last pass opens every view in German and, against the dev server, lists texts without a translation.
 // Usage: node e2e/smoke.mjs http://localhost:8020 [screenshot folder]     CHROME=/path/to/chrome overrides the browser.
 import { chromium } from 'playwright-core'
 
@@ -8,11 +9,16 @@ const TABS = { Skills: 'Junior against senior', 'My fit': 'What to learn next', 
                History: 'Rising and falling skills', Jobs: 'All jobs' }
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : 'chrome' })
 const problems = []
+const context = async (options, lang = 'en') => {
+  const c = await browser.newContext(options)
+  await c.addInitScript(l => localStorage.setItem('skillatlas-lang', l), lang)
+  return c
+}
 await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } }).map(async ([device, viewport]) => {
-  const context = await browser.newContext({ viewport })
+  const english = await context({ viewport })
   const problem = text => problems.push(`${device}: ${text}`)
   const open = async (url, options) => {
-    const page = options ? await (await browser.newContext({ viewport, ...options })).newPage() : await context.newPage()
+    const page = options ? await (await context({ viewport, ...options })).newPage() : await english.newPage()
     page.setDefaultTimeout(9000)
     page.on('console', m => m.type() === 'error' && problem(`${page.url()} ${m.text()}`))
     page.on('pageerror', e => problem(`${page.url()} ${e.message}`))
@@ -109,6 +115,16 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await page.reload()
     await page.getByRole('heading', { name: 'Top 5 to apply to' }).waitFor()
     if (await page.getByRole('button', { name: device === 'phone' ? /^Filters \(1\)/ : 'Remove filter English' }).count()) problem('a reset filter came back')
+  })
+  await step('search in a filter picks only the match', async () => {
+    if (device === 'phone') return
+    await page.getByRole('button', { name: 'Skills and more' }).click()
+    await page.getByRole('button', { name: /^Skills: / }).click()
+    await page.getByRole('searchbox', { name: 'Search skills' }).fill('python')
+    await page.getByRole('checkbox', { name: /^Python/ }).first().check()
+    await page.getByRole('button', { name: 'Skills: Python' }).waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
   })
   await step('job panel', async () => {
     const jobs = page.locator('ol.divide-y > li')
@@ -236,6 +252,26 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     if (await intro().count()) problem('the intro plays although motion is reduced')
   })
   await page.close()
+  await step('german', async () => {
+    const german = await (await context({ viewport, reducedMotion: 'reduce' }, 'de')).newPage()
+    german.setDefaultTimeout(9000)
+    german.on('console', m => m.text().startsWith('Missing German text') && problem(m.text()))
+    german.on('pageerror', e => problem(`${german.url()} ${e.message}`))
+    for (const path of ['/', ...['skills', 'fit', 'market', 'conditions', 'history', 'jobs'].map(tab => `/deep-dive/${tab}`),
+                        ...['profile', 'companies', 'searches', 'review'].map(tab => `/?settings=${tab}`)]) {
+      await german.goto(base + path)
+      await german.waitForLoadState('networkidle')
+      await german.waitForTimeout(800)
+      if (await german.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problem(`${path} in German scrolls sideways`)
+      if (shots) await german.screenshot({ path: `${shots}/${device}-de${path.replace(/[/?=]+/g, '-')}.png`, fullPage: true })
+    }
+    await german.goto(base + '/')
+    await german.locator('ol.divide-y > li').first().getByRole('button').click()
+    await german.getByRole('dialog').getByRole('heading').first().waitFor()
+    await german.waitForTimeout(800)
+    if (shots) await german.screenshot({ path: `${shots}/${device}-de-job.png` })
+    await german.close()
+  })
 }))
 await browser.close()
 console.log(problems.length ? problems.join('\n') : 'all pages fine')

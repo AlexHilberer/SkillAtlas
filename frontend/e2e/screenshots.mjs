@@ -7,6 +7,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 
 async function shot(name, path, { width = 1440, height = 900, scale = 1, prepare } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: 'reduce' })
+  await context.addInitScript(() => localStorage.setItem('skillatlas-lang', 'en'))
   const page = await context.newPage()
   await page.goto(`${base}${path}`)
   await page.waitForLoadState('networkidle')

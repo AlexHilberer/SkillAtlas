@@ -2,14 +2,15 @@ import { geoGraticule, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo'
 import type { Feature, FeatureCollection } from 'geojson'
 import { useEffect, useRef } from 'react'
 import region from '../geo/region.json'
+import { t } from '../i18n'
 import { C, FONT } from './theme'
 import { CENTER, coordinates, mapView } from './projection'
 
 const START: [number, number] = [-38, 22]
 const WAIT_MS = 1100, ZOOM_MS = 5000, LAND_MS = 1100, GIVE_UP_MS = 8000
 const EARTH_KM = 6371
-const CITIES: [string, number, number][] = [['LONDON', -.13, 51.51], ['PARIS', 2.35, 48.86], ['BERLIN', 13.4, 52.52], ['MADRID', -3.7, 40.42], ['ROME', 12.5, 41.9],
-  ['BRUSSELS', 4.35, 50.85], ['FRANKFURT', 8.68, 50.11], ['STRASBOURG', 7.75, 48.57], ['COLOGNE', 6.96, 50.94], ['METZ', 6.18, 49.12]]
+const CITIES: [string, number, number][] = [['LONDON', -.13, 51.51], ['PARIS', 2.35, 48.86], ['BERLIN', 13.4, 52.52], ['MADRID', -3.7, 40.42], [t('ROME'), 12.5, 41.9],
+  [t('BRUSSELS'), 4.35, 50.85], ['FRANKFURT', 8.68, 50.11], [t('STRASBOURG'), 7.75, 48.57], [t('COLOGNE'), 6.96, 50.94], ['METZ', 6.18, 49.12]]
 const part = (home: boolean) => ({ type: 'FeatureCollection', features: (region as unknown as FeatureCollection).features.filter(f => (f.properties!.group !== 'neighbour') === home) }) as FeatureCollection
 // The golden ratio spreads the stars evenly without a random source.
 const STARS = Array.from({ length: 420 }, (_, i) => ({ x: i * .61803 % 1, y: i * .75488 % 1, size: .5 + i % 7 / 5, depth: .3 + i % 5 / 6 }))
@@ -38,7 +39,7 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
       const map = document.getElementById('region-map')?.getBoundingClientRect()
       if (!begin && map?.width && world.length && now - opened > WAIT_MS) begin = now
       if (!begin && now - opened > GIVE_UP_MS) return skip()
-      const raw = begin ? Math.min(1, (now - begin) / ZOOM_MS) : 0, t = ease(raw)
+      const raw = begin ? Math.min(1, (now - begin) / ZOOM_MS) : 0, eased = ease(raw)
 
       const far = Math.min(w, h) * .4
       let scale = far, x = w / 2, y = h / 2
@@ -46,8 +47,8 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
         const view = mapView(map.width, map.height)
         const [cx, cy] = view.projection(CENTER)!
         const near = view.projection.scale() / Math.cos(CENTER[1] * Math.PI / 180)
-        scale = far * (near / far) ** t
-        const move = between(t, .15, 1)
+        scale = far * (near / far) ** eased
+        const move = between(eased, .15, 1)
         x += (map.left + cx - x) * move
         y += (map.top + cy - y) * move
       }
@@ -148,7 +149,7 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
       g.fillText('SKILLATLAS'.slice(0, Math.ceil(between(now - opened, 80, 620) * 10)), left, base - 44)
       g.font = `400 12px ${FONT}`; g.fillStyle = C.muted
       g.fillText(coordinates(centre), left, base - 16)
-      g.fillText(`View ${Math.round(Math.min(2 * EARTH_KM, w / scale * EARTH_KM)).toLocaleString('en')} km wide`, left, base + 4)
+      g.fillText(t('View {km} km wide', { km: Math.round(Math.min(2 * EARTH_KM, w / scale * EARTH_KM)) }), left, base + 4)
 
       if (raw === 1 && !landed) { landed = true; calls.current.onLand() }
       if (landed) {
@@ -166,9 +167,9 @@ export function Intro({ onLand, onDone }: { onLand: () => void; onDone: () => vo
     return () => { cancelAnimationFrame(frame); document.body.style.overflow = ''; removeEventListener('keydown', key) }
   }, [])
   return (
-    <div className="fixed inset-0 z-50" onClick={() => { onLand(); onDone() }} role="img" aria-label="Zoom from the globe to the region">
+    <div className="fixed inset-0 z-50" onClick={() => { onLand(); onDone() }} role="img" aria-label={t('Zoom from the globe to the region')}>
       <canvas ref={canvas} className="h-full w-full" />
-      <span className="absolute bottom-6 right-6 font-mono text-[11px] text-muted">Click or press a key to skip</span>
+      <span className="absolute bottom-6 right-6 font-mono text-[11px] text-muted">{t('Click or press a key to skip')}</span>
     </div>
   )
 }

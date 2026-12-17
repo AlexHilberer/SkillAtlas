@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react'
 import type { DeepDive } from '../api'
 import { industryName, plural, QUALIFICATION, SENIORITY } from '../format'
+import { t } from '../i18n'
 import { useSelection, type Pick } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
 import { C } from './theme'
@@ -34,7 +35,7 @@ export function FitFlow({ d }: { d: DeepDive }) {
       let y = (height - total * unit - GAP * (column.length - 1)) / 2
       return column.map((key): Node => {
         const own = flow.filter(f => of[c](f) === key), base = own.reduce((n, f) => n + f.base, 0)
-        const label = c === 0 ? key === OTHER ? 'Other or not set' : industryName(key) : c === 1 ? SENIORITY[key] ?? 'Not stated' : QUALIFICATION[key as keyof typeof FIT].label
+        const label = c === 0 ? key === OTHER ? t('Other or not set') : industryName(key) : c === 1 ? SENIORITY[key] ?? t('Not stated') : QUALIFICATION[key as keyof typeof FIT].label
         const picks: Pick[] = c === 0 ? (key === OTHER ? others : [key]).map(v => ({ dim: 'industries', value: v, label: industryName(v) })) : [{ dim: c === 1 ? 'levels' : 'fit', value: key, label }]
         const count = picks.reduce((n, p) => n + (counts[c].get(String(p.value)) ?? 0), 0)
         const node = { key, label, picks, base, count, jobs: own.reduce((n, f) => n + f.jobs, 0), y, h: base * unit, colour: c === 2 ? FIT[key as keyof typeof FIT] : C.market }
@@ -57,21 +58,21 @@ export function FitFlow({ d }: { d: DeepDive }) {
   const at = wide ? [side, width / 2, width - side] : [side, 158, 272]
   const shown = (picks: Pick[]) => picks.every(p => s.has(p.dim, p.value))
   return (
-    <svg viewBox={`0 0 ${width} ${height + 24}`} className="block w-full" role="group" aria-label="From industry over level to your fit">
+    <svg viewBox={`0 0 ${width} ${height + 24}`} className="block w-full" role="group" aria-label={t('From industry over level to your fit')}>
       <defs><pattern id="unclear" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#3d3d3d" /><rect width="2" height="6" fill="#a3a3a3" /></pattern></defs>
-      {['Industry', 'Level', 'Your fit'].map((t, c) => <text key={t} x={at[c]} y={11} textAnchor={c === 0 ? 'end' : c === 1 ? 'middle' : 'start'} className="fill-faint font-mono text-[11px]">{t}</text>)}
+      {[t('Industry'), t('Level'), t('Your fit')].map((title, c) => <text key={title} x={at[c]} y={11} textAnchor={c === 0 ? 'end' : c === 1 ? 'middle' : 'start'} className="fill-faint font-mono text-[11px]">{title}</text>)}
       <g transform="translate(0 24)">
         {bands.map(({ c, a, b, base, jobs, h, y0, y1, colour }) => {
           const x0 = at[c] + NODE / 2, x1 = at[c + 1] - NODE / 2, selected = band(x0, y0, x1, y1, h * jobs / base)
           return (
             <g key={`${c}${a.key}${b.key}`} className="group cursor-pointer" fill={colour} onClick={() => s.toggle(...a.picks, ...b.picks)}>
-              <title>{`${a.label} → ${b.label}: ${s.isEmpty ? plural(base, 'job') : `${jobs} of ${plural(base, 'job')}`}`}</title>
+              <title>{`${a.label} → ${b.label}: ${s.isEmpty ? plural(base, 'job') : t('{n} of {jobs}', { n: jobs, jobs: plural(base, 'job') })}`}</title>
               <path d={band(x0, y0, x1, y1, Math.max(1, h))} opacity={.1} className="group-hover:opacity-30" />
               <path d={selected} opacity={.5} className="transition-[d] duration-500" style={{ d: `path("${selected}")` } as CSSProperties} />
             </g>)
         })}
         {columns.flatMap((column, c) => column.map(n => (
-          <g key={`${c}${n.key}`} role="button" tabIndex={0} aria-pressed={shown(n.picks)} aria-label={`${n.label}: ${n.count} of ${plural(n.base, 'job')}`} className="group cursor-pointer outline-none" onClick={() => s.toggle(...n.picks)}
+          <g key={`${c}${n.key}`} role="button" tabIndex={0} aria-pressed={shown(n.picks)} aria-label={`${n.label}: ${t('{n} of {jobs}', { n: n.count, jobs: plural(n.base, 'job') })}`} className="group cursor-pointer outline-none" onClick={() => s.toggle(...n.picks)}
              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.toggle(...n.picks) } }}>
             <rect x={c === 0 ? 0 : at[c] - 60} y={n.y - GAP / 2} width={c === 1 ? 120 : c === 0 ? side : width - at[2] + 60} height={n.h + GAP} fill="transparent" />
             <rect x={at[c] - NODE / 2} y={n.y} width={NODE} height={Math.max(2, n.h)} fill={n.colour} opacity={.3} />

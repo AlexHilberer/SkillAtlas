@@ -1,6 +1,7 @@
 import type { DeepDive } from '../api'
 import { Bars } from '../components/Bars'
 import { LANGUAGES, languageSet } from '../format'
+import { t } from '../i18n'
 import { useSelection } from '../pages/deepdive/selection'
 
 const ROWS = 8
@@ -20,5 +21,5 @@ export function LanguageSets({ d }: { d: DeepDive }) {
     })}</span>,
     onClick: () => s.toggle({ dim: 'language_sets', value: i.name, label: languageSet(i.name) }),
   }))
-  return <Bars bars={bars} total={d.language_sets.total} baseTotal={d.base_total} empty="No ad requires a language." />
+  return <Bars bars={bars} total={d.language_sets.total} baseTotal={d.base_total} empty={t('No ad requires a language.')} />
 }

@@ -4,6 +4,7 @@ import { api, type Kind, type Profile } from '../api'
 import { Icon } from '../components/Icon'
 import { Card, Empty, ErrorText, Loaded, Select } from '../components/ui'
 import { EDUCATION, KINDS, LANGUAGES, LEVELS, plural } from '../format'
+import { t } from '../i18n'
 
 export function ProfileSettings() {
   const query = useQuery({ queryKey: ['profile'], queryFn: api.profile })
@@ -25,16 +26,16 @@ function Skills({ p }: { p: Profile }) {
   const submit = (value: string, k: Kind) => value.trim() && add.mutate({ name: value.trim(), kind: k }, { onSuccess: () => setName('') })
   const exact = found?.some(s => s.name.toLowerCase() === name.trim().toLowerCase())
   return (
-    <Card title={`My skills (${p.skills.length})`} sub="The number shows how many collected jobs name the skill">
-      <label className="label">Add a skill<input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="For example Terraform"
+    <Card title={t('My skills ({n})', { n: p.skills.length })} sub={t('The number shows how many collected jobs name the skill')}>
+      <label className="label">{t('Add a skill')}<input className="input" value={name} onChange={e => setName(e.target.value)} placeholder={t('For example Terraform')}
              onKeyDown={e => { if (e.key === 'Enter' && found?.length) submit(exact ? name : found[0].name, 'technical') }} /></label>
       {name.trim() && found && (
         <div className="mt-2 flex flex-wrap items-end gap-1.5">
           {found.filter(s => !mine.has(s.id)).map(s => <button key={s.id} className="chip hover:border-faint" onClick={() => submit(s.name, s.kind)}><Icon name="plus" className="size-3" />{s.name}<span className="text-muted">{s.jobs}</span></button>)}
           {!exact && (
             <div className="mt-2 flex w-full flex-wrap items-end gap-2 border-t border-line pt-2">
-              <Select label="Not in the list? Choose a type" all={null} value={kind} onChange={v => setKind(v as Kind)} options={Object.entries(KINDS)} />
-              <button className="btn-light" disabled={add.isPending} onClick={() => submit(name, kind)}>Add “{name.trim()}” as a new skill</button>
+              <Select label={t('Not in the list? Choose a type')} all={null} value={kind} onChange={v => setKind(v as Kind)} options={Object.entries(KINDS)} />
+              <button className="btn-light" disabled={add.isPending} onClick={() => submit(name, kind)}>{t('Add “{name}” as a new skill', { name: name.trim() })}</button>
             </div>)}
         </div>)}
       <ErrorText error={add.error ?? remove.error} />
@@ -44,10 +45,10 @@ function Skills({ p }: { p: Profile }) {
           <div key={k} className="mt-4"><h3 className="sub mb-1.5">{KINDS[k]}</h3>
             <ul className="flex flex-wrap gap-1.5">{skills.map(s => (
               <li key={s.id} className="chip" title={plural(s.jobs, 'job')}>{s.name}<span className="text-muted">{s.jobs}</span>
-                <button className="-mr-1  p-0.5 text-faint hover:text-ink" aria-label={`Remove ${s.name}`} onClick={() => remove.mutate(s.id)}><Icon name="close" className="size-3" /></button></li>))}</ul></div>)
+                <button className="-mr-1  p-0.5 text-faint hover:text-ink" aria-label={t('Remove {name}', { name: s.name })} onClick={() => remove.mutate(s.id)}><Icon name="close" className="size-3" /></button></li>))}</ul></div>)
       })}
-      {!p.skills.length && <Empty>Add your first skill above, or import your resume with the command in the README.</Empty>}
-      {p.stale && <p className="sub mt-4">Skill matches are up to date. The content similarity, and new skills in older postings, follow with the next daily run.</p>}
+      {!p.skills.length && <Empty>{t('Add your first skill above, or import your resume with the command in the README.')}</Empty>}
+      {p.stale && <p className="sub mt-4">{t('Skill matches are up to date. The content similarity, and new skills in older postings, follow with the next daily run.')}</p>}
     </Card>
   )
 }
@@ -64,19 +65,19 @@ function Details({ p }: { p: Profile }) {
     setDraft({ ...draft, languages: level ? { ...rest, [code]: level } : rest })
   }
   return (
-    <form onSubmit={submit}><Card title="Languages, experience and degree" sub="A job with an unmet requirement is never marked as qualified">
+    <form onSubmit={submit}><Card title={t('Languages, experience and degree')} sub={t('A job with an unmet requirement is never marked as qualified')}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {Object.entries(LANGUAGES).map(([code, label]) => <Select key={code} label={label} value={draft.languages[code]} onChange={v => setLanguage(code, v)} all="None" options={LEVELS.map(l => [l, l])} />)}
+        {Object.entries(LANGUAGES).map(([code, label]) => <Select key={code} label={label} value={draft.languages[code]} onChange={v => setLanguage(code, v)} all={t('None')} options={LEVELS.map(l => [l, l])} />)}
       </div>
-      <p className="sub mt-2">B2 is good working knowledge, C1 is fluent, C2 is native. Postings that ask for “fluent” count as C1.</p>
+      <p className="sub mt-2">{t('B2 is good working knowledge, C1 is fluent, C2 is native. Postings that ask for “fluent” count as C1.')}</p>
       <div className="mt-4 grid grid-cols-2 items-end gap-3">
-        <label className="label">Years of experience<input className="input" type="number" min={0} max={60} step={0.5} value={draft.years_experience ?? ''}
+        <label className="label">{t('Years of experience')}<input className="input" type="number" min={0} max={60} step={0.5} value={draft.years_experience ?? ''}
                onChange={e => setDraft({ ...draft, years_experience: e.target.value ? Number(e.target.value) : null })} /></label>
-        <Select label="Highest degree" value={draft.education ?? undefined} onChange={v => setDraft({ ...draft, education: v ?? null })} all="None" options={Object.entries(EDUCATION)} />
+        <Select label={t('Highest degree')} value={draft.education ?? undefined} onChange={v => setDraft({ ...draft, education: v ?? null })} all={t('None')} options={Object.entries(EDUCATION)} />
       </div>
-      <label className="label mt-4">What you have worked on<textarea className="input min-h-40" value={draft.summary} maxLength={8000} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
-      <p className="sub mt-1">Sent to your Foundry model to compare it with job descriptions. Leave out personal details.</p>
-      <div className="mt-4 flex items-center gap-3"><button className="btn" disabled={save.isPending}>Save</button>{save.isSuccess && <span role="status" className="text-sm text-you-text">Saved</span>}<ErrorText error={save.error} /></div>
+      <label className="label mt-4">{t('What you have worked on')}<textarea className="input min-h-40" value={draft.summary} maxLength={8000} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
+      <p className="sub mt-1">{t('Sent to your Foundry model to compare it with job descriptions. Leave out personal details.')}</p>
+      <div className="mt-4 flex items-center gap-3"><button className="btn" disabled={save.isPending}>{t('Save')}</button>{save.isSuccess && <span role="status" className="text-sm text-you-text">{t('Saved')}</span>}<ErrorText error={save.error} /></div>
     </Card></form>
   )
 }

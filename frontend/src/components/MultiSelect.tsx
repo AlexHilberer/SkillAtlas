@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { lang, t } from '../i18n'
 import { Icon } from './Icon'
 
 export type Option = { value: string; label: string; jobs: number; group?: string }
 const SEARCH_FROM = 12
 
-/** Everything is ticked while nothing is filtered. "Select all" clears or restores that. */
+/** Everything is ticked while nothing is filtered, except during a search. "Select all" clears or restores that. */
 export function MultiSelect({ label, all, value, options, onChange, hint }: {
   label: string; all: string; value?: string[]; options: Option[]; onChange: (v: string[] | undefined) => void; hint?: string
 }) {
@@ -21,7 +22,8 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
     document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [open])
-  const ticked = new Set(value ?? (cleared ? [] : options.map(o => o.value)))
+  // While searching without a filter, a click picks only what was found instead of removing it from everything.
+  const ticked = new Set(value ?? (cleared || text ? [] : options.map(o => o.value)))
   const shown = options.filter(o => o.label.toLowerCase().includes(text.toLowerCase()))
   const groups = [...new Set(shown.map(o => o.group))]
 
@@ -37,15 +39,15 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
       <label className={`flex items-center gap-2.5 px-2 py-1.5 font-mono text-xs hover:bg-line ${className}`}>
         <input type="checkbox" className="size-4 accent-market" checked={count === list.length} ref={e => { if (e) e.indeterminate = count > 0 && count < list.length }} onChange={() => set(list, count < list.length)} />{name}</label>)
   }
-  const summary = !value ? all : value.length === 1 ? options.find(o => o.value === value[0])?.label ?? value[0] : `${value.length} of ${options.length}`
+  const summary = !value ? all : value.length === 1 ? options.find(o => o.value === value[0])?.label ?? value[0] : t('{n} of {total}', { n: value.length, total: options.length })
   return (
     <div ref={box} className="label relative">{label}
       <button type="button" aria-haspopup="true" aria-expanded={open} aria-label={`${label}: ${summary}`} title={hint} onClick={() => setOpen(!open)}
               className={`input inline-flex w-full min-w-36 items-center justify-between gap-2 font-sans ${value ? '!border-market' : ''}`}><span className="truncate">{summary}</span><Icon name="down" className="size-3.5 text-muted" /></button>
       {open && (
         <div className="absolute left-0 top-full z-40 mt-1 w-72 max-w-[85vw] border border-edge bg-surface-2 font-sans text-sm text-ink shadow-2xl">
-          {options.length > SEARCH_FROM && <input type="search" autoFocus className="input w-full !border-0 !border-b" placeholder="Search" aria-label={`Search ${label.toLowerCase()}`} value={text} onChange={e => setText(e.target.value)} />}
-          {!!shown.length && box3(shown, text ? 'Select all found' : 'Select all', 'border-b border-line')}
+          {options.length > SEARCH_FROM && <input type="search" autoFocus className="input w-full !border-0 !border-b" placeholder={t('Search')} aria-label={t('Search {label}', { label: lang === 'en' ? label.toLowerCase() : label })} value={text} onChange={e => setText(e.target.value)} />}
+          {!!shown.length && box3(shown, text ? t('Select all found') : t('Select all'), 'border-b border-line')}
           <div className="max-h-72 overflow-y-auto py-1">
             {groups.map(group => (
               <div key={group ?? ''}>
@@ -55,7 +57,7 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
                     <input type="checkbox" className="size-4 shrink-0 accent-market" checked={ticked.has(o.value)} onChange={() => set([o], !ticked.has(o.value))} />
                     <span className="min-w-0 flex-1">{o.label}</span><span className="num text-xs text-muted">{o.jobs}</span></label>))}
               </div>))}
-            {!shown.length && <p className="px-3 py-2 text-muted">Nothing found</p>}
+            {!shown.length && <p className="px-3 py-2 text-muted">{t('Nothing found')}</p>}
           </div>
           {hint && <p className="sub border-t border-line px-3 py-2">{hint}</p>}
         </div>)}

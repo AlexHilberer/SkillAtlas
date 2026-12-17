@@ -2,6 +2,7 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 import { useMemo } from 'react'
 import type { DeepDive } from '../api'
 import { plural } from '../format'
+import { t } from '../i18n'
 import { useSelection } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
 import { EChart } from './EChart'
@@ -41,8 +42,8 @@ export function SkillNetwork({ d }: { d: DeepDive }) {
     const name = new Map(nodes.map(n => [String(n.id), n.name]))
     return {
       tooltip: { ...tooltip, formatter: (p: { dataType: string; data: { id: string; name: string; jobs: number; known: boolean; source: string; target: string } }) =>
-        p.dataType === 'edge' ? tip(`${name.get(p.data.source)} + ${name.get(p.data.target)}`, `together in ${plural(p.data.jobs, 'job')}`)
-          : tip(p.data.name, `${p.data.jobs} of ${plural(d.total, 'job')}`, p.data.known ? 'in your profile' : 'not in your profile') },
+        p.dataType === 'edge' ? tip(`${name.get(p.data.source)} + ${name.get(p.data.target)}`, t('together in {jobs}', { jobs: plural(p.data.jobs, 'job') }))
+          : tip(p.data.name, t('{n} of {jobs}', { n: p.data.jobs, jobs: plural(d.total, 'job') }), p.data.known ? t('in your profile') : t('not in your profile')) },
       series: [{
         id: 'network', type: 'graph', layout: 'none', preserveAspect: 'contain', roam: false, top: 24, bottom: 34, left: 66, right: 66,
         label: { show: true, position: 'bottom', distance: 3, color: C.ink, ...(wide ? { fontSize: 11, width: 130, overflow: 'break' } : { fontSize: 10, width: 76, overflow: 'truncate' }), lineHeight: 13, textBorderColor: C.surface, textBorderWidth: 3 }, labelLayout: { hideOverlap: true, moveOverlap: 'shiftY' },
@@ -63,8 +64,8 @@ export function SkillNetwork({ d }: { d: DeepDive }) {
   return (
     <div className="relative">
       {/* The canvas has no focusable parts, so the keyboard gets these buttons. */}
-      <div className="absolute left-0 top-0 z-10">{d.skills.filter(k => at.has(k.id)).map(k => <button key={k.id} aria-pressed={s.has('skills', k.id)} className="chip sr-only focus-visible:not-sr-only" onClick={() => s.toggle(pick(String(k.id)))}>{k.name} in the network</button>)}</div>
-      <EChart keep option={option} className="h-[40rem]" label="Network of skills that are asked for together" onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
+      <div className="absolute left-0 top-0 z-10">{d.skills.filter(k => at.has(k.id)).map(k => <button key={k.id} aria-pressed={s.has('skills', k.id)} className="chip sr-only focus-visible:not-sr-only" onClick={() => s.toggle(pick(String(k.id)))}>{t('{skill} in the network', { skill: k.name })}</button>)}</div>
+      <EChart keep option={option} className="h-[40rem]" label={t('Network of skills that are asked for together')} onBlank={() => s.clear('skills', d.skills.map(k => k.id))}
                  onClick={(data, kind) => { const p = data as { id: string; source: string; target: string }; s.toggle(...(kind === 'edge' ? [p.source, p.target] : [p.id]).map(pick)) }} />
     </div>)
 }

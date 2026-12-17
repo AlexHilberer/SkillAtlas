@@ -30,7 +30,9 @@ GEONAMES = 'https://download.geonames.org/export/dump/{}.zip'
 COUNTRIES = {'DE': 'Germany', 'LU': 'Luxembourg', 'FR': 'France', 'BE': 'Belgium'}
 SAARLAND = {'Regionalverband Saarbrücken', 'Merzig-Wadern', 'Neunkirchen', 'Saarlouis', 'Saarpfalz-Kreis', 'St. Wendel'}
 PALATINATE = {'Trier', 'Trier-Saarburg', 'Eifelkreis Bitburg-Prüm', 'Vulkaneifel', 'Bernkastel-Wittlich', 'Birkenfeld', 'Kusel',
-              'Kaiserslautern', 'Donnersbergkreis', 'Pirmasens', 'Zweibrücken', 'Südwestpfalz', 'Landau in der Pfalz', 'Südliche Weinstraße'}
+              'Kaiserslautern', 'Donnersbergkreis', 'Pirmasens', 'Zweibrücken', 'Südwestpfalz', 'Landau in der Pfalz', 'Südliche Weinstraße',
+              'Neustadt an der Weinstraße', 'Bad Dürkheim', 'Germersheim', 'Koblenz', 'Mayen-Koblenz', 'Neuwied', 'Rhein-Lahn-Kreis',
+              'Cochem-Zell', 'Rhein-Hunsrück-Kreis'}
 
 
 def get(url: str) -> bytes:

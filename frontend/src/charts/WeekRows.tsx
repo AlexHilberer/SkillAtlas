@@ -1,5 +1,6 @@
 import type { TrendLine } from '../api'
 import { plural } from '../format'
+import { t } from '../i18n'
 
 const FEW_JOBS = 10
 
@@ -22,7 +23,7 @@ export function WeekRows({ lines, dates, shape, dateLabel, name, isSelected, cho
                 className={`grid w-full items-center gap-3 border-l-2 px-2 py-1 text-left transition-opacity hover:bg-surface-2 hover:opacity-100 ${isSelected(l) ? 'border-ink bg-surface-2' : 'border-transparent'} ${choosing && !isSelected(l) ? 'opacity-45' : ''}`}>
           <span className="text-sm leading-tight [overflow-wrap:anywhere]">{name(l)}</span>
           <span className={`flex gap-px ${shape === 'share' ? 'h-9 items-end border-b border-line' : 'h-6'}`}>{dates.map((d, i) => {
-            const n = l.jobs[i], text = `${dateLabel(d)}: ${shape === 'share' ? `${n} of ${plural(totals[i], 'job')}` : plural(n, 'job')}`
+            const n = l.jobs[i], text = `${dateLabel(d)}: ${shape === 'share' ? t('{n} of {jobs}', { n, jobs: plural(totals[i], 'job') }) : plural(n, 'job')}`
             return shape === 'share'
               ? <span key={d} title={text} className="flex h-full min-w-0 flex-1 items-end"><span className={`w-full bg-market transition-[height] duration-500 ${totals[i] < FEW_JOBS ? 'opacity-35' : ''}`} style={{ height: `${Math.min(100, 100 * share(l, i) / most)}%` }} /></span>
               : <span key={d} title={text} className="h-full min-w-0 flex-1" style={{ background: n ? `color-mix(in oklab, var(--color-market-text) ${25 + 75 * n / most}%, var(--color-empty))` : 'var(--color-empty)' }} />

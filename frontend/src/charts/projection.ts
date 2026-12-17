@@ -1,8 +1,8 @@
 import { geoMercator } from 'd3-geo'
 import type { MultiPoint } from 'geojson'
 
-/** The region that has to be visible: from Luxembourg to the Palatinate, from the Eifel to the French border. */
-const [WEST, SOUTH, EAST, NORTH] = [5.74, 48.96, 8.36, 50.42]
+/** The region that has to be visible: from Luxembourg to the Palatinate, from Koblenz to the French border. */
+const [WEST, SOUTH, EAST, NORTH] = [5.74, 48.96, 8.4, 50.6]
 const FRAME: MultiPoint = { type: 'MultiPoint', coordinates: [[WEST, SOUTH], [EAST, SOUTH], [EAST, NORTH], [WEST, NORTH]] }
 /** Where the drawn borders end, see build_geo.py. */
 const DATA = [4, 48.2, 9.4, 51.1]

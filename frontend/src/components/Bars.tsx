@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { percent } from '../format'
+import { t } from '../i18n'
 import { Icon } from './Icon'
 
 export type Bar = { key: string | number; name: string; jobs: number; base?: number; required?: number; known?: boolean; selected?: boolean; mark?: ReactNode; onClick?: () => void }
 
 /** Bars with the share of all jobs, the bright part is required. `highest` is the share that fills the width. With `baseTotal`, an outline shows the share before the selection. */
-export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = 'None found in these jobs.' }: { bars: Bar[]; total: number; baseTotal?: number; highest?: number; ranks?: boolean; empty?: ReactNode }) {
+export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = t('None found in these jobs.') }: { bars: Bar[]; total: number; baseTotal?: number; highest?: number; ranks?: boolean; empty?: ReactNode }) {
   if (!bars.length) return <p className="py-6 text-sm text-muted">{empty}</p>
   const share = (b: Bar) => b.jobs / (total || 1), before = (b: Bar) => baseTotal ? (b.base ?? b.jobs) / baseTotal : share(b)
   const most = highest ?? Math.max(...bars.flatMap(b => [share(b), before(b)]), .01)
@@ -15,7 +16,7 @@ export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = '
     <ol className="space-y-1">
       {bars.map((b, i) => {
         const required = Math.min(b.required ?? b.jobs, b.jobs), unset = b.key === 'none'
-        const text = `${b.name}: ${b.jobs} of ${total} jobs${b.required === undefined ? '' : `, required in ${required}`}${b.known ? ', in your profile' : ''}${compared ? `. Without the selection: ${percent(b.base ?? 0, baseTotal!)}` : ''}`
+        const text = t('{name}: {jobs} of {total} jobs', { name: b.name, jobs: b.jobs, total }) + (b.required === undefined ? '' : t(', required in {n}', { n: required })) + (b.known ? t(', in your profile') : '') + (compared ? t('. Without the selection: {share}', { share: percent(b.base ?? 0, baseTotal!) }) : '')
         const row = (
           <>
             <span className="flex items-baseline gap-2 text-sm">
@@ -44,15 +45,15 @@ export function Bars({ bars, total, baseTotal, highest, ranks = false, empty = '
 
 export const RequiredLegend = () => (
   <p className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2">
-    <span><i className="mr-1.5 inline-block size-2 bg-market" />required</span>
-    <span><i className="mr-1.5 inline-block size-2 bg-market-dim" />optional or only mentioned</span>
-    <span className="inline-flex items-center gap-1"><Icon name="check" className="size-3 text-you-text" />in your profile</span>
+    <span><i className="mr-1.5 inline-block size-2 bg-market" />{t('required')}</span>
+    <span><i className="mr-1.5 inline-block size-2 bg-market-dim" />{t('optional or only mentioned')}</span>
+    <span className="inline-flex items-center gap-1"><Icon name="check" className="size-3 text-you-text" />{t('in your profile')}</span>
   </p>
 )
 
 export const KnownLegend = () => (
   <p className="sub flex flex-wrap gap-x-4">
-    <span><i className="mr-1.5 inline-block size-2.5 bg-you" />in your profile</span>
-    <span><i className="mr-1.5 inline-block size-2.5 bg-market" />not in your profile</span>
+    <span><i className="mr-1.5 inline-block size-2.5 bg-you" />{t('in your profile')}</span>
+    <span><i className="mr-1.5 inline-block size-2.5 bg-market" />{t('not in your profile')}</span>
   </p>
 )

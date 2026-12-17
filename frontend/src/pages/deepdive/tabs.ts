@@ -1,4 +1,6 @@
-export const TABS = { skills: 'Skills', fit: 'My fit', market: 'Market', conditions: 'Conditions', history: 'History', jobs: 'Jobs' } as const
+import { t } from '../../i18n'
+
+export const TABS = { skills: t('Skills'), fit: t('My fit'), market: t('Market'), conditions: t('Conditions'), history: t('History'), jobs: t('Jobs') }
 export type Tab = keyof typeof TABS
 export const DEFAULT_TAB: Tab = 'skills'
 export const isTab = (t: string): t is Tab => t in TABS

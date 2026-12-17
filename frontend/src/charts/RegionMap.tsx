@@ -4,13 +4,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import type { CityJobs } from '../api'
 import { plural } from '../format'
 import region from '../geo/region.json'
+import { t } from '../i18n'
 import { coordinates, mapView } from './projection'
 import { useGlide, useTerrain } from './useTerrain'
 
 type Area = Feature & { properties: { name: string; group: 'saarland' | 'luxembourg' | 'palatinate' | 'neighbour' } }
 const AREAS = (region as unknown as FeatureCollection).features as Area[]
-const COUNTRY_LABELS: [string, number, number][] = [['LUXEMBOURG', 6.05, 49.93], ['SAARLAND', 6.98, 49.5], ['WEST PALATINATE', 7.8, 49.26], ['TRIER', 6.72, 49.9]]
-const NEIGHBOURS: [string, number, number][] = [['FRANCE', 6.5, 49.12], ['BELGIUM', 5.62, 50.02], ['HUNSRÜCK', 7.5, 50.0]]
+const COUNTRY_LABELS: [string, number, number][] = [[t('LUXEMBOURG'), 6.05, 49.93], ['SAARLAND', 6.98, 49.5], [t('PALATINATE'), 7.85, 49.3], ['TRIER', 6.72, 49.9], ['KOBLENZ', 7.6, 50.42]]
+const NEIGHBOURS: [string, number, number][] = [[t('FRANCE'), 6.5, 49.12], [t('BELGIUM'), 5.62, 50.02], ['HUNSRÜCK', 7.5, 50.0]]
 const NOTHING = new Map<number, number>()
 const NEW_DAYS = 7
 /** An even fade looks cut off, so it starts and ends gently. */
@@ -80,7 +81,7 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
   const line = live ? 'animate-draw' : 'opacity-0'
   return (
     <div ref={frame} className="relative h-[34rem] md:h-[clamp(36rem,54vw,52rem)]">
-      <svg ref={svg} id="region-map" viewBox={`0 0 ${view.width} ${view.height}`} className="block h-full w-full" role="group" aria-label="Map of Saarland, Luxembourg, Trier and West Palatinate with the number of jobs per town"
+      <svg ref={svg} id="region-map" viewBox={`0 0 ${view.width} ${view.height}`} className="block h-full w-full" role="group" aria-label={t('Map of Saarland, Luxembourg and Rhineland-Palatinate with the number of jobs per town')}
            onPointerMove={follow} onPointerLeave={() => { cross.current!.style.opacity = '0' }}>
         <defs>
           {(['x', 'y'] as const).map(axis => {
@@ -110,7 +111,7 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
           const r = radius(p.id), city = now.get(p.id)
           if (!r || !city) return r ? <circle key={p.id} cx={p.x} cy={p.y} r={r} className="fill-market-text" opacity={.5} /> : null
           return (
-            <g key={p.id} tabIndex={0} role="button" aria-label={`${p.name}: ${plural(city.jobs, 'job')}. Open in deep dive`} className="cursor-pointer outline-none"
+            <g key={p.id} tabIndex={0} role="button" aria-label={t('{town}: {jobs}. Open in deep dive', { town: p.name, jobs: plural(city.jobs, 'job') })} className="cursor-pointer outline-none"
                onPointerEnter={() => setHover(p.id)} onPointerLeave={() => setHover(undefined)} onFocus={() => setHover(p.id)} onBlur={() => setHover(undefined)}
                onClick={() => onCity(p.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onCity(p.id) } }}>
               {newest === 0 && inView && city.ages[0] < NEW_DAYS && <circle cx={p.x} cy={p.y} r={r + 3} className="origin-center animate-ping-town fill-none stroke-market-text [transform-box:fill-box]" strokeWidth={1} style={{ animationDelay: `${p.id % 7 * 400}ms` }} />}
@@ -127,8 +128,8 @@ export function RegionMap({ cities, ages: [newest, oldest], live, onCity }: { ci
       {tip && now.get(tip.id) && (
         <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full border border-edge bg-surface-2 px-3 py-2 text-xs"
              style={{ left: `${Math.min(88, Math.max(12, 100 * tip.x / view.width))}%`, top: `calc(${100 * tip.y / view.height}% - 22px)` }}>
-          <b className="font-mono font-medium">{tip.name}</b><br /><span className="text-muted">{plural(tip.jobs, 'job')} at {tip.companies === 1 ? '1 company' : `${tip.companies} companies`}</span>
-          {tip.ages[0] < NEW_DAYS && <><br /><span className="text-market-text">{tip.ages.filter(a => a < NEW_DAYS).length} new this week</span></>}
+          <b className="font-mono font-medium">{tip.name}</b><br /><span className="text-muted">{tip.companies === 1 ? t('{jobs} at 1 company', { jobs: plural(tip.jobs, 'job') }) : t('{jobs} at {n} companies', { jobs: plural(tip.jobs, 'job'), n: tip.companies })}</span>
+          {tip.ages[0] < NEW_DAYS && <><br /><span className="text-market-text">{t('{n} new this week', { n: tip.ages.filter(a => a < NEW_DAYS).length })}</span></>}
         </div>)}
     </div>
   )

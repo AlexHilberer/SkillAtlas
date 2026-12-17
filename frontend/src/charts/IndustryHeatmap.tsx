@@ -1,5 +1,6 @@
 import type { DeepDive } from '../api'
 import { industryName, percent } from '../format'
+import { t } from '../i18n'
 import { useSelection, type Pick } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
 
@@ -16,7 +17,7 @@ export function IndustryHeatmap({ d }: { d: DeepDive }) {
   const industry = (name: string): Pick => ({ dim: 'industries', value: name, label: industryName(name) })
   const heading = (p: Pick) => `font-mono text-[11px] leading-tight hover:text-ink ${s.has(p.dim, p.value) ? 'font-semibold text-ink underline underline-offset-4' : 'text-muted'}`
   return (
-    <div role="group" aria-label="Share of jobs per industry that name a platform" className="grid gap-[3px]" style={{ gridTemplateColumns: `minmax(5.5rem, 1.5fr) repeat(${industries.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={t('Share of jobs per industry that name a platform')} className="grid gap-[3px]" style={{ gridTemplateColumns: `minmax(5.5rem, 1.5fr) repeat(${industries.length}, minmax(0, 1fr))` }}>
       <span />
       {industries.map(i => <button key={i.name} aria-pressed={s.has('industries', i.name)} className={`${heading(industry(i.name))} flex min-w-0 flex-col justify-end pb-2 text-center [overflow-wrap:anywhere]`} onClick={() => s.toggle(industry(i.name))}>{industryName(i.name)}<span className="text-faint">{i.jobs}</span></button>)}
       {platforms.flatMap(p => [
@@ -25,7 +26,7 @@ export function IndustryHeatmap({ d }: { d: DeepDive }) {
           const n = jobs.get(`${p.id}|${i.name}`) ?? 0, share = i.jobs ? n / i.jobs : 0
           const selected = s.has('skills', p.id) && s.has('industries', i.name)
           return (
-            <button key={`${p.id}${i.name}`} disabled={!n && !selected} aria-pressed={selected} aria-label={`${p.name} in ${industryName(i.name)}: ${n} of ${i.jobs} jobs`} title={`${p.name} in ${industryName(i.name)}\n${n} of ${i.jobs} jobs`} onClick={() => s.toggle(platform(p), industry(i.name))}
+            <button key={`${p.id}${i.name}`} disabled={!n && !selected} aria-pressed={selected} aria-label={t('{skill} in {industry}: {n} of {total} jobs', { skill: p.name, industry: industryName(i.name), n, total: i.jobs })} title={t('{skill} in {industry}\n{n} of {total} jobs', { skill: p.name, industry: industryName(i.name), n, total: i.jobs })} onClick={() => s.toggle(platform(p), industry(i.name))}
                     className={`num h-9 text-[11px] transition-colors duration-500 ${selected ? 'outline-2 outline-ink' : 'enabled:hover:outline enabled:hover:outline-faint'} ${share > .4 ? 'text-page' : 'text-ink'}`}
                     style={{ background: `color-mix(in oklab, var(--color-market-text) ${Math.round(100 * Math.min(1, share / BRIGHTEST))}%, var(--color-empty))` }}>{n > 0 && percent(n, i.jobs)}</button>)
         })])}

@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent } from 'react'
+import { t } from '../i18n'
 
 /** First and last position shown. */
 export type Span = [from: number, to: number]
@@ -26,8 +27,8 @@ export function SpanSlider({ values, span: [from, to], onSpan, label }: { values
       <div className="pointer-events-none flex h-full items-end gap-px pt-2" aria-hidden>{bars.map((v, i) => (
         <span key={i} className={i * width + width > from && i * width <= to ? 'bg-market' : 'bg-line'} style={{ flex: 1, height: v ? `${14 + 86 * v / most}%` : '2px' }} />))}</div>
       <span className="pointer-events-none absolute inset-y-0 border-x border-ink bg-ink/[.04]" style={{ left: percent(from), width: percent(to - from + 1) }} />
-      <input type="range" className="handle" min={0} max={length} value={from} aria-label="Start of the span" aria-valuetext={label(from)} onChange={e => onSpan([Math.min(Number(e.target.value), to), to])} />
-      <input type="range" className="handle" min={0} max={length} value={to + 1} aria-label="End of the span" aria-valuetext={label(to)} onChange={e => onSpan([from, Math.min(last, Math.max(Number(e.target.value) - 1, from))])} />
+      <input type="range" className="handle" min={0} max={length} value={from} aria-label={t('Start of the span')} aria-valuetext={label(from)} onChange={e => onSpan([Math.min(Number(e.target.value), to), to])} />
+      <input type="range" className="handle" min={0} max={length} value={to + 1} aria-label={t('End of the span')} aria-valuetext={label(to)} onChange={e => onSpan([from, Math.min(last, Math.max(Number(e.target.value) - 1, from))])} />
     </div>
   )
 }

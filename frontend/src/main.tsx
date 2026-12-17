@@ -7,13 +7,14 @@ import '@fontsource-variable/geist-mono'
 import './index.css'
 import { api } from './api'
 import { Layout } from './components/Layout'
+import { t } from './i18n'
 import { readSearch, restoreFilters } from './navigation'
 import { DeepDivePage } from './pages/DeepDive'
 import { DEFAULT_TAB } from './pages/deepdive/tabs'
 import { OverviewPage } from './pages/Overview'
 
 restoreFilters()
-const root = createRootRoute({ component: Layout, validateSearch: readSearch, notFoundComponent: () => <p className="card m-6 text-sm">This page does not exist.</p> })
+const root = createRootRoute({ component: Layout, validateSearch: readSearch, notFoundComponent: () => <p className="card m-6 text-sm">{t('This page does not exist.')}</p> })
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: OverviewPage }),
@@ -24,7 +25,7 @@ const router = createRouter({
 })
 declare module '@tanstack/react-router' { interface Register { router: typeof router } }
 
-const LOGIN_ERRORS: Record<string, string> = { login: 'The login did not work. Please try again.', not_allowed: 'This account has no access.' }
+const LOGIN_ERRORS: Record<string, string> = { login: t('The login did not work. Please try again.'), not_allowed: t('This account has no access.') }
 
 function App() {
   const me = useQuery({ queryKey: ['me'], queryFn: api.me, retry: false, staleTime: 60000 })
@@ -35,8 +36,8 @@ function App() {
       <main className="grid h-dvh place-items-center overflow-hidden p-4">
         <div className="w-full max-w-sm text-center">
           <h1 className="num text-4xl">SKILL<span className="text-market-text">ATLAS</span></h1>
-          {me.isError ? <p role="alert" className="mt-6 text-sm text-bad">The server cannot be reached. Reload the page in a moment.</p>
-            : <>{error && <p role="alert" className="mt-6 text-sm text-bad">{error}</p>}<a href="/auth/login" className="btn mt-8 w-full py-2.5">Log in</a></>}
+          {me.isError ? <p role="alert" className="mt-6 text-sm text-bad">{t('The server cannot be reached. Reload the page in a moment.')}</p>
+            : <>{error && <p role="alert" className="mt-6 text-sm text-bad">{error}</p>}<a href="/auth/login" className="btn mt-8 w-full py-2.5">{t('Log in')}</a></>}
         </div>
       </main>)
   }

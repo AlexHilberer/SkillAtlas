@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, useSearch } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { api } from '../api'
+import { lang, setLang, t } from '../i18n'
 import { onlyFilters, storeFilters, useChange, type Search } from '../navigation'
 import { SelectionProvider } from '../pages/deepdive/selection'
 import { SettingsDrawer } from '../settings/SettingsDrawer'
@@ -33,17 +34,19 @@ export function Layout() {
     <div className="min-h-screen">
       <div ref={top} className="sticky top-0 z-30">
       <header className="border-b border-line bg-page/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[92rem] items-center gap-5 px-4 py-3 md:gap-8 md:px-8">
+        <div className="mx-auto flex max-w-[92rem] items-center gap-3 px-4 py-3 sm:gap-5 md:gap-8 md:px-8">
           <Link to="/" search={keep} className="num text-[15px] !font-semibold">SKILL<span className="text-market-text">ATLAS</span></Link>
-          <nav aria-label="Main" className="flex gap-4 md:gap-6">
-            <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>Overview</Link>
-            <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>Deep dive</Link>
+          <nav aria-label={t('Main')} className="flex gap-3 sm:gap-4 md:gap-6">
+            <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>{t('Overview')}</Link>
+            <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Deep dive')}</Link>
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <button className="relative p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={`Settings${open ? `, ${open} to review` : ''}`} title="Profile, companies, searches and review"
+            <div className="flex font-mono text-xs sm:mr-1" role="group" aria-label={t('Language')}>{(['de', 'en'] as const).map(l => (
+              <button key={l} aria-pressed={lang === l} className={`px-1 py-2 sm:px-1.5 ${lang === l ? 'text-ink' : 'text-faint hover:text-muted'}`} onClick={() => lang !== l && setLang(l)}>{l.toUpperCase()}</button>))}</div>
+            <button className="relative p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={open ? t('Settings, {n} to review', { n: open }) : t('Settings')} title={t('Profile, companies, searches and review')}
                     onClick={() => change({ settings: 'profile' })}><Icon name="settings" className="size-5" />
               {open > 0 && <span className="absolute right-0 top-0 bg-market-text px-1 font-mono text-[10px] font-bold text-page">{open}</span>}</button>
-            {me?.enabled && <button className="p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Log out" title="Log out"
+            {me?.enabled && <button className="p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={t('Log out')} title={t('Log out')}
                                     onClick={() => void api.logout().then(() => qc.setQueryData(['me'], null))}><Icon name="logout" className="size-5" /></button>}
           </div>
         </div>

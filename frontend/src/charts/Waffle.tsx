@@ -1,6 +1,7 @@
 import type { ChartValue } from '../api'
 import { Icon, type IconName } from '../components/Icon'
 import { percent } from '../format'
+import { t } from '../i18n'
 
 const SQUARES = 100
 const ICONS: Record<string, IconName[]> = { onsite: ['office'], hybrid: ['home', 'office'], remote: ['home'] }
@@ -18,7 +19,7 @@ export function Waffle({ items, total, name, isSelected, choosing, onPick }: { i
   const squares = share(items, total)
   return (
     <div className="space-y-2">{items.map((v, i) => (
-      <button key={v.name} aria-pressed={isSelected(v)} aria-label={`${name(v)}: ${v.jobs} of ${total} jobs`} onClick={() => onPick(v)}
+      <button key={v.name} aria-pressed={isSelected(v)} aria-label={t('{label}: {n} of {total} jobs', { label: name(v), n: v.jobs, total })} onClick={() => onPick(v)}
               className={`group grid w-full grid-cols-[7.5rem_1fr] items-center gap-4 border-l-2 px-3 py-2.5 text-left transition-opacity hover:bg-surface-2 hover:opacity-100 ${isSelected(v) ? 'border-ink bg-surface-2' : 'border-transparent'} ${choosing && !isSelected(v) ? 'opacity-45' : ''}`}>
         <span className={v.name === 'none' ? 'text-muted' : ''}>
           <span className="flex items-center gap-1.5 text-sm">{ICONS[v.name]?.map(icon => <Icon key={icon} name={icon} className="size-4 text-market-text" />)}{name(v)}</span>
