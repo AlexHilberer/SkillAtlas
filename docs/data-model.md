@@ -42,12 +42,13 @@ erDiagram
         text_array gaps
         int score "0 to 100"
         text qualification
+        text level_fit "fits, over, under"
     }
     dim_company {
         int id PK
         text name
         text industry
-        text industry_source "source, llm, manual"
+        text industry_source "source, name, llm, manual"
         text size
     }
     dim_skill {
@@ -143,7 +144,7 @@ erDiagram
 - **Company names** are resolved through `company_alias`. Merging two companies in the app moves the aliases, so future ads land on the right one.
 - **Vectors** are stored next to the job (`vector(512)`, pgvector). There is no vector index: exact comparison is fast enough for this size and has no recall loss.
 - **The LinkedIn queue** `bronze_detail_queue` holds one row per ad whose page must still be read, with `pending`, `done` or `gave_up` and the number of attempts. It survives a crashed or blocked run.
-- **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen. A repost after that is a new job.
+- **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen, and a repost after that is a new job. The app does not show this guess. It shows only `retired`, which the user sets by hand as "inactive".
 
 ## Dictionary
 

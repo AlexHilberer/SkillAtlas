@@ -1,6 +1,6 @@
 # SkillAtlas
 
-What does the data and AI job market in my region really ask for, and which of these jobs fit me? SkillAtlas collects ads from LinkedIn, Indeed and Glassdoor every day, resolves them to real jobs, extracts skills and conditions, and turns them into an interactive market analysis for Saarland, Luxembourg and the area around Trier and Kaiserslautern.
+What does the data and AI job market in my region really ask for, and which of these jobs fit me? SkillAtlas collects ads from LinkedIn, Indeed and Glassdoor every day, resolves them to real jobs, extracts skills and conditions, and turns them into an interactive market analysis for Saarland, Luxembourg and Rhineland-Palatinate around Trier, Kaiserslautern, Koblenz and Landau. In German or English.
 
 ![Overview with job density map](docs/screenshots/overview.png)
 
