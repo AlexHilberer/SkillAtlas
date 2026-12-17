@@ -161,7 +161,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
 - A search term chooses its job boards (`search_role.sites`, all three by default, edited in Settings). A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. Every search covers at most the last 48 hours (`MAX_WINDOW_HOURS`), only `backfill` reaches further. LinkedIn work and the other sites strictly alternate (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), and an item waits until its site has rested. LinkedIn work is first all searches, then the page of every posting in `bronze_detail_queue` (pending, done, gave_up), one by one: a blocked LinkedIn request waits 60 s, then twice as long each time, at most 300 s (a page is tried five more times, a search twice) and a page stays queued if it stays blocked. `scrape()` in `pipeline/scrape.py` is the scheduler, `pipeline/linkedin_details.py` holds the queue.
 - Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
-- Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet, hatched grey unclear.
+- Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet. Every job gets a class, however few skills it names (`0012`); a missing language or any other gap rules out qualified.
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
 - The CSP allows no outside resources. Fonts and map are bundled.
 

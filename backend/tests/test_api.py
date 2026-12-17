@@ -383,3 +383,16 @@ def test_network_centres_on_the_chosen_skill(client, db):
     assert [(n['name'], n['jobs']) for n in focus['links']] == [('Git', 4), ('SQL', 4), ('Docker', 2)]
     both = client.get('/api/deepdive', params={'s_skills': python, 'skills': sql}).json()['focus']
     assert {k['name'] for k in both['skills']} == {'Python', 'SQL'}
+
+
+def test_few_skills_still_get_a_class_and_a_missing_language_caps_at_stretch(client, db):
+    from app.models import PostingLanguage
+    db.query(Posting).delete()
+    _many_jobs(db, [('junior', 1, ['Python']), ('junior', 2, ['Python'])])
+    client.post('/api/profile/skills', json={'name': 'Python'})
+    client.put('/api/profile', json={'languages': {'de': 'C2', 'en': 'C1'}, 'years_experience': None})
+    french = db.query(Posting).order_by(Posting.id.desc()).first()
+    db.add(PostingLanguage(posting_id=french.id, language='fr', level='C1', importance='required'))
+    db.commit()
+    jobs = {j['id']: j['qualification'] for j in client.get('/api/jobs').json()['jobs']}
+    assert jobs.pop(french.id) == 'stretch' and list(jobs.values()) == ['qualified']
