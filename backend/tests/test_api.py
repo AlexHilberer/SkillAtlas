@@ -2,11 +2,11 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import get_settings
-from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, Run, SkillDecision
+from app.models import City, Company, DuplicateCandidate, Posting, PostingCity, Run, SearchLocation, SearchRole, SkillDecision
 from app.pipeline import run as daily
 from app.pipeline import scrape
 from app.taxonomy import find_skill
@@ -36,7 +36,7 @@ def test_status_shows_failed_sites(client, db, fake, monkeypatch):  # noqa: F811
     db.add(Run(status='ok', finished_at=datetime.now(timezone.utc)))
     db.commit()
     assert client.get('/api/status').json()['run'] == run, 'a run without searches hides the blocked one'
-    assert run['status'] == 'partial' and len(run['sites']['linkedin']['problems']) == 14 and not run['sites']['indeed']['problems']
+    assert run['status'] == 'partial' and len(run['sites']['linkedin']['problems']) == db.scalar(select(func.count(SearchRole.id))) * db.scalar(select(func.count(SearchLocation.id))) and not run['sites']['indeed']['problems']
 
 
 def test_overview_counts_every_day_and_places_cities(client, db):
@@ -153,7 +153,10 @@ def test_review_accepts_and_rejects(client, db):
 def test_searches_are_editable(client):
     assert client.post('/api/searches/roles', json={'term': 'Data Engineer'}).status_code == 409
     roles = client.post('/api/searches/roles', json={'term': 'Cloud Architect'}).json()['roles']
-    assert roles[-1]['term'] == 'Cloud Architect'
+    assert roles[-1]['term'] == 'Cloud Architect' and roles[-1]['sites'] == ['linkedin', 'indeed', 'glassdoor']
+    chosen = client.put(f'/api/searches/roles/{roles[-1]["id"]}', json={'term': 'Cloud Architect', 'sites': ['indeed']}).json()['roles']
+    assert chosen[-1]['sites'] == ['indeed']
+    assert client.put(f'/api/searches/roles/{roles[-1]["id"]}', json={'term': 'Cloud Architect', 'sites': []}).status_code == 422
     assert len(client.delete(f'/api/searches/roles/{roles[-1]["id"]}').json()['roles']) == len(roles) - 1
 
 

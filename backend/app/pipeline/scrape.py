@@ -17,14 +17,14 @@ from .linkedin_details import enqueue_missing, jobspy_fetcher, pending, read_pag
 from .rows import clean_row
 
 log = logging.getLogger('app.scrape')
-SITES = ('indeed', 'glassdoor', 'linkedin')
+SITES = ('indeed', 'glassdoor', 'linkedin')  # also the choices of SearchRole.sites
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
 MAX_WINDOW_HOURS = 48
 OVERLAP_HOURS = 6
 RETRIES = 2            # a search that did not end ok is tried up to two more times, each time after a longer wait
 MAX_BACKOFF_STEPS = 5  # the wait doubles with every search in a row that went wrong, up to 32 pauses
 PAGE_RETRIES = 5       # a blocked LinkedIn page is tried up to five more times
-MAX_PAGE_WAIT = 300
+MAX_BLOCK_WAIT_FACTOR = 5  # the wait after a 429 stops growing at this multiple of the first one
 LOG_EVERY = 20
 LINKEDIN_PAGE = 10     # results per LinkedIn page in JobSpy
 KM_PER_MILE = 1.609
@@ -36,8 +36,8 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
     totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
     pairs = [(role, location) for location in locations for role in roles]
-    linkedin = [Turn('linkedin', *pair) for pair in pairs]
-    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor')]
+    linkedin = [Turn('linkedin', *pair) for pair in pairs if 'linkedin' in pair[0].sites]
+    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor') if site in pair[0].sites]
     ready_at: dict[str, float] = defaultdict(float)
     bad_streak: dict[str, int] = defaultdict(int)
     failures_in_a_row: dict[str, int] = defaultdict(int)
@@ -62,7 +62,7 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
             if tried_pages % LOG_EVERY == 0:
                 log.info('linkedin pages: %d read, %d fetched, %d waiting', tried_pages, totals['details'], totals['details_waiting'])
             blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
-            wait = _page_wait(blocked_pages) if blocked_pages else settings.linkedin_detail_pause_seconds * random.uniform(0.75, 1.25)
+            wait = _block_wait(settings, blocked_pages) if blocked_pages else settings.linkedin_detail_pause_seconds * random.uniform(0.75, 1.25)
             ready_at[site] = time.monotonic() + wait
             if outcome == 'done':
                 totals['details'] += 1
@@ -83,8 +83,11 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
         else:
             _search(db, settings, search, turn.role, turn.location)
             bad_streak[site] = 0 if search.status == 'ok' else bad_streak[site] + 1
-            pause = settings.search_pause_seconds if site == 'linkedin' else settings.search_pause_seconds / 10
-            ready_at[site] = time.monotonic() + pause * 2 ** min(bad_streak[site], MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25)
+            if site == 'linkedin':
+                wait = _block_wait(settings, bad_streak[site]) if bad_streak[site] else settings.search_pause_seconds * random.uniform(0.75, 1.25)
+            else:
+                wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak[site], MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25)
+            ready_at[site] = time.monotonic() + wait
             if search.status != 'ok' and turn.attempt < RETRIES:
                 turn.attempt += 1
                 (linkedin if site == 'linkedin' else others).insert(0, turn)
@@ -98,9 +101,9 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
                  search.rows, search.new_rows, search.error or '')
 
 
-def _page_wait(blocked_in_a_row: int) -> float:
-    """18.75 s after the first block, twice as long after each further one, at most five minutes."""
-    return min(MAX_PAGE_WAIT, MAX_PAGE_WAIT / 2 ** max(0, PAGE_RETRIES - blocked_in_a_row) * random.uniform(0.75, 1.25))
+def _block_wait(settings, blocked_in_a_row: int) -> float:
+    first = settings.linkedin_block_wait_seconds
+    return min(first * MAX_BLOCK_WAIT_FACTOR, first * 2 ** (blocked_in_a_row - 1) * random.uniform(0.75, 1.25))
 
 
 @dataclass

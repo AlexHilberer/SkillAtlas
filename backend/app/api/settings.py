@@ -14,9 +14,13 @@ from .common import row_or_404
 router = APIRouter(prefix='/api/searches')
 
 
+Site = Literal['linkedin', 'indeed', 'glassdoor']
+
+
 class RoleBody(BaseModel):
     term: str = Field(min_length=2, max_length=80)
     enabled: bool = True
+    sites: list[Site] = Field(['linkedin', 'indeed', 'glassdoor'], min_length=1)
 
 
 class LocationBody(BaseModel):
@@ -33,7 +37,7 @@ MODELS = {'roles': SearchRole, 'locations': SearchLocation}
 
 @router.get('')
 def searches(db: Session = Depends(get_db)):
-    return {'roles': [{'id': r.id, 'term': r.term, 'enabled': r.enabled}
+    return {'roles': [{'id': r.id} | {k: getattr(r, k) for k in RoleBody.model_fields}
                       for r in db.scalars(select(SearchRole).order_by(SearchRole.id))],
             'locations': [{'id': loc.id} | {k: getattr(loc, k) for k in LocationBody.model_fields}
                           for loc in db.scalars(select(SearchLocation).order_by(SearchLocation.id))]}

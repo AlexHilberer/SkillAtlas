@@ -6,6 +6,7 @@ import { Card, ErrorText, Loaded, Select } from '../components/ui'
 import { plural, siteName, size } from '../format'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, c[0].toUpperCase() + c.slice(1)] as [string, string])
+const BOARDS = ['linkedin', 'indeed', 'glassdoor']
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true }
 
 export function SearchSettings() {
@@ -22,17 +23,18 @@ export function SearchSettings() {
     save.mutate({ kind: 'locations', id: null, body: { ...place, indeed_location: place.indeed_location || null } }, { onSuccess: () => setPlace(NEW) })
   }
   const active = (list?: { enabled: boolean }[]) => list?.filter(x => x.enabled).length ?? 0
-  const count = active(query.data?.roles) * active(query.data?.locations)
+  const places = active(query.data?.locations)
+  const counts = BOARDS.map(b => `${siteName(b)} ${(query.data?.roles.filter(r => r.enabled && r.sites.includes(b)).length ?? 0) * places}`).join(', ')
   return (
     <>
       <LastRun />
-      {query.data && <p className="text-sm text-muted">{`${count} searches per job board: every active term at every active place. LinkedIn allows only a few per run, so its searches take turns.`}</p>}
+      {query.data && <p className="text-sm text-muted">{`Searches per run: ${counts}. Every active term runs at every active place, on the job boards it has selected.`}</p>}
       <ErrorText error={save.error ?? remove.error} />
       <Loaded query={query}>{d => (
         <div className="grid gap-5">
           <Card title="Search terms" sub="Used to find ads and to filter. New terms start with the next run.">
             <ul className="divide-y divide-line">{d.roles.map(r => (
-              <Entry key={r.id} name={r.term} enabled={r.enabled} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
+              <Entry key={r.id} name={r.term} enabled={r.enabled} boards={{ chosen: r.sites, onChange: sites => save.mutate({ kind: 'roles', id: r.id, body: { ...r, sites } }) }} onToggle={() => save.mutate({ kind: 'roles', id: r.id, body: { ...r, enabled: !r.enabled } })} onDelete={() => remove.mutate({ kind: 'roles', id: r.id })} />))}</ul>
             <form onSubmit={addRole} className="mt-3 flex items-end gap-2"><label className="label flex-1">New search term<input className="input" required minLength={2} value={term} onChange={e => setTerm(e.target.value)} placeholder="For example Cloud Architect" /></label><button className="btn" disabled={save.isPending}>Add</button></form>
           </Card>
           <Card title="Places">
@@ -73,11 +75,17 @@ function LastRun() {
   )
 }
 
-function Entry({ name, detail, enabled, onToggle, onDelete }: { name: string; detail?: string; enabled: boolean; onToggle: () => void; onDelete: () => void }) {
+function Entry({ name, detail, enabled, boards, onToggle, onDelete }: { name: string; detail?: string; enabled: boolean; boards?: { chosen: string[]; onChange: (sites: string[]) => void }; onToggle: () => void; onDelete: () => void }) {
   return (
     <li className="flex items-center gap-3 py-2 text-sm">
-      <label className="flex min-w-0 flex-1 items-center gap-3"><input type="checkbox" className="size-4 accent-market" checked={enabled} onChange={onToggle} />
-        <span className={enabled ? '' : 'text-muted'}>{name}{detail && <span className="sub block">{detail}</span>}</span></label>
+      <div className="min-w-0 flex-1">
+        <label className="flex items-center gap-3"><input type="checkbox" className="size-4 accent-market" checked={enabled} onChange={onToggle} />
+          <span className={enabled ? '' : 'text-muted'}>{name}{detail && <span className="sub block">{detail}</span>}</span></label>
+        {boards && <div className="sub mt-1 flex flex-wrap gap-x-4 gap-y-1 pl-7">{BOARDS.map(b => (
+          <label key={b} className="flex items-center gap-1.5"><input type="checkbox" className="size-3.5 accent-market" checked={boards.chosen.includes(b)}
+            disabled={boards.chosen.length === 1 && boards.chosen.includes(b)}
+            onChange={e => boards.onChange(BOARDS.filter(x => x === b ? e.target.checked : boards.chosen.includes(x)))} />{siteName(b)}</label>))}</div>}
+      </div>
       <button className="p-1 text-faint hover:text-ink" aria-label={`Delete ${name}`} onClick={() => { if (confirm(`Delete the search “${name}”? Collected jobs stay.`)) onDelete() }}><Icon name="trash" /></button>
     </li>
   )

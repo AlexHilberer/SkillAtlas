@@ -52,6 +52,16 @@ def test_linkedin_and_the_others_strictly_alternate(db, run, monkeypatch):
     assert 'linkedin' not in sites[1:2 * searches_of_linkedin:2] and sites[1:6:2] == ['indeed', 'glassdoor', 'indeed']
 
 
+def test_a_term_is_searched_only_by_the_job_boards_it_chose(db, run, monkeypatch):
+    first = db.scalars(select(SearchRole).order_by(SearchRole.id)).first()
+    first.sites = ['indeed']
+    db.commit()
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    scrape.scrape(db, get_settings(), run.id)
+    used = {site: {s.search_role_id for s in searches(db, site)} for site in ('linkedin', 'indeed', 'glassdoor')}
+    assert first.id in used['indeed'] and first.id not in used['linkedin'] | used['glassdoor']
+
+
 def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monkeypatch):
     calls = []
 
@@ -71,7 +81,7 @@ def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monk
 
 
 def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):
-    monkeypatch.setattr(get_settings(), 'search_pause_seconds', 20)
+    monkeypatch.setattr(get_settings(), 'linkedin_block_wait_seconds', 60)
     linkedin_calls = []
 
     def fetch(site, *a):
@@ -83,7 +93,7 @@ def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, c
     monkeypatch.setattr(scrape, 'fetch', fetch)
     scrape.scrape(db, get_settings(), run.id)
     assert {s.status for s in searches(db, 'linkedin')} == {'ok'}
-    assert linkedin_calls[1] - linkedin_calls[0] >= 40 and linkedin_calls[2] - linkedin_calls[1] >= 80
+    assert linkedin_calls[1] - linkedin_calls[0] == 60 and linkedin_calls[2] - linkedin_calls[1] == 120
 
 
 def test_window_reaches_back_to_the_last_successful_search_but_not_past_48_hours(db, run, monkeypatch):
@@ -129,7 +139,7 @@ def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
 def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id, backfill_days=90)
-    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == 76
+    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == len(db.scalars(select(SearchRole)).all()) * 4
 
 
 def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):

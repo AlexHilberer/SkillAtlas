@@ -16,7 +16,7 @@ CATEGORIES = ['platform', 'database', 'bi', 'pipeline', 'ai', 'devops', 'languag
 SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Engineer', 'DevOps Engineer', 'BI Engineer',
                 'Business Intelligence Engineer', 'Data Scientist', 'Machine Learning Engineer', 'MLOps Engineer',
                 'Analytics Engineer', 'Data Analyst', 'Data Architect', 'Cloud Engineer', 'BI Consultant', 'Data Consultant',
-                'Generative AI', 'Power BI', 'KI Entwickler']
+                'Generative AI', 'Power BI']
 SEARCH_LOCATIONS = [
     {'name': 'Saarland', 'linkedin_location': 'Saarland, Germany', 'indeed_country': 'germany',
      'indeed_location': 'Saarbrücken', 'radius_km': 40},

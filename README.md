@@ -11,7 +11,7 @@ Collects data, AI and platform jobs in Saarland, Luxembourg and around Trier and
   - **History:** postings over up to 10 years, rising and falling skills, job types and companies over time
   - **Jobs:** all jobs as a list
 - **Filters:** search term, industry, place, language, source, period, skills, level and work model. They apply to both pages and are remembered in the browser. Without a choice, the last 30 days are shown
-- **Settings** (gear icon): profile, companies, search terms and places, review of duplicates and new skills, state of the last run
+- **Settings** (gear icon): profile, companies, search terms (each with the job boards that search it) and places, review of duplicates and new skills, state of the last run
 
 ## Selecting in the charts
 
@@ -93,7 +93,7 @@ Any scheduler works. Example for cron, at 06:15:
 
 The exit code is 1 if every search failed or a processing step crashed. Blocked searches are shown in **Settings > Searches**, and the next run covers the missed period. Two runs at the same time are not possible.
 
-A run takes a while because LinkedIn is queried slowly on purpose. Every search covers the last 48 hours, since its last success at most. LinkedIn work and the other job boards strictly take turns (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), so LinkedIn rests after every request. First the LinkedIn searches list the postings, and a search that fails or ends partial is tried again after longer and longer waits, starting at the page that failed. Every posting without text goes into a queue (`bronze_detail_queue`). Then its page is read, one by one. A blocked page is tried up to five more times, with waits that double up to five minutes. If it stays blocked, it stays queued for the next run. A posting that waited more than 3 days is processed without its text.
+A run takes a while because LinkedIn is queried slowly on purpose. Every search covers the last 48 hours, since its last success at most. LinkedIn work and the other job boards strictly take turns (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), so LinkedIn rests after every request. First the LinkedIn searches list the postings, and a search that fails or ends partial is tried again after longer and longer waits, starting at the page that failed. Every posting without text goes into a queue (`bronze_detail_queue`). Then its page is read, one by one. After a 429, LinkedIn work waits one minute, then twice as long each time, at most five minutes. A blocked page is tried up to five more times. If it stays blocked, it stays queued for the next run. A posting that waited more than 3 days is processed without its text.
 
 ## Storage
 
