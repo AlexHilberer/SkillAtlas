@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from ..models import (BronzePosting, City, Company, CompanyAlias, DuplicateCandidate, Posting, PostingCity,
                       PostingSource)
 from ..postings import merge_postings
-from ..taxonomy import find_place, load
+from ..taxonomy import find_place, industry_from_name, load
 from . import signals
 from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
 from .linkedin_details import GIVE_UP_AFTER_DAYS
@@ -142,7 +142,9 @@ def _company(db, payload: dict) -> Company | None:
                           ('website', 'company_url_direct'), ('description', 'company_description')):
         if payload.get(source) and not UNKNOWN_VALUE.match(str(payload[source])):
             setattr(company, field, str(payload[source]))
-    if payload.get('company_industry') and not UNKNOWN_VALUE.match(payload['company_industry']) and company.industry_source != 'source':
+    if named := industry_from_name(company.name):
+        company.industry, company.industry_source = named, 'name'
+    elif payload.get('company_industry') and not UNKNOWN_VALUE.match(payload['company_industry']) and company.industry_source != 'source':
         company.industry_raw = payload['company_industry']
         industry = map_industry(payload['company_industry'])
         if industry:

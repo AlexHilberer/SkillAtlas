@@ -14,7 +14,7 @@ router = APIRouter(prefix='/api')
 COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
     p.education, p.employment_type, p.workload, p.working_model,
     p.language AS ad_language, p.posted_on, p.first_seen, p.last_seen, p.status,
-    f.score, f.qualification, f.gaps, f.matched, f.missing, f.required_coverage, f.similarity,
+    f.score, f.qualification, f.level_fit, f.gaps, f.matched, f.missing, f.required_coverage, f.similarity,
     (SELECT array_agg(DISTINCT b.site) FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id
      WHERE s.posting_id = p.id) AS sites,
     (SELECT array_agg(ci.name ORDER BY ci.name) FROM bridge_posting_city b JOIN dim_city ci ON ci.id = b.city_id
@@ -22,15 +22,16 @@ COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.senio
     (SELECT json_agg(json_build_object('language', l.language, 'level', l.level, 'importance', l.importance)
                      ORDER BY l.importance DESC, l.language) FROM posting_language l WHERE l.posting_id = p.id) AS languages"""
 SOURCE = """FROM fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id LEFT JOIN fact_fit f ON f.posting_id = p.id"""
-ORDER = {'fit': "array_position(ARRAY['qualified', 'stretch', 'not_yet', 'unclear'], f.qualification), f.score DESC",
+# Jobs at my level first, then by category, so an internship never outranks a job that suits my experience.
+ORDER = {'fit': "f.qualification = 'unclear', f.level_fit IS DISTINCT FROM 'fits', array_position(ARRAY['qualified', 'stretch', 'not_yet', 'unclear'], f.qualification), f.score DESC",
          'score': 'f.score DESC NULLS LAST', 'posted': 'p.posted_on DESC', 'title': 'lower(p.title)',
          'company': 'lower(c.name) NULLS LAST'}
 
 
 @router.get('/recommendations')
 def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20), db: Session = Depends(get_db)):
-    """Best fitting jobs that are still open."""
-    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status = 'open' AND f.qualification <> 'unclear' AND {f.where} "
+    """Best fitting jobs that I did not mark as inactive."""
+    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status <> 'retired' AND f.qualification <> 'unclear' AND {f.where} "
                     f"ORDER BY {ORDER['fit']}, p.id DESC LIMIT :limit", limit=limit, **f.params)
 
 

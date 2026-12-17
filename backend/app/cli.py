@@ -29,6 +29,7 @@ def migrate() -> None:
         with session_scope() as db:
             taxonomy.sync(db)
             sync_job_types(db)
+            taxonomy.sync_company_industries(db)
 
 
 def main(args: list[str]) -> int:

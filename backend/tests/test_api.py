@@ -88,7 +88,7 @@ def test_job_goes_offline_30_days_after_it_was_last_seen(client, db):
     posting.last_seen = datetime.now(timezone.utc) - timedelta(days=31)
     db.commit()
     assert client.get(f'/api/jobs/{posting.id}').json()['status'] == 'offline'
-    assert posting.id not in [j['id'] for j in client.get('/api/recommendations').json()]
+    assert posting.id in [j['id'] for j in client.get('/api/recommendations').json()], 'only a job marked by hand leaves them'
 
 
 def test_adding_my_skills_changes_the_qualification(client):
@@ -347,3 +347,27 @@ def test_a_single_alternative_language_is_not_needed(client, db, select_in_chart
     db.query(PostingLanguage).filter_by(importance='alternative', language='fr').delete()
     db.commit()
     assert set(select_in_charts('language_sets')) == {'de+en', 'en'}
+
+
+def test_experience_against_the_level_ranks_and_labels_jobs(client, db):
+    db.query(Posting).delete()
+    skills = ['Python', 'SQL', 'Git']
+    _many_jobs(db, [('intern', 1, skills), ('junior', 2, skills), ('senior', 3, skills)])
+    for name in skills:
+        client.post('/api/profile/skills', json={'name': name})
+    client.put('/api/profile', json={'years_experience': 1.5})
+    jobs = {j['seniority']: j for j in client.get('/api/jobs').json()['jobs']}
+    assert [j['seniority'] for j in client.get('/api/recommendations').json()] == ['junior', 'intern', 'senior']
+    assert (jobs['intern']['level_fit'], jobs['junior']['level_fit'], jobs['senior']['level_fit']) == ('over', 'fits', 'under')
+    assert jobs['intern']['score'] < jobs['junior']['score'] and 'experience:5' in jobs['senior']['gaps']
+    assert jobs['junior']['qualification'] == 'qualified' and jobs['senior']['qualification'] != 'qualified'
+    client.put('/api/profile', json={'years_experience': None})
+    assert {j['level_fit'] for j in client.get('/api/jobs').json()['jobs']} == {'fits'}
+
+
+def test_research_institutes_are_known_by_name(db):
+    from app.taxonomy import industry_from_name
+    assert industry_from_name('Universität des Saarlandes') == 'Research & Academia'
+    assert industry_from_name('Fraunhofer-Institut für Biomedizinische Technik') == 'Research & Academia'
+    assert industry_from_name('Universitätsklinikum des Saarlandes') == 'Healthcare & Pharma'
+    assert industry_from_name('univativ') is None

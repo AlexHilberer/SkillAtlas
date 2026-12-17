@@ -131,7 +131,7 @@ class Company(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     industry: Mapped[str | None] = mapped_column(Text)
-    industry_source: Mapped[str | None] = mapped_column(Text)  # source | llm
+    industry_source: Mapped[str | None] = mapped_column(Text)  # source | name | llm | manual
     industry_raw: Mapped[str | None] = mapped_column(Text)
     size: Mapped[str | None] = mapped_column(Text)
     revenue: Mapped[str | None] = mapped_column(Text)

@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from .config import get_settings
-from .models import City, DictionaryState, Profile, Responsibility, SearchLocation, SearchRole, Skill, SkillAlias
+from .models import City, Company, DictionaryState, Profile, Responsibility, SearchLocation, SearchRole, Skill, SkillAlias
 
 CATEGORIES = ['platform', 'database', 'bi', 'pipeline', 'ai', 'devops', 'language', 'other']
 SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Engineer', 'DevOps Engineer', 'BI Engineer',
@@ -32,6 +32,22 @@ SEARCH_LOCATIONS = [
 @lru_cache
 def load(name: str):
     return yaml.safe_load((get_settings().taxonomy_dir / f'{name}.yaml').read_text(encoding='utf-8'))
+
+
+@lru_cache
+def _industry_names() -> list[tuple[re.Pattern, str]]:
+    return [(re.compile(pattern, re.I), industry) for industry, patterns in load('industry_names').items() for pattern in patterns]
+
+
+def industry_from_name(name: str) -> str | None:
+    return next((industry for pattern, industry in _industry_names() if pattern.search(name)), None)
+
+
+def sync_company_industries(db) -> None:
+    """Stored companies follow a change of the name rules. A manual industry lives in company_override and still wins."""
+    for company in db.scalars(select(Company)):
+        if (industry := industry_from_name(company.name)) and (company.industry, company.industry_source) != (industry, 'name'):
+            company.industry, company.industry_source = industry, 'name'
 
 
 def sync(db) -> None:
