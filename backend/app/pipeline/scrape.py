@@ -34,11 +34,8 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None) -> dict:
     bad_streak: dict[str, int] = defaultdict(int)
     failures_in_a_row: dict[str, int] = defaultdict(int)
     while todo:
-        turn = next((t for t in todo if ready_at[t.site] <= time.monotonic()), None)
-        if turn is None:
-            time.sleep(max(0.0, min(ready_at[t.site] for t in todo) - time.monotonic()))
-            continue
-        todo.remove(turn)
+        turn = todo.pop(0)
+        time.sleep(max(0.0, ready_at[turn.site] - time.monotonic()))
         site = turn.site
         if turn.search is None:
             turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,

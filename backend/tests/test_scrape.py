@@ -44,11 +44,13 @@ def clock(monkeypatch):
     return now
 
 
-def test_linkedin_rests_between_its_searches_while_the_others_take_turns(db, run, monkeypatch):
+def test_linkedin_and_the_others_strictly_alternate(db, run, monkeypatch):
     sites = []
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: sites.append(site) or ([], None))
     scrape.scrape(db, get_settings(), run.id)
-    assert sites[:6] == ['linkedin', 'indeed', 'linkedin', 'glassdoor', 'linkedin', 'indeed']
+    pairs = 2 * get_settings().linkedin_searches_per_run
+    assert sites[:pairs:2] == ['linkedin'] * (pairs // 2) and 'linkedin' not in sites[1:pairs:2]
+    assert sites[1:6:2] == ['indeed', 'glassdoor', 'indeed']
 
 
 def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):
