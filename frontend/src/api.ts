@@ -79,7 +79,8 @@ export type Duplicate = {
   posting_a: number; posting_b: number; text_similarity: number; cosine: number | null; title_a: string; title_b: string
   company_a: string | null; company_b: string | null; language_a: string | null; language_b: string | null
 }
-export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[] }
+export type OffTopic = { title_key: string; title: string; confidence: number; jobs: number }
+export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[]; off_topic: OffTopic[] }
 export type SearchRole = { id: number; term: string; enabled: boolean; sites: string[] }
 export type SearchLocation = { id: number; name: string; linkedin_location: string; indeed_country: string; indeed_location: string | null; radius_km: number; enabled: boolean }
 export type Searches = { roles: SearchRole[]; locations: SearchLocation[] }
@@ -140,6 +141,7 @@ export const api = {
   review: () => req<Review>('GET', '/api/review'),
   accept: (t: string, body: { target: string; kind: Kind }) => req<Review>('POST', `/api/decisions/${term(t)}/accept`, body),
   reject: (t: string) => req<Review>('POST', `/api/decisions/${term(t)}/reject`),
+  onTopic: (key: string) => req<Review>('POST', `/api/titles/${term(key)}/on-topic`),
   searches: () => req<Searches>('GET', '/api/searches'),
   saveSearch: (kind: 'roles' | 'locations', id: number | null, body: unknown) => req<Searches>(id ? 'PUT' : 'POST', `/api/searches/${kind}${id ? `/${id}` : ''}`, body),
   deleteSearch: (kind: 'roles' | 'locations', id: number) => req<Searches>('DELETE', `/api/searches/${kind}/${id}`),

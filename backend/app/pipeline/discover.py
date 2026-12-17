@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 
 from .. import foundry
 from ..dictionary import apply_decision
-from ..models import Company, Posting, Run, SkillDecision
+from ..models import Company, Posting, Run, SkillDecision, TitleDecision
 from ..taxonomy import CATEGORIES, load
 from .clean import parse_lines
 from .skills import build_matcher
@@ -19,6 +19,10 @@ log = logging.getLogger('app.discover')
 MIN_COMPANIES = 3
 MAX_TERMS = 40
 MAX_COMPANIES = 20
+MAX_TITLES = 150
+OFF_TOPIC = 0.7
+# Titles the rules already place in the field are not asked.
+UNSURE_TYPES = ('other', 'engineering', 'consulting')
 AUTO_APPLY = 0.8
 SNIPPET = 45
 KINDS = ['technical', 'tool', 'methodology', 'soft']
@@ -34,7 +38,10 @@ kind: technical (language, field of knowledge), tool (product, platform, library
 category: platform (cloud, data or business platform), database (storage, query engines), bi (reporting, analysis), pipeline (data
 integration, modeling, governance), ai (machine learning, LLMs), devops (infrastructure, operations), language (programming), other.
 confidence: 0 to 1.
-For every company choose the industry from its name and text. Use a low confidence when you are guessing."""
+For every company choose the industry from its name and text. Use a low confidence when you are guessing.
+For every job title decide on_topic: true if the job is IT work, such as data, analytics, AI, software, cloud, infrastructure,
+IT support, IT consulting, business intelligence or IT studies; false if it is outside IT, such as sales, marketing, HR, finance,
+office work, mechanical or electrical engineering, architecture of buildings, or natural science."""
 
 
 def schema() -> dict:
@@ -42,12 +49,13 @@ def schema() -> dict:
         return {'type': 'array', 'items': {'type': 'object', 'properties': properties, 'required': list(properties),
                                            'additionalProperties': False}}
     number = {'type': 'number'}
-    return {'type': 'object', 'additionalProperties': False, 'required': ['terms', 'companies'], 'properties': {
+    return {'type': 'object', 'additionalProperties': False, 'required': ['terms', 'companies', 'titles'], 'properties': {
         'terms': items({'id': {'type': 'integer'}, 'verdict': {'type': 'string', 'enum': ['skill', 'noise']},
                         'canonical': {'type': 'string'}, 'kind': {'type': 'string', 'enum': KINDS},
                         'category': {'type': 'string', 'enum': CATEGORIES}, 'confidence': number}),
         'companies': items({'id': {'type': 'integer'}, 'confidence': number,
-                            'industry': {'type': 'string', 'enum': list(load('industries'))}})}}
+                            'industry': {'type': 'string', 'enum': list(load('industries'))}}),
+        'titles': items({'id': {'type': 'integer'}, 'on_topic': {'type': 'boolean'}, 'confidence': number})}}
 
 
 def discover(db, settings) -> tuple[dict, int]:
@@ -56,13 +64,17 @@ def discover(db, settings) -> tuple[dict, int]:
     companies = db.scalars(select(Company).where(Company.industry_source.is_(None))
                            .join(Posting, Posting.company_id == Company.id)
                            .group_by(Company.id).order_by(func.count().desc(), Company.id).limit(MAX_COMPANIES)).all()
-    counts = {'terms_judged': 0, 'new_skills': 0, 'terms_to_review': 0, 'companies_classified': 0}
-    if not terms and not companies:
+    titles = db.execute(select(Posting.title_key, func.max(Posting.title)).where(
+        Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key)))
+        .group_by(Posting.title_key).order_by(func.max(Posting.first_seen).desc()).limit(MAX_TITLES)).all()
+    counts = {'terms_judged': 0, 'new_skills': 0, 'terms_to_review': 0, 'companies_classified': 0, 'titles_off_topic': 0}
+    if not terms and not companies and not titles:
         return counts, 0
     content = json.dumps({
         'terms': [{'id': i, 'term': t['display'], 'context': t['snippet']} for i, t in enumerate(terms)],
         'companies': [{'id': c.id, 'name': c.name, 'text': (c.industry_raw or c.description or '')[:120]}
-                      for c in companies]}, ensure_ascii=False)
+                      for c in companies],
+        'titles': [{'id': i, 'title': title} for i, (_, title) in enumerate(titles)]}, ensure_ascii=False)
     used_today = db.scalar(select(func.coalesce(func.sum(Run.llm_tokens), 0)).where(func.date(Run.started_at) == date.today()))
     if used_today + len(content) // 3 > settings.llm_daily_token_cap:
         log.warning('daily token cap reached, skipping the LLM step')
@@ -77,6 +89,13 @@ def discover(db, settings) -> tuple[dict, int]:
             if verdict['confidence'] >= 0.6:
                 company.industry = verdict['industry']
                 counts['companies_classified'] += 1
+    for verdict in answer['titles']:
+        if 0 <= verdict['id'] < len(titles):
+            key, title = titles[verdict['id']]
+            # Unsure verdicts keep the job visible.
+            off = not verdict['on_topic'] and verdict['confidence'] >= OFF_TOPIC
+            db.merge(TitleDecision(title_key=key, title=title, on_topic=not off, confidence=verdict['confidence'], decided_by='llm'))
+            counts['titles_off_topic'] += off
     db.flush()
     return counts, tokens
 

@@ -57,4 +57,6 @@ export const DE_SETTINGS: Record<string, string> = {
   'No problems.': 'Keine Probleme.', '{site}: {n} of {total} searches were incomplete': '{site}: {n} von {total} Suchen waren unvollständig',
   'The next run covers the same period again.': 'Der nächste Lauf deckt denselben Zeitraum erneut ab.',
   'Delete {name}': '{name} löschen', 'Delete the search “{name}”? Collected jobs stay.': 'Die Suche „{name}“ löschen? Gesammelte Jobs bleiben.',
+  'Hidden as outside the field ({n})': 'Als fachfremd ausgeblendet ({n})', 'Show again': 'Wieder zeigen', 'Nothing hidden.': 'Nichts ausgeblendet.',
+  'The model judged these job titles to be outside IT. Their jobs count nowhere.': 'Das Modell hat diese Jobtitel als fachfremd eingestuft. Ihre Jobs zählen nirgends.',
 }

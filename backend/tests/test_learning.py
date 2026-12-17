@@ -20,7 +20,7 @@ NEW_SKILL = GERMAN.replace('Python und SQL', 'Python und Zorblax')
 
 @pytest.fixture
 def fake(monkeypatch):
-    """Foundry answers: every term is a tool except "Noise", every company is in Insurance."""
+    """Foundry answers: every term is a tool except "Noise", every company is in Insurance, only a secretary is outside IT."""
     state = SimpleNamespace(llm_calls=[], rows=[
         payload(n, company=f'Firma {n}', title=title, description=NEW_SKILL)
         for n, title in enumerate(('Data Engineer', 'Data Analyst', 'DevOps Engineer'))],
@@ -32,7 +32,8 @@ def fake(monkeypatch):
         state.llm_calls.append(data)
         return {'terms': [{'id': t['id'], 'verdict': 'skill' if t['term'] == 'Zorblax' else 'noise', 'canonical': t['term'],
                            'kind': 'tool', 'category': 'bi', 'confidence': state.confidence} for t in data['terms']],
-                'companies': [{'id': c['id'], 'industry': 'Insurance', 'confidence': 0.9} for c in data['companies']]}, 500
+                'companies': [{'id': c['id'], 'industry': 'Insurance', 'confidence': 0.9} for c in data['companies']],
+                'titles': [{'id': j['id'], 'on_topic': 'Sekretär' not in j['title'], 'confidence': 0.9} for j in data['titles']]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: (state.rows if site == 'indeed' else [], None))
@@ -153,3 +154,19 @@ languages: [{language: German, proficiency: Native}, {language: English, profici
     assert result['skills'] == 4 and result['unknown'] == ['Frobnicate']
     assert (profile.years_experience, profile.education, profile.languages) == (3.0, 'master', {'de': 'C2', 'en': 'C1'})
     assert not any(secret in profile.summary for secret in ('Erika', 'Geheim'))
+
+
+def test_jobs_outside_the_field_are_hidden_until_shown_again(db, fake):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    client = TestClient(app, headers={'X-Requested-With': 'SkillAtlas'})
+    fake.rows.append(payload(9, company='Kanzlei', title='Sekretär (m/w/d)', description=NEW_SKILL))
+    daily.run_daily(get_settings())
+    daily.run_daily(get_settings())
+    titles = [j['title'] for j in client.get('/api/jobs').json()['jobs']]
+    assert 'Sekretär (m/w/d)' not in titles and len(titles) == 3
+    assert [d['title'] for d in fake.llm_calls[0]['titles']] == ['Sekretär (m/w/d)'] and len(fake.llm_calls) == 1, 'IT titles and known titles are not asked'
+    [hidden] = client.get('/api/review').json()['off_topic']
+    client.post(f"/api/titles/{hidden['title_key']}/on-topic")
+    assert len(client.get('/api/jobs').json()['jobs']) == 4

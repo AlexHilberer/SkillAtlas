@@ -110,8 +110,8 @@ sequenceDiagram
 
     T->>D: capitalised terms the dictionary does not know
     D->>D: keep terms of 3+ companies, mostly in the job part
-    D->>L: up to 40 terms with context, 20 companies without industry
-    L-->>D: strict JSON: skill or noise, name, category, confidence
+    D->>L: up to 40 terms with context, 20 companies without industry, 150 unsure job titles
+    L-->>D: strict JSON: skill or noise, name, category, industry, in the field or not, confidence
     alt confidence >= 0.8
         D->>D: add skill, raise the dictionary version
         D->>T: read all stored texts again
@@ -121,7 +121,9 @@ sequenceDiagram
     D->>D: remember every verdict, also "noise"
 ```
 
-Statistics do the preselection, the model only judges. A decided term is never asked again, so the number of open terms falls over time. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
+Statistics do the preselection, the model only judges. A decided term is never asked again, so the number of open terms falls over time.
+
+The same call sorts out jobs outside the field. Only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are asked, each once. A title judged outside IT with at least 70 % confidence hides its jobs from every view, and Settings → Review lists them with a button to show them again. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
 
 ## Failure handling
 

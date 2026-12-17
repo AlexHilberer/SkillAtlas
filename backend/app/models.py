@@ -304,6 +304,17 @@ class SkillDecision(Base):
     decided_at: Mapped[datetime] = timestamp(server_default=func.now())
 
 
+class TitleDecision(Base):
+    """Whether a job title belongs to the field at all, kept forever so that no title is sent to the LLM twice."""
+    __tablename__ = 'title_decision'
+    title_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    on_topic: Mapped[bool] = mapped_column(Boolean)
+    confidence: Mapped[float] = mapped_column(Float)
+    decided_by: Mapped[str] = mapped_column(Text)  # llm | manual
+    decided_at: Mapped[datetime] = timestamp(server_default=func.now())
+
+
 class TermWeek(Base):
     """Weekly job counts of terms the dictionary does not know."""
     __tablename__ = 'term_week'

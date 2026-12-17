@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, type Decision, type Duplicate, type Kind } from '../api'
+import { api, type Decision, type Duplicate, type Kind, type OffTopic } from '../api'
 import { Card, Empty, ErrorText, Loaded } from '../components/ui'
-import { KINDS, LANGUAGES } from '../format'
+import { KINDS, LANGUAGES, plural } from '../format'
 import { t } from '../i18n'
 import { useChange } from '../navigation'
 
@@ -20,6 +20,9 @@ export function ReviewSettings() {
           <Card title={t('Learned skills')} sub={t('Added automatically or by you. Undo removes the term and its matches.')}>
             {r.learned.length ? <Terms list={r.learned} learned /> : <Empty>{t('Nothing learned yet.')}</Empty>}
           </Card>
+          <details className="card"><summary className="title">{t('Hidden as outside the field ({n})', { n: r.off_topic.length })}</summary>
+            <p className="sub mt-1">{t('The model judged these job titles to be outside IT. Their jobs count nowhere.')}</p>
+            {r.off_topic.length ? <ul className="mt-2 divide-y divide-line">{r.off_topic.map(o => <Hidden key={o.title_key} o={o} />)}</ul> : <Empty>{t('Nothing hidden.')}</Empty>}</details>
           <details className="card"><summary className="title">{t('Ignored terms ({n})', { n: r.noise.length })}</summary><div className="mt-3"><Terms list={r.noise} /></div></details>
         </div>)}
       </Loaded>
@@ -53,6 +56,17 @@ function Term({ d, learned }: { d: Decision; learned: boolean }) {
       </div><ErrorText error={accept.error ?? reject.error} /></td>
     </tr>
   )
+}
+
+function Hidden({ o }: { o: OffTopic }) {
+  const qc = useQueryClient()
+  const show = useMutation({ mutationFn: () => api.onTopic(o.title_key), onSuccess: () => qc.invalidateQueries() })
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-2">
+      <p className="text-sm">{o.title} <span className="sub">{plural(o.jobs, 'job')}, {t('model, {p}% sure', { p: Math.round(o.confidence * 100) })}</span></p>
+      <button className="btn-light" disabled={show.isPending} onClick={() => show.mutate()}>{t('Show again')}</button>
+      <ErrorText error={show.error} />
+    </li>)
 }
 
 function Pair({ d }: { d: Duplicate }) {
