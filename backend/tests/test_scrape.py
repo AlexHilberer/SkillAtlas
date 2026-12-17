@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import BronzePosting, PostingSearch, Run, RunSearch, SearchRole
+from app.models import BronzePosting, PostingSearch, Run, RunSearch, SearchLocation, SearchRole
 from app.pipeline import scrape
 
 
@@ -139,7 +139,7 @@ def test_every_term_that_finds_an_ad_is_kept(db, run, monkeypatch):
 def test_backfill_runs_every_linkedin_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
     scrape.scrape(db, get_settings(), run.id, backfill_days=90)
-    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == len(db.scalars(select(SearchRole)).all()) * 4
+    assert {s.hours_old for s in searches(db, 'linkedin')} == {90 * 24} and len(searches(db, 'linkedin')) == len(db.scalars(select(SearchRole)).all()) * len(db.scalars(select(SearchLocation)).all())
 
 
 def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):
