@@ -34,13 +34,15 @@ export const countryName = (name: string) => translateData(name)
 export const KINDS = tr({ technical: 'Technical', tool: 'Tool or platform', methodology: 'Method', soft: 'General skill' })
 export const QUALIFICATION: Record<Qualification, { label: string; hint: string; className: string }> = {
   qualified: { label: t('Qualified'), hint: t('You have at least 60% of the required skills and meet the language, experience and degree requirements'), className: 'border-you/60 text-you-text' },
-  stretch: { label: t('Stretch'), hint: t('You have at least 40% of the required skills, with at most one other gap'), className: 'border-market/60 text-market-text' },
+  stretch: { label: t('Stretch'), hint: t('You have at least 40% of the required skills and at most one gap, over 90% if a language is missing'), className: 'border-market/60 text-market-text' },
   not_yet: { label: t('Not yet'), hint: t('Too many required skills or conditions are missing'), className: 'border-unfit/70 text-unfit-text' },
   unclear: { label: t('Unclear'), hint: t('The ad has no text yet, so it cannot be judged'), className: 'border-faint/60 text-muted' },
 }
 
 export const shortDay = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 export const percent = (part: number, whole: number) => !whole ? '–' : part > 0 && part / whole < .005 ? t('<1%') : t('{p}%', { p: Math.round(100 * part / whole) })
+/** A share as a CSS length; `percent` is for reading and its German form is no valid CSS. */
+export const cssShare = (part: number, whole: number) => `${whole ? 100 * part / whole : 0}%`
 export const day = (iso: string | null) => iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '–'
 export const dateTime = (iso: string) => new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
 export const size = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.round(bytes / 1e3)} KB`

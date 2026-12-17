@@ -263,6 +263,9 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
       await german.waitForLoadState('networkidle')
       await german.waitForTimeout(800)
       if (await german.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problem(`${path} in German scrolls sideways`)
+      // The browser drops a width like "12 %" from German number formatting, so such a bar stays empty.
+      const empty = await german.evaluate(() => [...document.querySelectorAll('[class*="transition-[width]"]')].filter(e => !e.style.width).length)
+      if (empty) problem(`${path} in German has ${empty} bars without a width`)
       if (shots) await german.screenshot({ path: `${shots}/${device}-de${path.replace(/[/?=]+/g, '-')}.png`, fullPage: true })
     }
     await german.goto(base + '/')

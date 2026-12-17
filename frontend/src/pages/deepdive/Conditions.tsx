@@ -4,7 +4,7 @@ import { Columns, type Column } from '../../charts/Columns'
 import { LanguageSets } from '../../charts/LanguageSets'
 import { Waffle } from '../../charts/Waffle'
 import { Card } from '../../components/ui'
-import { EDUCATION, percent, SENIORITY, WORKING } from '../../format'
+import { cssShare, EDUCATION, percent, SENIORITY, WORKING } from '../../format'
 import { t } from '../../i18n'
 import { useSelection, type Dimension } from './selection'
 
@@ -25,7 +25,7 @@ export function ConditionsTab({ d }: { d: DeepDive }) {
   const upTo = (n: number) => percent(degrees.slice(0, n).reduce((sum, c) => sum + c.jobs, 0), d.education.total)
   return (
     <>
-      <Card title={t('Required languages')} sub={t('The most common combinations a job requires. The language of an ad counts as required at C1.')} className="lg:col-span-6" onBlank={() => s.clear('language_sets')}><LanguageSets d={d} /></Card>
+      <Card title={t('Required languages')} sub={t('The most common combinations a job requires. The language of an ad counts as required at B2.')} className="lg:col-span-6" onBlank={() => s.clear('language_sets')}><LanguageSets d={d} /></Card>
       <Question dim="levels" title={t('Level')} sub={t('Share of jobs per level')} chart={d.levels}><Columns columns={levels} total={d.levels.total} baseTotal={d.base_total} choosing={s.uses('levels')} label={t('Level')} /></Question>
       <Question dim="years" title={t('Minimum experience')} sub={t('Years of experience an ad asks for')} chart={d.years}><Columns columns={years} total={d.years.total} baseTotal={d.base_total} choosing={s.uses('years')} label={t('Years of experience')} /></Question>
       <Question dim="work" title={t('Where the work happens')} sub={t('One square is one percent of the jobs')}><Waffle items={work} total={d.work.total} name={v => v.name === 'none' ? t('Not stated') : WORKING[v.name]} isSelected={v => s.has('work', v.name)} choosing={s.uses('work')}
@@ -44,7 +44,7 @@ function Question({ dim, title, sub, chart, children }: { dim: Dimension; title:
       {children}
       {unset && chart && <button aria-pressed={selected} onClick={() => s.toggle({ dim, value: 'none', label: t('Not stated') })} className={`mt-4 block w-full border-l-2 px-2 py-1.5 text-left text-xs text-muted hover:bg-surface-2 ${selected ? 'border-ink bg-surface-2' : 'border-transparent'}`}>
         <span className="flex justify-between"><span>{t('Not stated')}</span><span className="num">{percent(unset.jobs, chart.total)}</span></span>
-        <span className="mt-1 block h-0.5 bg-line"><span className="block h-full bg-faint transition-[width] duration-500" style={{ width: percent(unset.jobs, chart.total) }} /></span></button>}
+        <span className="mt-1 block h-0.5 bg-line"><span className="block h-full bg-faint transition-[width] duration-500" style={{ width: cssShare(unset.jobs, chart.total) }} /></span></button>}
     </Card>
   )
 }
