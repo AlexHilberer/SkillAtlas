@@ -28,6 +28,7 @@ CITY_ALIASES = {
     "ehsh-sjur-al'zet": 'Esch-sur-Alzette', 'esch an der alzette': 'Esch-sur-Alzette', 'saarbrucken': 'Saarbrücken',
 }
 COUNTRY_ALIASES = {'deutschland': 'Germany', 'de': 'Germany', 'luxemburg': 'Luxembourg', 'lu': 'Luxembourg'}
+COUNTRIES = ('Luxembourg', 'Germany', 'France', 'Belgium', 'Netherlands', 'Austria', 'Switzerland')
 
 
 UNKNOWN_CITY = 'Unspecified'
@@ -131,12 +132,22 @@ def title_key(title: str, cities: list[str] = ()) -> str:
     return re.sub(r'[^\w+#]+', ' ', key).strip()
 
 
+def _country(raw: str) -> str:
+    """Boards cut long names, 'Luxem...' is Luxembourg."""
+    stem = raw.rstrip('.…').lower()
+    if raw != stem and len(stem) >= 3:
+        known = [c for c in COUNTRIES if c.lower().startswith(stem)]
+        if len(known) == 1:
+            return known[0]
+    return COUNTRY_ALIASES.get(raw.lower(), raw)
+
+
 def parse_location(location: str | None) -> dict | None:
     """'Saarbrücken, SL, Germany' -> city, region, country. A bare country gets a placeholder city."""
     parts = [p.strip() for p in (location or '').split(',') if p.strip()]
     if not parts:
         return None
-    country = COUNTRY_ALIASES.get(parts[-1].lower(), parts[-1])
+    country = _country(parts[-1])
     if len(parts) == 1 or re.fullmatch(r'[A-Z0-9]{2,3}', parts[0]):
         return {'name': UNKNOWN_CITY, 'region': None, 'country': country}
     name = CITY_ALIASES.get(parts[0].lower(), parts[0])

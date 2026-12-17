@@ -98,6 +98,8 @@ def test_title_and_location_keys():
     assert title_key('Data Engineer (m/w/d) Saarbrücken', ['Saarbrücken']) == title_key('Data Engineer (all genders)')
     assert parse_location('Luxemburg, L0L, Luxembourg') == {'name': 'Luxembourg', 'region': None, 'country': 'Luxembourg'}
     assert parse_location('Luxembourg')['name'] == 'Unspecified'
+    assert parse_location('Luxem...') == {'name': 'Unspecified', 'region': None, 'country': 'Luxembourg'}
+    assert parse_location('Trier, Germ…')['country'] == 'Germany' and parse_location('Foo, X...')['country'] == 'X...'
 
 
 def test_every_ad_language_is_required_at_b2(db):
