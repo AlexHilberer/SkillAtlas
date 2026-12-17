@@ -105,6 +105,19 @@ def test_translated_ad_with_the_same_title_is_merged(db):
     assert spoken['de'][1] == spoken['en'][1] == 'required' and spoken['en'][0] == 'B2', 'the job is advertised in both languages'
 
 
+def test_a_merge_that_removes_the_pairs_of_a_dropped_job_does_not_stop_the_pass(db):
+    other_german = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
+    other_english = 'You look after customers in the field, plan appointments and write offers for them. ' * 12
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, description=ENGLISH)),
+                ('indeed', payload(3, description=other_german)), ('indeed', payload(4, description=other_english))) == 4
+    extract(db)
+    for posting in db.scalars(select(Posting)):
+        posting.embedding = [1.0] + [0.0] * 511
+    db.flush()
+    assert resolve_with_embeddings(db)['merged_by_embedding'] == 2
+    assert db.scalar(select(func.count()).select_from(Posting)) == 2, 'the pairs of a dropped ad are gone with it'
+
+
 def test_translated_ad_with_another_title_waits_for_review(db):
     assert jobs(db, ('indeed', payload()), ('indeed', payload(2, title='Data Scientist', description=ENGLISH))) == 2
     extract(db)

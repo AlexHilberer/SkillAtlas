@@ -186,10 +186,13 @@ def resolve_with_embeddings(db) -> dict:
     merged = 0
     _propose_translations(db)
     open_jobs = select(Posting.id).where(Posting.is_open())
-    for pair in db.scalars(select(DuplicateCandidate).where(DuplicateCandidate.status == 'pending',
-                                                            DuplicateCandidate.cosine.is_(None),
-                                                            DuplicateCandidate.posting_a.in_(open_jobs),
-                                                            DuplicateCandidate.posting_b.in_(open_jobs))).all():
+    keys = db.execute(select(DuplicateCandidate.posting_a, DuplicateCandidate.posting_b)
+                      .where(DuplicateCandidate.status == 'pending', DuplicateCandidate.cosine.is_(None),
+                             DuplicateCandidate.posting_a.in_(open_jobs), DuplicateCandidate.posting_b.in_(open_jobs))).all()
+    for key in keys:
+        pair = db.get(DuplicateCandidate, tuple(key))  # a merge deletes the pairs of the job it drops
+        if pair is None:
+            continue
         a, b = db.get(Posting, pair.posting_a), db.get(Posting, pair.posting_b)
         if a is None or b is None or a.embedding is None or b.embedding is None:
             continue
