@@ -18,7 +18,16 @@ function Content({ j }: { j: JobDetail }) {
   const qc = useQueryClient()
   const status = useMutation({ mutationFn: (action: 'retire' | 'reopen') => api.setStatus(j.id, action),
     onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
-  const add = useMutation({ mutationFn: (name: string) => api.addSkill(name, 'technical'), onSuccess: () => qc.invalidateQueries() })
+  const known = (name: string, value: boolean) => qc.setQueryData<JobDetail>(['job', j.id], d => d && { ...d, skills: d.skills.map(s => s.name === name ? { ...s, known: value } : s) })
+  // The chip turns green at once; scores and charts reload once, after the last of several quick adds.
+  const add = useMutation({
+    mutationKey: ['add-skill'],
+    mutationFn: (name: string) => api.addSkill(name, 'technical'),
+    onMutate: name => { void qc.cancelQueries({ queryKey: ['job', j.id] }); known(name, true) },
+    onError: (_error, name) => known(name, false),
+    onSuccess: p => qc.setQueryData(['profile'], p),
+    onSettled: () => { if (qc.isMutating({ mutationKey: ['add-skill'] }) === 1) void qc.invalidateQueries() },
+  })
   const split = useMutation({ mutationFn: api.split, onSuccess: () => qc.invalidateQueries() })
   const inactive = j.status === 'retired'
   const conditions: [string, string][] = [
@@ -53,7 +62,7 @@ function Content({ j }: { j: JobDetail }) {
             <div key={level} className="mt-4"><h3 className="sub mb-2">{{ required: t('Required'), unspecified: t('Mentioned'), preferred: t('Optional') }[level]}</h3>
               <ul className="flex flex-wrap gap-1.5">{skills.map(s => (
                 <li key={s.id}>{s.known ? <span className="chip !border-you/60 text-you-text"><Icon name="check" className="size-3" />{s.name}</span>
-                  : <button className="chip text-muted hover:border-faint hover:text-ink" title={t('Add to my profile')} disabled={add.isPending} onClick={() => add.mutate(s.name)}><Icon name="plus" className="size-3" />{s.name}</button>}</li>))}</ul></div>)
+                  : <button className="chip text-muted hover:border-faint hover:text-ink" title={t('Add to my profile')} onClick={() => add.mutate(s.name)}><Icon name="plus" className="size-3" />{s.name}</button>}</li>))}</ul></div>)
         })}
         <p className="sub mt-4">{t('You have one of the missing skills? Select it to add it to your profile.')}</p><ErrorText error={add.error} />
       </section>
