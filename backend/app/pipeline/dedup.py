@@ -14,6 +14,8 @@ from . import signals
 from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
 from .linkedin_details import GIVE_UP_AFTER_DAYS
 
+COMMIT_EVERY = 50
+
 UNKNOWN_VALUE = re.compile('unbekannt|unknown', re.I)  # Glassdoor's way to say that it has no value
 SAME_TEXT = 0.8
 MAYBE_SAME_TEXT = 0.5
@@ -34,7 +36,9 @@ def build_silver(db) -> dict:
     rows = db.scalars(select(BronzePosting).where(BronzePosting.processed.is_(False), BronzePosting.payload.is_not(None))
                       .order_by(BronzePosting.id)).all()
     _note_languages(db)
-    for bronze in rows:
+    for done, bronze in enumerate(rows, 1):
+        if done % COMMIT_EVERY == 0:
+            db.commit()  # short transactions keep the scrape lanes from waiting for the row locks
         if not bronze.payload.get('description') and bronze.first_seen > give_up:
             continue
         source = db.get(PostingSource, bronze.id)
@@ -48,7 +52,8 @@ def build_silver(db) -> dict:
 
 
 def _note_languages(db) -> None:
-    for bronze in db.scalars(select(BronzePosting).where(BronzePosting.languages.is_(None), BronzePosting.payload['description'].astext != '')):
+    for bronze in db.scalars(select(BronzePosting).where(BronzePosting.languages.is_(None), BronzePosting.payload['description'].astext != '')
+                            .order_by(BronzePosting.id)):
         bronze.languages = detect_languages(clean_text(bronze.payload['description']))
     db.flush()
 

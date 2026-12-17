@@ -73,3 +73,18 @@ def test_a_run_processes_what_the_fast_boards_found(db, monkeypatch):
     assert daily.run_daily(get_settings()) == 'ok'
     db.expire_all()
     assert db.scalar(select(Run)).counts['new_jobs'] >= 1
+
+
+def test_lanes_and_passes_that_touch_the_same_rows_do_not_deadlock(db, monkeypatch):
+    import random
+    monkeypatch.setattr(get_settings(), 'processing_interval_seconds', 0)
+    rows = {site: [row(site, n, company=f'Firma {n}') for n in range(80)] for site in ('indeed', 'glassdoor')}
+    shuffler = random.Random(7)
+
+    def fetch(site, *a):
+        found = rows.get(site, [])[:]
+        shuffler.shuffle(found)
+        return found, None
+
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    assert daily.run_daily(get_settings()) == 'ok'

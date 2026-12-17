@@ -189,6 +189,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 ### Known issues
 
 - LinkedIn answers with 429 after a few searches. Impact: those searches are stored as `partial` or `failed`, and the next run covers the same period again. A search that fails or ends partial is tried at most five times in a row (`MAX_TRIES`), after waits that double with every bad search in a row of that site (`MAX_BACKOFF_STEPS`). Only an `ok` search ends that streak, a partial one does not, and the page phase counts its own. A gap of more than 48 hours between two successful searches is not caught up, except with `backfill`. Backoff does not help against an IP block. Location: `pipeline/scrape.py`
+- The scrape lanes and the processing passes update the same `bronze_posting` rows. Both take their row locks in id order (`scrape._search` locks the rows it found first, `build_silver` and `_note_languages` order by id and commit every 50 rows). Any new code that updates many bronze rows must do the same, or the run fails with a deadlock (`test_lanes_and_passes_that_touch_the_same_rows_do_not_deadlock`).
 - Job boards don't say when a job closes, and a search rarely returns an old ad again. Impact: "offline" usually means 30 days after the ad was found.
 - Glassdoor has no Luxembourg site in JobSpy. Its Luxembourg searches go through glassdoor.de (`GLASSDOOR_COUNTRIES`).
 - A job split by hand has no skills until the next run. Until then the job list shows it, but the charts and their counts don't.

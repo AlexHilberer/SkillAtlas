@@ -174,6 +174,8 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
         log.exception('search failed')
         rows, error = [], f'{type(e).__name__}: {e}'
     search.rows, search.error = max(search.rows, offset + len(rows)), None
+    db.execute(select(BronzePosting.id).where(BronzePosting.site == search.site, BronzePosting.source_id.in_([str(r['id']) for r in rows]))
+               .order_by(BronzePosting.id).with_for_update())  # locks in id order, like the processing pass, so the two never deadlock
     search.new_rows += sum(store(db, search.site, row, role.id) for row in rows)
     if error:
         search.status, search.error = ('partial' if search.rows else 'failed'), error[:1000]
