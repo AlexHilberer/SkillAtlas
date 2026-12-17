@@ -59,4 +59,7 @@ export const DE_SETTINGS: Record<string, string> = {
   'Delete {name}': '{name} löschen', 'Delete the search “{name}”? Collected jobs stay.': 'Die Suche „{name}“ löschen? Gesammelte Jobs bleiben.',
   'Hidden as outside the field ({n})': 'Als fachfremd ausgeblendet ({n})', 'Show again': 'Wieder zeigen', 'Nothing hidden.': 'Nichts ausgeblendet.',
   'The model judged these job titles to be outside IT. Their jobs count nowhere.': 'Das Modell hat diese Jobtitel als fachfremd eingestuft. Ihre Jobs zählen nirgends.',
+  'Maybe outside IT': 'Vielleicht fachfremd', 'The model was unsure. These jobs still count until you decide.': 'Das Modell war unsicher. Diese Jobs zählen weiter, bis du entscheidest.',
+  'Level suggestions': 'Level-Vorschläge', 'The model was unsure about the level of these jobs.': 'Beim Level dieser Jobs war das Modell unsicher.',
+  'by rule': 'per Regel', Hide: 'Ausblenden', Keep: 'Behalten', 'maybe {level}': 'vielleicht {level}',
 }

@@ -8,38 +8,46 @@ from app import foundry
 from app.config import get_settings
 from app.dictionary import reject_decision
 from app.models import (BronzePosting, Company, CompanyOverride, Posting, PostingSkill, Profile, ProfileSkill, Run, Skill,
-                        SkillDecision)
+                        SkillDecision, TitleDecision)
 from app.pipeline import run as daily
-from app.pipeline import scrape
+from app.pipeline import scrape, signals
 from app.pipeline.purge import purge
 from app.taxonomy import find_skill
 from tests.fixtures.postings import GERMAN, payload
 
 NEW_SKILL = GERMAN.replace('Python und SQL', 'Python und Zorblax')
+OFFICE = '**Ihr Profil**\n* Mindestens 3 Jahre Erfahrung im Sekretariat\n* Sicherer Umgang mit Microsoft Excel'
 
 
 @pytest.fixture
 def fake(monkeypatch):
-    """Foundry answers: every term is a tool except "Noise", every company is in Insurance, only a secretary is outside IT,
-    every job without a level is a lead."""
+    """Foundry answers per task: every term is a tool except "Noise", every company is in Insurance, a law office job is
+    outside IT and every job without a level is a lead. llm_calls holds (task, items) of every call."""
     state = SimpleNamespace(llm_calls=[], rows=[
         payload(n, company=f'Firma {n}', title=title, description=NEW_SKILL)
         for n, title in enumerate(('Data Engineer', 'Data Analyst', 'DevOps Engineer'))],
-                            confidence=0.95)
+                            confidence=0.95, judge_confidence=0.9)
 
     def structured(settings, *, instructions, content, schema):
         import json
-        data = json.loads(content)
-        state.llm_calls.append(data)
-        return {'terms': [{'id': t['id'], 'verdict': 'skill' if t['term'] == 'Zorblax' else 'noise', 'canonical': t['term'],
-                           'kind': 'tool', 'category': 'bi', 'confidence': state.confidence} for t in data['terms']],
-                'companies': [{'id': c['id'], 'industry': 'Insurance', 'confidence': 0.9} for c in data['companies']],
-                'titles': [{'id': j['id'], 'on_topic': 'Sekretär' not in j['title'], 'confidence': 0.9} for j in data['titles']],
-                'levels': [{'id': j['id'], 'level': 'lead', 'confidence': 0.9} for j in data['levels']]}, 500
+        [(task, items)] = json.loads(content).items()
+        state.llm_calls.append((task, items))
+        sure = state.judge_confidence
+        answer = {
+            'terms': lambda i: {'verdict': 'skill' if i['term'] == 'Zorblax' else 'noise', 'canonical': i['term'], 'kind': 'tool',
+                                'category': 'bi', 'confidence': state.confidence},
+            'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
+            'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
+            'levels': lambda i: {'level': 'lead', 'confidence': sure}}[task]
+        return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: (state.rows if site == 'indeed' else [], None))
     return state
+
+
+def asked(fake, task):
+    return [[i.get('title') or i.get('term') or i.get('name') for i in items] for t, items in fake.llm_calls if t == task]
 
 
 def skills_of(db, name):
@@ -52,14 +60,15 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert find_skill(db, 'zorblax').category == 'bi' and skills_of(db, 'Zorblax') == 3
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
-    assert run.llm_tokens == 500 and run.counts['new_skills'] == 1
+    assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies'}, 'IT titles with a level in years are not asked'
 
 
 def test_second_run_adds_no_jobs_and_asks_nothing_again(db, fake):
     daily.run_daily(get_settings())
-    jobs = db.scalar(select(func.count()).select_from(Posting))
+    jobs, calls = db.scalar(select(func.count()).select_from(Posting)), len(fake.llm_calls)
     daily.run_daily(get_settings())
-    assert len(fake.llm_calls) == 1
+    assert len(fake.llm_calls) == calls
     assert db.scalar(select(func.count()).select_from(Posting)) == jobs == 3
 
 
@@ -74,8 +83,9 @@ def test_learned_skill_can_be_undone(db, fake):
     db.expire_all()
     reject_decision(db, db.get(SkillDecision, 'zorblax'))
     db.commit()
+    calls = len(fake.llm_calls)
     daily.run_daily(get_settings())
-    assert find_skill(db, 'zorblax') is None and len(fake.llm_calls) == 1
+    assert find_skill(db, 'zorblax') is None and len(fake.llm_calls) == calls
 
 
 def test_manual_industry_survives_the_next_scrape(db, fake):
@@ -163,12 +173,12 @@ def test_jobs_outside_the_field_are_hidden_until_shown_again(db, fake):
 
     from app.main import app
     client = TestClient(app, headers={'X-Requested-With': 'SkillAtlas'})
-    fake.rows.append(payload(9, company='Kanzlei', title='Sekretär (m/w/d)', description=NEW_SKILL))
+    fake.rows.append(payload(9, company='Kanzlei', title='Kanzleiassistenz (m/w/d)', description=OFFICE))
     daily.run_daily(get_settings())
     daily.run_daily(get_settings())
     titles = [j['title'] for j in client.get('/api/jobs').json()['jobs']]
-    assert 'Sekretär (m/w/d)' not in titles and len(titles) == 3
-    assert [d['title'] for d in fake.llm_calls[0]['titles']] == ['Sekretär (m/w/d)'] and len(fake.llm_calls) == 1, 'IT titles and known titles are not asked'
+    assert 'Kanzleiassistenz (m/w/d)' not in titles and len(titles) == 3
+    assert asked(fake, 'titles') == [['Kanzleiassistenz (m/w/d)']], 'IT titles and known titles are not asked'
     [hidden] = client.get('/api/review').json()['off_topic']
     client.post(f"/api/titles/{hidden['title_key']}/on-topic")
     assert len(client.get('/api/jobs').json()['jobs']) == 4
@@ -184,4 +194,74 @@ def test_level_comes_from_the_title_then_the_years_then_the_llm(db, fake):
     level = {p.title: (p.seniority, p.seniority_source) for p in db.scalars(select(Posting))}
     assert level['Data Engineer'] == ('mid', 'years') and level['Senior Cloud Engineer'] == ('senior', 'title')
     assert level['Cloud Engineer'] == ('lead', 'llm')
-    assert [j['title'] for j in fake.llm_calls[0]['levels']] == ['Cloud Engineer'] and len(fake.llm_calls) == 1
+    assert asked(fake, 'levels') == [['Cloud Engineer']]
+
+
+def _client():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    return TestClient(app, headers={'X-Requested-With': 'SkillAtlas'})
+
+
+def test_obvious_titles_and_levels_are_settled_without_the_llm(db, fake):
+    skilled = '**Ihr Profil**\n* Python, SQL, Docker, Kubernetes, Terraform und Git\n* Erste Berufserfahrung mit Daten'
+    fake.rows += [payload(7, company='Firma 7', title='Sekretär (m/w/d)', description=NEW_SKILL),
+                  payload(8, company='Firma 8', title='IT Consultant', description=skilled)]
+    daily.run_daily(get_settings())
+    db.expire_all()
+    decisions = {d.title: (d.on_topic, d.decided_by) for d in db.scalars(select(TitleDecision))}
+    assert decisions['Sekretär (m/w/d)'] == (False, 'rule') and decisions['IT Consultant'] == (True, 'llm')
+    consultant = db.scalar(select(Posting).where(Posting.title == 'IT Consultant'))
+    assert (consultant.seniority, consultant.seniority_source) == ('junior', 'text')
+    assert asked(fake, 'titles') == [['IT Consultant']] and asked(fake, 'levels') == []
+    assert not signals.OFF_TOPIC_TITLES.search('IT Consultant') and signals.IT_WORDS.search('Consultant Microsoft Dynamics 365 Finance')
+
+
+def test_titles_are_asked_in_small_batches_until_the_token_cap(db, fake, monkeypatch):
+    from app.pipeline import judge
+    monkeypatch.setattr(judge, 'BATCH', 2)
+    fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
+    daily.run_daily(get_settings())
+    assert [len(batch) for batch in asked(fake, 'titles')] == [2, 2, 1]
+    assert all(len(items) <= 2 for _, items in fake.llm_calls)
+
+
+def test_token_cap_stops_after_the_first_batch(db, fake, monkeypatch):
+    from app.pipeline import judge
+    monkeypatch.setattr(judge, 'BATCH', 2)
+    monkeypatch.setattr(get_settings(), 'llm_daily_token_cap', 600)
+    fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
+    daily.run_daily(get_settings())
+    assert len(fake.llm_calls) == 1 and fake.llm_calls[0][0] == 'titles'
+
+
+def test_unsure_titles_and_levels_wait_for_review(db, fake):
+    fake.judge_confidence = 0.5
+    no_years = NEW_SKILL.replace('Mindestens 3 Jahre Erfahrung', 'Erfahrung')
+    fake.rows += [payload(7, company='Kanzlei', title='Kanzleiassistenz (m/w/d)', description=OFFICE),
+                  payload(8, company='Firma 8', title='Cloud Engineer', description=no_years)]
+    daily.run_daily(get_settings())
+    client = _client()
+    review = client.get('/api/review').json()
+    [maybe], [suggestion] = review['off_topic_pending'], review['level_suggestions']
+    assert len(client.get('/api/jobs').json()['jobs']) == 5, 'unsure jobs stay visible'
+    assert (suggestion['title'], suggestion['level']) == ('Cloud Engineer', 'lead')
+    client.post(f"/api/titles/{maybe['title_key']}/hide")
+    review = client.post(f"/api/jobs/{suggestion['id']}/level/accept").json()
+    assert review['off_topic_pending'] == [] and review['level_suggestions'] == []
+    assert len(client.get('/api/jobs').json()['jobs']) == 4
+    db.expire_all()
+    cloud = db.get(Posting, suggestion['id'])
+    assert (cloud.seniority, cloud.seniority_source) == ('lead', 'manual')
+
+
+def test_a_manual_level_survives_the_years_rule(db, fake):
+    from app.pipeline.signals import sync_levels
+    daily.run_daily(get_settings())
+    posting = db.scalar(select(Posting).where(Posting.title == 'Data Engineer'))
+    posting.seniority, posting.seniority_source = 'lead', 'manual'
+    db.commit()
+    sync_levels(db)
+    db.expire_all()
+    assert db.get(Posting, posting.id).seniority == 'lead'

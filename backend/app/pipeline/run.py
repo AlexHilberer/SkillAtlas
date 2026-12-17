@@ -11,6 +11,7 @@ from .dedup import build_silver, resolve_with_embeddings
 from .discover import discover
 from .embed import embed_new
 from .extract import extract
+from .judge import Budget, judge_companies, judge_jobs
 from .purge import purge
 from .scrape import scrape
 
@@ -55,8 +56,11 @@ def _run(db, settings, with_scrape: bool, backfill_days: int | None) -> str:
         return counts | resolve_with_embeddings(db)
 
     def learning_step() -> dict:
-        before = db.get(DictionaryState, 1).version
-        counts, run.llm_tokens = discover(db, settings)
+        before, budget = db.get(DictionaryState, 1).version, Budget(db, settings)
+        try:
+            counts = judge_jobs(db, settings, budget) | discover(db, settings, budget) | judge_companies(db, settings, budget)
+        finally:
+            run.llm_tokens = budget.spent
         if db.get(DictionaryState, 1).version != before:
             extract(db)
         return counts

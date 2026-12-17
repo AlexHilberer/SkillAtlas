@@ -37,6 +37,19 @@ JOB_TYPES = [
                     r'|test(ing)?\b.{0,12}\bengineer|\bqa\b|engineer|ingenieur|ingénieur')),
     ('consulting', rx(r'consult|berater|beratung|archite[ck]t|manager|management|\bowner\b|scrum|project|projekt|\bpmo?\b|\blead(?!.*research)|head of|leiter')),
 ]
+# Titles that are outside IT without asking the LLM; only checked for job types the IT rules did not catch.
+OFF_TOPIC_TITLES = rx(r'sekret[äa]r|verkäufer|buchhalt|accountant|accounting|controller|controlling|recruit|talent acquisition'
+                      r'|einkäufer|\beinkauf|procurement|purchas|marketing|vertrieb|(?<!pre-)(?<!pre)\bsales\b(?!force)|steuerfach|\btax\b'
+                      r'|\bhr\b|human resources|personalreferent|finance|finanz|treasury|kundenservice|customer service|innendienst'
+                      r'|elektroniker|mechaniker|konstrukteur|jurist|legal counsel|rechtsanwalt|pflege')
+IT_WORDS = rx(r'\b(it|sap|erp|crm|dynamics|salesforce|software|data|daten)\b')
+# Level from wording in the requirements, most senior first, when neither title nor years give one.
+LEVEL_CUES = [
+    ('senior', rx(r'langjährige|extensive experience|many years|umfangreiche (berufs)?erfahrung')),
+    ('mid', rx(r'mehrjährige|several years|fundierte|solid experience|proven experience|einschlägige berufserfahrung')),
+    ('junior', rx(r'erste (praktische |berufliche )?(berufs)?erfahrung|first (professional |practical )?experience|berufseinsteiger'
+                  r'|entry[\s-]level|absolvent|young professional|recent graduate')),
+]
 YEARS = rx(r'(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|bis|to|à|and|und)\s*(\d{1,2})\s*\+?)?\s*(?:jahre?n?|years?|yrs?|ans|années)\b')
 EXPERIENCE = rx(r'erfahrung|experience|expérience|tätigkeit|beruf|background')
 COMPANY_HISTORY = rx(r'\bunser|\bour\b|\bwir\b|\bwe\b|seit |since|\bnotre|\bnous\b|founded|gegründet|standort|\bcompany\b')
@@ -87,12 +100,17 @@ def sync_job_types(db) -> None:
             db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
 
 
+def level_from_text(lines: list[Line]) -> str | None:
+    requirements = ' '.join(line.text for line in lines if line.section in ('requirements', 'preferred'))
+    return next((level for level, pattern in LEVEL_CUES if pattern.search(requirements)), None)
+
+
 def sync_levels(db) -> None:
     """A job without a level in its title gets one from its minimum years. Lead is a role, so years never give it."""
     db.execute(text("""
-        UPDATE silver_posting SET seniority_source = 'years',
+        UPDATE silver_posting SET seniority_source = 'years', seniority_suggested = NULL,
                seniority = CASE WHEN years_min <= 1 THEN 'junior' WHEN years_min <= 4 THEN 'mid' ELSE 'senior' END
-        WHERE seniority_source IS DISTINCT FROM 'title' AND years_min IS NOT NULL"""))
+        WHERE coalesce(seniority_source, '') NOT IN ('title', 'manual') AND years_min IS NOT NULL"""))
     db.execute(text("UPDATE silver_posting SET seniority = NULL, seniority_source = NULL WHERE seniority_source = 'years' AND years_min IS NULL"))
 
 

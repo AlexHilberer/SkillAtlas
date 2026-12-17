@@ -177,7 +177,8 @@ class Posting(Base):
     title_key: Mapped[str] = mapped_column(Text)
     company_id: Mapped[int | None] = fk('silver_company.id', 'SET NULL', index=True)
     seniority: Mapped[str | None] = mapped_column(Text)
-    seniority_source: Mapped[str | None] = mapped_column(Text)  # title | years | llm, also llm when it was asked but unsure
+    seniority_source: Mapped[str | None] = mapped_column(Text)  # title | years | text | llm | suggested | manual, llm also when asked but unsure
+    seniority_suggested: Mapped[str | None] = mapped_column(Text)  # an unsure LLM level that waits for review
     job_type: Mapped[str | None] = mapped_column(Text)
     years_min: Mapped[int | None] = mapped_column(Integer)
     years_max: Mapped[int | None] = mapped_column(Integer)
@@ -313,7 +314,8 @@ class TitleDecision(Base):
     title: Mapped[str] = mapped_column(Text)
     on_topic: Mapped[bool] = mapped_column(Boolean)
     confidence: Mapped[float] = mapped_column(Float)
-    decided_by: Mapped[str] = mapped_column(Text)  # llm | manual
+    decided_by: Mapped[str] = mapped_column(Text)  # rule | llm | manual
+    status: Mapped[str] = mapped_column(Text, server_default='applied')  # applied | pending (maybe outside, waits for review)
     decided_at: Mapped[datetime] = timestamp(server_default=func.now())
 
 

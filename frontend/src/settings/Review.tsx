@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, type Decision, type Duplicate, type Kind, type OffTopic } from '../api'
+import { api, type Decision, type Duplicate, type Kind, type LevelSuggestion, type OffTopic } from '../api'
 import { Card, Empty, ErrorText, Loaded } from '../components/ui'
-import { KINDS, LANGUAGES, plural } from '../format'
+import { KINDS, LANGUAGES, SENIORITY, plural } from '../format'
 import { t } from '../i18n'
 import { useChange } from '../navigation'
 
@@ -17,6 +17,10 @@ export function ReviewSettings() {
           <Card title={t('Possible duplicates')} sub={t('These ads are similar, but not similar enough to merge automatically')}>
             {r.duplicates.length ? <ul className="divide-y divide-line">{r.duplicates.map(d => <Pair key={`${d.posting_a}-${d.posting_b}`} d={d} />)}</ul> : <Empty>{t('No open cases.')}</Empty>}
           </Card>
+          {r.off_topic_pending.length > 0 && <Card title={t('Maybe outside IT')} sub={t('The model was unsure. These jobs still count until you decide.')}>
+            <ul className="divide-y divide-line">{r.off_topic_pending.map(o => <Hidden key={o.title_key} o={o} pending />)}</ul></Card>}
+          {r.level_suggestions.length > 0 && <Card title={t('Level suggestions')} sub={t('The model was unsure about the level of these jobs.')}>
+            <ul className="divide-y divide-line">{r.level_suggestions.map(l => <Suggestion key={l.id} l={l} />)}</ul></Card>}
           <Card title={t('Learned skills')} sub={t('Added automatically or by you. Undo removes the term and its matches.')}>
             {r.learned.length ? <Terms list={r.learned} learned /> : <Empty>{t('Nothing learned yet.')}</Empty>}
           </Card>
@@ -58,14 +62,34 @@ function Term({ d, learned }: { d: Decision; learned: boolean }) {
   )
 }
 
-function Hidden({ o }: { o: OffTopic }) {
+function Hidden({ o, pending = false }: { o: OffTopic; pending?: boolean }) {
   const qc = useQueryClient()
-  const show = useMutation({ mutationFn: () => api.onTopic(o.title_key), onSuccess: () => qc.invalidateQueries() })
+  const done = { onSuccess: () => qc.invalidateQueries() }
+  const show = useMutation({ mutationFn: () => api.onTopic(o.title_key), ...done })
+  const hide = useMutation({ mutationFn: () => api.hideTitle(o.title_key), ...done })
+  const by = o.decided_by === 'rule' ? t('by rule') : o.decided_by === 'manual' ? t('decided by you') : t('model, {p}% sure', { p: Math.round(o.confidence * 100) })
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-2">
-      <p className="text-sm">{o.title} <span className="sub">{plural(o.jobs, 'job')}, {t('model, {p}% sure', { p: Math.round(o.confidence * 100) })}</span></p>
-      <button className="btn-light" disabled={show.isPending} onClick={() => show.mutate()}>{t('Show again')}</button>
-      <ErrorText error={show.error} />
+      <p className="text-sm">{o.title} <span className="sub">{plural(o.jobs, 'job')}, {by}</span></p>
+      <div className="flex gap-2">
+        {pending && <button className="btn" disabled={hide.isPending} onClick={() => hide.mutate()}>{t('Hide')}</button>}
+        <button className="btn-light" disabled={show.isPending} onClick={() => show.mutate()}>{pending ? t('Keep') : t('Show again')}</button>
+      </div>
+      <ErrorText error={show.error ?? hide.error} />
+    </li>)
+}
+
+function Suggestion({ l }: { l: LevelSuggestion }) {
+  const qc = useQueryClient()
+  const answer = useMutation({ mutationFn: (a: 'accept' | 'reject') => api.answerLevel(l.id, a), onSuccess: () => qc.invalidateQueries() })
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-2">
+      <p className="text-sm">{l.title} <span className="sub">{l.company && `${l.company}, `}{t('maybe {level}', { level: SENIORITY[l.level] ?? l.level })}</span></p>
+      <div className="flex gap-2">
+        <button className="btn" disabled={answer.isPending} onClick={() => answer.mutate('accept')}>{t('Accept')}</button>
+        <button className="btn-light" disabled={answer.isPending} onClick={() => answer.mutate('reject')}>{t('Not stated')}</button>
+      </div>
+      <ErrorText error={answer.error} />
     </li>)
 }
 

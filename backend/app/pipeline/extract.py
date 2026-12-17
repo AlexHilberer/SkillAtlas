@@ -50,6 +50,11 @@ def _set_signals(posting: Posting, lines) -> None:
     text = posting.text
     posting.language = detect_language(text)
     posting.years_min, posting.years_max = signals.years_of_experience(lines)
+    if posting.seniority_source not in ('title', 'years', 'manual'):
+        if cue := signals.level_from_text(lines):
+            posting.seniority, posting.seniority_source, posting.seniority_suggested = cue, 'text', None
+        elif posting.seniority_source == 'text':
+            posting.seniority = posting.seniority_source = None
     posting.education = signals.education(lines)
     posting.employment_type = signals.employment_type(posting.title, text)
     posting.working_model = signals.working_model(posting.title, text, posting.working_model == 'remote')

@@ -79,8 +79,9 @@ export type Duplicate = {
   posting_a: number; posting_b: number; text_similarity: number; cosine: number | null; title_a: string; title_b: string
   company_a: string | null; company_b: string | null; language_a: string | null; language_b: string | null
 }
-export type OffTopic = { title_key: string; title: string; confidence: number; jobs: number }
-export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[]; off_topic: OffTopic[] }
+export type OffTopic = { title_key: string; title: string; confidence: number; decided_by: string; jobs: number }
+export type LevelSuggestion = { id: number; title: string; company: string | null; level: string }
+export type Review = { pending: Decision[]; learned: Decision[]; noise: Decision[]; duplicates: Duplicate[]; off_topic: OffTopic[]; off_topic_pending: OffTopic[]; level_suggestions: LevelSuggestion[] }
 export type SearchRole = { id: number; term: string; enabled: boolean; sites: string[] }
 export type SearchLocation = { id: number; name: string; linkedin_location: string; indeed_country: string; indeed_location: string | null; radius_km: number; enabled: boolean; sites: string[] }
 export type Searches = { roles: SearchRole[]; locations: SearchLocation[] }
@@ -142,6 +143,8 @@ export const api = {
   accept: (t: string, body: { target: string; kind: Kind }) => req<Review>('POST', `/api/decisions/${term(t)}/accept`, body),
   reject: (t: string) => req<Review>('POST', `/api/decisions/${term(t)}/reject`),
   onTopic: (key: string) => req<Review>('POST', `/api/titles/${term(key)}/on-topic`),
+  hideTitle: (key: string) => req<Review>('POST', `/api/titles/${term(key)}/hide`),
+  answerLevel: (id: number, answer: 'accept' | 'reject') => req<Review>('POST', `/api/jobs/${id}/level/${answer}`),
   searches: () => req<Searches>('GET', '/api/searches'),
   saveSearch: (kind: 'roles' | 'locations', id: number | null, body: unknown) => req<Searches>(id ? 'PUT' : 'POST', `/api/searches/${kind}${id ? `/${id}` : ''}`, body),
   deleteSearch: (kind: 'roles' | 'locations', id: number) => req<Searches>('DELETE', `/api/searches/${kind}/${id}`),
