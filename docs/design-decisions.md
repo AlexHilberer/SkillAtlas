@@ -14,8 +14,8 @@ The decisions that shape SkillAtlas, each with the reason and the price.
 
 | | |
 |---|---|
-| Decision | Skills and conditions are read with a dictionary and regular expressions. The LLM judges unknown terms in at most one call per run. |
-| Why | Reproducible, testable offline and cheap: about 4,000 LLM tokens per run, no matter how many ads it processes. A better dictionary improves old ads as well. |
+| Decision | Skills and conditions are read with a dictionary and regular expressions. The LLM judges only what rules leave open (unknown terms, unsure titles and levels, industries), one task per small call, capped per day. |
+| Why | Reproducible, testable offline and cheap: a few thousand LLM tokens per run, no matter how many ads it processes. A better dictionary improves old ads as well. |
 | Price | Rules for three languages need care, and unusual phrasing is missed. |
 
 ### Similar meaning is not enough to merge

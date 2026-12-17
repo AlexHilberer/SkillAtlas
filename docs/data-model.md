@@ -28,7 +28,8 @@ erDiagram
         int company_id FK
         text job_type
         text seniority
-        text seniority_source "title, years, llm"
+        text seniority_source "title, years, text, llm, suggested, manual"
+        text seniority_suggested
         int years_min
         text education
         text working_model

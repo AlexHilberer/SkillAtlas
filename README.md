@@ -18,7 +18,7 @@ First 90-day load, 16 December 2026:
 |---|---|
 | **1,141 ads → 777 jobs** | Every third ad repeats a job that is already known |
 | **7,491 skill mentions** | From a dictionary of 349 skills with 658 spellings in three languages |
-| **about 4,000 LLM tokens per run** | Rules read the ads, the model only judges unknown terms |
+| **a few thousand LLM tokens per run** | Rules read the ads, the model only judges what rules leave open, capped per day |
 | **under 0.2 s** | For the largest analysis request, straight from the star schema |
 | **132 backend tests in 20 s** | Plus a browser test of every page on desktop and phone |
 
@@ -80,7 +80,7 @@ flowchart LR
 - **Entity resolution.** MinHash text signatures, fuzzy titles and embeddings decide step by step whether two ads are the same job. Each decision is stored with rule and score, and can be undone.
 - **Incremental and patient.** Every search remembers its last success and covers only the time since. LinkedIn and the other boards take turns, blocked searches are retried with growing waits, and missing descriptions wait in a queue in Postgres until LinkedIn answers.
 - **Extraction without a model call per ad.** Section detection, a skill dictionary and rules for German, English and French separate "required" from "nice to have".
-- **A dictionary that learns.** Statistics find unknown terms, one LLM call judges them, and all stored ads are read again with the larger vocabulary.
+- **A dictionary that learns.** Statistics find unknown terms, a small LLM call judges them, and all stored ads are read again with the larger vocabulary.
 - **Honest statistics.** Differences between groups are tested, small samples are penalised with a Wilson bound, and missing values appear as "Not stated".
 - **Linked charts.** A click in any chart filters all the others, while the outline keeps the overall value visible.
 - **Privacy and least privilege.** Raw ads are deleted after 30 days, the database role owns a single schema, and only the job container gets the model key.
@@ -101,7 +101,7 @@ flowchart LR
 |---|---|
 | Pipeline | Python 3.11, JobSpy, RapidFuzz, MinHash, SQLAlchemy 2 |
 | Database | PostgreSQL 18, pgvector, Alembic |
-| AI services | Microsoft Foundry: `text-embedding-3-small`, one small LLM with strict JSON output |
+| AI services | Microsoft Foundry: `text-embedding-3-small`, a small LLM with strict JSON output, one task per call |
 | API | FastAPI, OpenID Connect (Authlib) |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query and Router, ECharts, D3 |
 | Delivery | Docker Compose, three images, any scheduler |
@@ -145,6 +145,23 @@ taxonomy/               seed skills, tasks, industries, town coordinates
 docs/                   the pages above
 deploy/                 Authentik blueprint for the login
 ```
+
+## How the LLM is used
+
+The LLM is the second step, never the first. Rules and the dictionary read every ad; the model only sees what they leave open, and every verdict is stored so nothing is asked twice.
+
+| Task | Rules first (free) | Then the LLM | Applied from | Unsure verdicts |
+|---|---|---|---|---|
+| Outside IT | job type rules place most titles in IT; obvious non-IT titles (secretary, sales, accounting, HR …) are hidden | the remaining titles, at most 150 per run | 0.7: jobs hidden | 0.4–0.7: Review, "Maybe outside IT" |
+| Level | title or job board, then minimum years, then wording such as "erste Berufserfahrung" or "mehrjährige" | title and 400 characters of requirements, at most 100 jobs per run | 0.7 | 0.4–0.7: Review, "Level suggestions" |
+| New skills | dictionary; statistics keep terms of 3+ companies | the term with its context, at most 40 per run | 0.8: added to the dictionary | Review, "New terms" |
+| Industry | company name rules, then the job board's label | name and short text, at most 20 companies per run | 0.6 | stays empty; can be set by hand |
+
+- **One task per call, 25 items per call.** The model is small, so short prompts with one rule set give better answers than one long mixed prompt. Each prompt carries a few examples.
+- **Order:** outside IT, level, terms, industries. Jobs hidden in the first step are never sent to the second.
+- **Budget:** before every call the day's tokens plus an estimate are checked against `LLM_DAILY_TOKEN_CAP`; the run then stops asking and continues next time.
+- **You decide last.** Manual decisions beat the model and rules, and Settings → Review lists every hidden title and unsure verdict.
+- **Not sent to the LLM:** the ad texts as a whole, your profile, and anything about you. Languages, degree, experience, work model and skills in the ads are read by rules only.
 
 ## Responsible use
 

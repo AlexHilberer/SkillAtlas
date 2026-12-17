@@ -78,7 +78,7 @@ All settings come from `.env`, see [`.env.example`](../.env.example).
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection |
 | `MODEL_ENDPOINT`, `MODEL_API_KEY` | Microsoft Foundry resource. Without them, embeddings and learning are skipped |
-| `MODEL_NAME`, `MODEL_EMBEDDINGS_DEPLOYMENT` | Deployments for the one LLM call and the embeddings |
+| `MODEL_NAME`, `MODEL_EMBEDDINGS_DEPLOYMENT` | Deployments for the LLM calls and the embeddings |
 | `LLM_DAILY_TOKEN_CAP` | Skips the LLM step when the day's limit would be exceeded |
 | `SEARCH_PAUSE_SECONDS`, `LINKEDIN_DETAIL_PAUSE_SECONDS` | Pause between two searches and between two LinkedIn pages |
 | `LINKEDIN_BLOCK_WAIT_SECONDS` | Wait after a LinkedIn 429, doubled each time, at most five times as long (60) |

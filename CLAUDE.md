@@ -10,7 +10,7 @@ Priority: explicit user instruction > this file > agent defaults.
 
 - **Name:** SkillAtlas
 - **Purpose:** Scrape LinkedIn, Indeed and Glassdoor daily, count each job once, and show what the market asks for and which jobs fit the user.
-- **Stack:** Python 3.11, FastAPI, SQLAlchemy 2, Alembic, Postgres + pgvector; React 19, TypeScript, Vite, Tailwind 4, ECharts, d3-geo; Microsoft Foundry for embeddings and one small LLM call per run.
+- **Stack:** Python 3.11, FastAPI, SQLAlchemy 2, Alembic, Postgres + pgvector; React 19, TypeScript, Vite, Tailwind 4, ECharts, d3-geo; Microsoft Foundry for embeddings and a few small single-task LLM calls per run.
 - **Entry point(s):** `backend/app/cli.py` (jobs), `backend/app/main.py` (API), `frontend/src/main.tsx`
 
 ## Commands
@@ -129,7 +129,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 |------|---------|
 | `backend/app/pipeline/` | Daily run, in order: `scrape` → `clean` + `dedup` → `extract` → `embed` → `discover` → `purge`, driven by `run.py` |
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
-| `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms. One LLM call per run decides them, company industries and unsure job titles, and decisions are stored |
+| `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the LLM judge them |
+| `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, daily token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/foundry.py` | The only code that calls the model |
@@ -153,8 +154,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Job types come from the title by ordered rules (`signals.JOB_TYPES`, first match wins). `cli migrate` updates stored jobs, so a rule change needs no scrape. The type can't be corrected by hand.
 - `/api/trends` ignores the period and compares the last 4 weeks with the 8 before. `differs` in `api/common.py` decides what counts as chance, also for junior against senior.
 - Executive and director count as `lead`.
-- Level: title or board first, then minimum years (`signals.sync_levels`, never lead), then the LLM in the daily call (asked once, used from 0.7). `seniority_source` records which; a rule change never overwrites a title level.
-- Jobs outside IT are hidden in `fact_posting` by `title_decision` (one LLM verdict per `title_key`, only for job types `other`, `engineering`, `consulting`). They stay in silver, so dedup still sees them. Review lists them with "Show again".
+- Level: title or board, then minimum years (`signals.sync_levels`, never lead), then wording (`LEVEL_CUES`), then the LLM (used from 0.7, 0.4-0.7 waits in Review as `seniority_suggested`). `seniority_source` records which; title and manual levels are never overwritten.
+- Jobs outside IT are hidden in `fact_posting` by `title_decision` (rule `OFF_TOPIC_TITLES` unless `IT_WORDS`, else one LLM verdict per `title_key`, only for job types `other`, `engineering`, `consulting`; 0.4-0.7 is `status='pending'` in Review). They stay in silver, so dedup still sees them. A rule "5+ skills means IT" was tried and disagreed with the LLM on 23 of 60 titles.
 - Salaries are stored but not shown anywhere in the app.
 - Job status: `retired` (set by hand, shown as "inactive"), `offline` (not seen for 30 days, `ONLINE_DAYS` and the view must match), else `open`. Only open jobs take part in the duplicate check, so a repost of a closed job is a new job. The frontend shows only `retired`, because the boards can't tell whether a job is still online. The top 5 leaves out only retired jobs.
 - `fact_fit.level_fit` compares the profile's years with the job (`years_min`, else mid 2, senior 5, lead 8; interns are too junior from 1 year). `over` and `under` multiply the score by 0.6 and sort after jobs that fit (`ORDER['fit']` in `api/jobs.py`).

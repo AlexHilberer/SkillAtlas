@@ -16,7 +16,7 @@ flowchart TB
     CL --> SI[("<b>Silver</b><br/>one row per real job")]
     SI --> EX["<b>extract</b><br/>skills, level, languages, degree ...<br/>rules and dictionary"]
     EX --> EM["<b>embed</b><br/>similar meaning, typical tasks"]
-    EM --> LE["<b>learn</b><br/>unknown terms, at most one LLM call"]
+    EM --> LE["<b>learn</b><br/>what rules leave open,<br/>small single-task LLM calls"]
     LE -- "dictionary grew:<br/>extract again" --> EX
     SI --> GO[("<b>Gold</b><br/>star schema of views")]
     LE --> P["<b>purge</b><br/>raw data after 30 days"]
@@ -88,7 +88,7 @@ A language model per ad would be slow, costly and hard to reproduce. Rules do th
 2. **Skills.** A dictionary of 349 skills with 658 spellings is compiled into one regular expression. Benefits and company presentation are ignored, because "we use Kafka" in a company portrait is not a requirement.
 3. **Importance.** The sentence or its section decides between `required`, `preferred` and `unspecified`.
 4. **Ambiguous names** such as R, Go or Chef are matched with exact case and count only if the same line names another skill.
-5. **Further signals:** level, years of experience, lowest accepted degree, languages with CEFR level, employment, work model and job type. The level comes from the title or the job board first. Without one, the minimum years decide (up to 1 junior, up to 4 mid, otherwise senior, never lead). Only then the LLM reads title and requirements, in the one call per run, and its level counts from 70 % confidence. `seniority_source` keeps where it came from.
+5. **Further signals:** level, years of experience, lowest accepted degree, languages with CEFR level, employment, work model and job type. The level comes from the title or the job board first. Without one, the minimum years decide (up to 1 junior, up to 4 mid, otherwise senior, never lead). Then wording in the requirements ("erste Berufserfahrung" junior, "mehrjährige" mid, "langjährige" senior). Only then the LLM reads title and requirements; its level counts from 70 % confidence, and from 40 % it waits in Review as a suggestion. A level set by hand is never overwritten. `seniority_source` keeps where it came from.
 
 How often an ad states a value at all (777 jobs):
 
@@ -110,8 +110,8 @@ sequenceDiagram
 
     T->>D: capitalised terms the dictionary does not know
     D->>D: keep terms of 3+ companies, mostly in the job part
-    D->>L: up to 40 terms with context, 20 companies without industry, 150 unsure job titles
-    L-->>D: strict JSON: skill or noise, name, category, industry, in the field or not, confidence
+    D->>L: up to 40 terms with context, 25 per call, only this task
+    L-->>D: strict JSON: skill or noise, name, category, confidence
     alt confidence >= 0.8
         D->>D: add skill, raise the dictionary version
         D->>T: read all stored texts again
@@ -123,7 +123,7 @@ sequenceDiagram
 
 Statistics do the preselection, the model only judges. A decided term is never asked again, so the number of open terms falls over time.
 
-The same call sorts out jobs outside the field. Only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are asked, each once. A title judged outside IT with at least 70 % confidence hides its jobs from every view, and Settings → Review lists them with a button to show them again. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
+Before the terms, separate calls sort out jobs outside the field and missing levels, and after them the industries of new companies, each with its own short prompt (`pipeline/judge.py`). Outside IT: only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are considered, obvious ones such as secretary or accountant are hidden by rule, and the rest go to the LLM once. From 70 % confidence the title's jobs are hidden from every view, from 40 % they wait in Review. A daily token cap is checked before every call. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
 
 ## Failure handling
 
