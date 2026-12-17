@@ -132,3 +132,10 @@ def test_job_board_industry_labels_map_to_the_right_industry():
     assert map_industry('Anlage- & Vermögensverwaltung') == 'Finance & Banking'
     assert map_industry('Herstellung von Transportmitteln') == 'Manufacturing & Engineering'
     assert map_industry('Verwaltung') == 'Public Sector'
+
+
+def test_company_names_decide_the_industry():
+    from app.taxonomy import industry_from_name
+    assert industry_from_name('ING') == 'Finance & Banking' and industry_from_name('Engineering AG') is None
+    assert industry_from_name('Amazon EU Sarl - A84') == 'Retail & E-Commerce'
+    assert industry_from_name('Amazon Logistik Zweibruecken-Contwig GmbH') == 'Transport & Logistics'
