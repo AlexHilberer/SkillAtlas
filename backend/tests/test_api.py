@@ -400,6 +400,8 @@ def test_research_institutes_are_known_by_name(db):
     assert industry_from_name('Fraunhofer-Institut für Biomedizinische Technik') == 'Research & Academia'
     assert industry_from_name('Universitätsklinikum des Saarlandes') == 'Healthcare & Pharma'
     assert industry_from_name('univativ') is None
+    assert industry_from_name('International Committee of the Red Cross - ICRC') == 'Healthcare & Pharma'
+    assert industry_from_name('Lux-Advisory') == 'Consulting'
 
 
 def test_network_centres_on_the_chosen_skill(client, db):

@@ -1,4 +1,5 @@
 # The company name wins over the job board's label. Regular expressions, case-insensitive, first match wins.
-Healthcare & Pharma: ['universitätsklinik', 'uniklinik', 'university hospital', 'klinikum']
+Healthcare & Pharma: ['universitätsklinik', 'uniklinik', 'university hospital', 'klinikum', 'red cross', 'croix-rouge', 'rotes kreuz']
 Research & Academia: ['universit(ä|a|y|é)', 'hochschule', 'fraunhofer', 'helmholtz', 'max[- ]planck', 'leibniz', '\bdfki\b', '\bcispa\b',
                       'forschung', 'research (center|centre|institute)', '\binstitut(e)? (of|for|für)\b', 'luxembourg institute']
+Consulting: ['advisory']
