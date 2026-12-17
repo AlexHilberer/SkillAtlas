@@ -22,7 +22,7 @@ export const EMPLOYMENT: Record<string, string> = tr({
   permanent: 'Permanent', temporary: 'Temporary', freelance: 'Freelance', internship: 'Internship', working_student: 'Working student',
   apprenticeship: 'Apprenticeship', full_time: 'Full-time', part_time: 'Part-time', flexible: 'Full or part-time',
 })
-const SITES: Record<string, string> = { linkedin: 'LinkedIn', indeed: 'Indeed', jobslu: 'jobs.lu' }
+const SITES: Record<string, string> = { linkedin: 'LinkedIn', indeed: 'Indeed', jobslu: 'jobs.lu', stepstone: 'StepStone', moovijob: 'Moovijob' }
 export const siteName = (site: string) => SITES[site] ?? site.charAt(0).toUpperCase() + site.slice(1)
 export const CATEGORIES: Record<Category, string> = tr({
   platform: 'Cloud and data platforms', database: 'Storage and databases', bi: 'BI and analysis', pipeline: 'Data engineering', ai: 'ML and AI',

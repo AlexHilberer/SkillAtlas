@@ -182,7 +182,7 @@ def test_a_title_comes_with_its_jobs(client, db):
 def test_searches_are_editable(client):
     assert client.post('/api/searches/roles', json={'term': 'Data Engineer'}).status_code == 409
     roles = client.post('/api/searches/roles', json={'term': 'Cloud Architect'}).json()['roles']
-    assert roles[-1]['term'] == 'Cloud Architect' and roles[-1]['sites'] == ['linkedin', 'indeed', 'glassdoor', 'jobslu']
+    assert roles[-1]['term'] == 'Cloud Architect' and roles[-1]['sites'] == ['linkedin', 'indeed', 'glassdoor', 'jobslu', 'stepstone', 'moovijob']
     chosen = client.put(f'/api/searches/roles/{roles[-1]["id"]}', json={'term': 'Cloud Architect', 'sites': ['indeed']}).json()['roles']
     assert chosen[-1]['sites'] == ['indeed']
     assert client.put(f'/api/searches/roles/{roles[-1]["id"]}', json={'term': 'Cloud Architect', 'sites': []}).status_code == 422

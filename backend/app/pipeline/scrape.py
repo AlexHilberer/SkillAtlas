@@ -16,13 +16,14 @@ from sqlalchemy.dialects.postgresql import insert
 from ..db import SessionLocal
 from ..models import BronzePosting, DetailQueue, PostingSearch, RunSearch, SearchLocation, SearchRole
 from .browser import use_chrome_for_linkedin
-from . import jobs_lu
+from . import jobs_lu, moovijob_lu, stepstone_de
 from .detail_queue import enqueue_missing, jobspy_fetcher, pending, read_page
 from .rows import clean_row
 
 log = logging.getLogger('app.scrape')
-SITES = ('indeed', 'glassdoor', 'linkedin', 'jobslu')  # also the choices of SearchRole.sites and SearchLocation.sites
-QUEUED = {'linkedin': jobspy_fetcher, 'jobslu': lambda: jobs_lu.fetch_one}  # boards that list postings without text
+SITES = ('indeed', 'glassdoor', 'linkedin', 'jobslu', 'stepstone', 'moovijob')  # also the choices of SearchRole.sites and SearchLocation.sites
+OWN = {'jobslu': jobs_lu, 'stepstone': stepstone_de, 'moovijob': moovijob_lu}  # boards with a library of our own
+QUEUED = {'linkedin': jobspy_fetcher, **{site: (lambda board=board: board.fetch_one) for site, board in OWN.items()}}  # boards that list postings without text
 GLASSDOOR_COUNTRIES = {'luxembourg': 'germany'}  # no site of its own, but the German one covers it
 MAX_WINDOW_HOURS = 48
 OVERLAP_HOURS = 6
@@ -90,7 +91,7 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
             if tried_pages % LOG_EVERY == 0:
                 log.info('%s pages: %d read, %d fetched, %d waiting', site, tried_pages, totals['details'], totals['details_waiting'])
             blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
-            pause = settings.linkedin_detail_pause_seconds if site == 'linkedin' else 0  # the jobslu client keeps its own pace
+            pause = settings.linkedin_detail_pause_seconds if site == 'linkedin' else 0  # our own clients keep their own pace
             wait = _block_wait(settings, blocked_pages) if blocked_pages else pause * random.uniform(0.75, 1.25)
             ready_at = time.monotonic() + wait
             if outcome == 'done':
@@ -188,8 +189,8 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
 
 def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int, offset: int = 0) -> tuple[list[dict], str | None]:
     """Returns (rows, error). JobSpy reports blocked searches in `attrs`, not as exceptions."""
-    if site == 'jobslu':
-        return jobs_lu.search(term, location, hours_old, limit), None
+    if site in OWN:
+        return OWN[site].search(term, location, hours_old, limit), None
     from jobspy import scrape_jobs
     if site == 'linkedin':
         use_chrome_for_linkedin()

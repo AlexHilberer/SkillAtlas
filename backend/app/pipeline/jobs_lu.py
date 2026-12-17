@@ -1,9 +1,11 @@
 """jobs.lu through the jobslu package: a search lists postings without text, the detail queue reads their pages."""
+import logging
 import math
 import re
 
 from .rows import clean_row
 
+log = logging.getLogger('app.scrape')
 PAUSE_SECONDS = 3  # between any two requests to jobs.lu
 COUNTRIES = {'luxembourg': 'Luxembourg', 'saarland': 'Germany', 'rheinland-pfalz': 'Germany', 'belgium': 'Belgium', 'lorraine': 'France'}
 _client = None
@@ -37,6 +39,9 @@ def fetch_one(source_id: str) -> tuple[dict, bool]:
         job = client().details(source_id.removeprefix('jl-'))
     except Blocked:
         return {}, True
+    except Exception:  # one unreadable page must not stop the board's lane
+        log.exception('jobs.lu page %s could not be read', source_id)
+        return {}, False
     return {key: value for key, value in row(job).items() if key in ('description', 'job_type', 'contract_type')}, False
 
 

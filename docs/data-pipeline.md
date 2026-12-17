@@ -8,10 +8,12 @@ flowchart TB
         I[Indeed]
         G[Glassdoor]
         L[LinkedIn]
+        SS[StepStone]
         J[jobs.lu]
+        M[Moovijob]
     end
     Sources --> S["<b>scrape</b><br/>19 terms x 6 regions,<br/>on the boards both chose"]
-    S --> LD["<b>pages</b><br/>LinkedIn and jobs.lu:<br/>queue of missing descriptions, one by one"]
+    S --> LD["<b>pages</b><br/>LinkedIn, StepStone, jobs.lu, Moovijob:<br/>queue of missing descriptions, one by one"]
     LD --> B[("<b>Bronze</b><br/>ads as delivered, JSONB")]
     B --> CL["<b>clean + deduplicate</b><br/>MinHash, fuzzy title, city"]
     CL --> SI[("<b>Silver</b><br/>one row per real job")]
@@ -39,8 +41,8 @@ Every search covers the time since it last succeeded completely, plus six hours 
 
 - **A blocked search is retried in the same run.** A `partial` or `failed` search is tried at most five times in a row, after waits that double with every bad search in a row on that board. A try that brings new rows, such as another LinkedIn page, starts the count of tries again, the wait does not shrink until a search ends `ok`. A partial LinkedIn search starts again at the page that failed. Only the status `ok` moves the window forward, so the next run covers the period again.
 - **An ad is never stored twice.** Bronze is keyed by board and the board's own id. A second sighting updates `last_seen`, which later decides whether a job is still online.
-- **Each board runs at its own pace.** LinkedIn waits one minute after a 429, then twice as long each time, at most five minutes; Indeed and Glassdoor run straight through, jobs.lu waits about three seconds between any two requests. The processing of stored ads runs next to the boards.
-- **Descriptions wait in a queue.** LinkedIn and jobs.lu list ads without their text. Each one goes into `bronze_detail_queue`, and its page is read after all searches of its board, in that board's lane. A page that stays blocked after five more tries stays queued for the next run. After three days the ad is processed without its text.
+- **Each board runs at its own pace.** LinkedIn waits one minute after a 429, then twice as long each time, at most five minutes; Indeed and Glassdoor run straight through, StepStone, jobs.lu and Moovijob, each with a small library of our own in `packages/`, wait about three seconds between any two requests. StepStone searches the German places by town and radius and keeps only its exact matches, not the nationwide and related jobs it adds below them; jobs.lu and Moovijob search Luxembourg. The processing of stored ads runs next to the boards.
+- **Descriptions wait in a queue.** LinkedIn, StepStone, jobs.lu and Moovijob list ads without their text. Each one goes into `bronze_detail_queue`, and its page is read after all searches of its board, in that board's lane. A page that stays blocked after five more tries stays queued for the next run. After three days the ad is processed without its text.
 - **Two failures in a row** skip the rest of that board. The other boards are not affected.
 - **A gap of more than 48 hours is not caught up** by the daily run. After a longer outage, run `backfill`.
 

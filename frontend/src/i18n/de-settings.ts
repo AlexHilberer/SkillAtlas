@@ -62,7 +62,7 @@ export const DE_SETTINGS: Record<string, string> = {
     'Suchen pro Lauf: {counts}. Eine Jobbörse sucht einen aktiven Begriff an einem aktiven Ort, wenn beide sie ausgewählt haben.',
   'Search terms': 'Suchbegriffe', 'Used to find ads and to filter. New terms start with the next run.': 'Dienen zum Finden von Anzeigen und zum Filtern. Neue Begriffe starten mit dem nächsten Lauf.',
   'New search term': 'Neuer Suchbegriff', 'For example Cloud Architect': 'Zum Beispiel Cloud Architect', Add: 'Hinzufügen', Places: 'Orte',
-  'LinkedIn: {linkedin}. Indeed and Glassdoor: {indeed}, {km} km': 'LinkedIn: {linkedin}. Indeed und Glassdoor: {indeed}, {km} km',
+  'LinkedIn: {linkedin}. Indeed, Glassdoor and StepStone: {indeed}, {km} km': 'LinkedIn: {linkedin}. Indeed, Glassdoor und StepStone: {indeed}, {km} km',
   'whole country': 'ganzes Land', 'Place on LinkedIn': 'Ort auf LinkedIn', 'Country on Indeed and Glassdoor': 'Land auf Indeed und Glassdoor',
   'Town on Indeed and Glassdoor (empty: whole country)': 'Ort auf Indeed und Glassdoor (leer: ganzes Land)', 'Radius in km': 'Radius in km', 'Add place': 'Ort hinzufügen',
   'Last run': 'Letzter Lauf', '{tokens} tokens used so far, database {size}': 'Bisher {tokens} Tokens verbraucht, Datenbank {size}',

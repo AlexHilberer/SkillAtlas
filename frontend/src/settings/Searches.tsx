@@ -7,7 +7,7 @@ import { countryName, dateTime, plural, siteName, size } from '../format'
 import { t } from '../i18n'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, countryName(c[0].toUpperCase() + c.slice(1))] as [string, string])
-const BOARDS = ['linkedin', 'indeed', 'glassdoor', 'jobslu']
+const BOARDS = ['linkedin', 'indeed', 'glassdoor', 'jobslu', 'stepstone', 'moovijob']
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true, sites: ['linkedin', 'indeed', 'glassdoor'] }
 
 export function SearchSettings() {
@@ -39,7 +39,7 @@ export function SearchSettings() {
           </Card>
           <Card title={t('Places')}>
             <ul className="divide-y divide-line">{d.locations.map(l => (
-              <Entry key={l.id} name={l.name} detail={t('LinkedIn: {linkedin}. Indeed and Glassdoor: {indeed}, {km} km', { linkedin: l.linkedin_location, indeed: l.indeed_location ?? t('whole country'), km: l.radius_km })} enabled={l.enabled}
+              <Entry key={l.id} name={l.name} detail={t('LinkedIn: {linkedin}. Indeed, Glassdoor and StepStone: {indeed}, {km} km', { linkedin: l.linkedin_location, indeed: l.indeed_location ?? t('whole country'), km: l.radius_km })} enabled={l.enabled}
                      boards={{ chosen: l.sites, onChange: sites => save.mutate({ kind: 'locations', id: l.id, body: { ...l, sites } }) }} onToggle={() => save.mutate({ kind: 'locations', id: l.id, body: { ...l, enabled: !l.enabled } })} onDelete={() => remove.mutate({ kind: 'locations', id: l.id })} />))}</ul>
             <form onSubmit={addPlace} className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="label">{t('Name')}<input className="input" required minLength={2} value={place.name} onChange={e => setPlace({ ...place, name: e.target.value })} placeholder="Trier" /></label>

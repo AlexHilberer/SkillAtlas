@@ -1,4 +1,4 @@
-"""The queue of postings whose board lists them without text (LinkedIn, jobs.lu), and the one-by-one reading of their pages."""
+"""The queue of postings whose board lists them without text (LinkedIn and our own boards), and the one-by-one reading of their pages."""
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select, update

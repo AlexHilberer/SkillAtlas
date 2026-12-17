@@ -39,8 +39,8 @@ def main(args: list[str]) -> int:
     logging.getLogger('alembic.runtime.plugins').setLevel(logging.WARNING)
     backfill = int(args[1]) if args[:1] == ['backfill'] and len(args) in (2, 3) and args[1].isdigit() else None
     sites = tuple(args[2].split(',')) if backfill and len(args) == 3 else None
-    if sites and not set(sites) <= {'linkedin', 'indeed', 'glassdoor', 'jobslu'}:  # the backend image has no JobSpy, so SITES is not imported here
-        print(f'unknown job board in {args[2]}, choose from linkedin, indeed, glassdoor, jobslu')
+    if sites and not set(sites) <= {'linkedin', 'indeed', 'glassdoor', 'jobslu', 'stepstone', 'moovijob'}:  # the backend image has no JobSpy, so SITES is not imported here
+        print(f'unknown job board in {args[2]}, choose from linkedin, indeed, glassdoor, jobslu, stepstone, moovijob')
         return 2
     if args in (['run'], ['process']) or backfill:
         from .pipeline.run import run_daily

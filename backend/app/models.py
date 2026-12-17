@@ -29,7 +29,7 @@ class SearchRole(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     term: Mapped[str] = mapped_column(Text, unique=True)
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))
-    sites: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql("'{linkedin,indeed,glassdoor,jobslu}'"))  # job boards that search it
+    sites: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=sql("'{linkedin,indeed,glassdoor,jobslu,stepstone,moovijob}'"))  # job boards that search it
 
 
 class SearchLocation(Base):

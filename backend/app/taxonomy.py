@@ -17,19 +17,20 @@ SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Enginee
                 'Business Intelligence Engineer', 'Data Scientist', 'Machine Learning Engineer', 'MLOps Engineer',
                 'Analytics Engineer', 'Data Analyst', 'Data Architect', 'Cloud Engineer', 'BI Consultant', 'Data Consultant',
                 'Generative AI', 'Power BI']
+GERMAN_BOARDS = ['linkedin', 'indeed', 'glassdoor', 'stepstone']
 SEARCH_LOCATIONS = [
     {'name': 'Saarland', 'linkedin_location': 'Saarland, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Saarbrücken', 'radius_km': 40},
-    {'name': 'Luxembourg', 'linkedin_location': 'Luxembourg', 'indeed_country': 'luxembourg', 'sites': ['linkedin', 'indeed', 'glassdoor', 'jobslu'],
-     'indeed_location': None, 'radius_km': 40},
+     'indeed_location': 'Saarbrücken', 'radius_km': 40, 'sites': GERMAN_BOARDS},
+    {'name': 'Luxembourg', 'linkedin_location': 'Luxembourg', 'indeed_country': 'luxembourg',
+     'indeed_location': None, 'radius_km': 40, 'sites': ['linkedin', 'indeed', 'glassdoor', 'jobslu', 'moovijob']},
     {'name': 'Trier', 'linkedin_location': 'Trier, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Trier', 'radius_km': 40},
+     'indeed_location': 'Trier', 'radius_km': 40, 'sites': GERMAN_BOARDS},
     {'name': 'Kaiserslautern', 'linkedin_location': 'Kaiserslautern, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Kaiserslautern', 'radius_km': 40},
+     'indeed_location': 'Kaiserslautern', 'radius_km': 40, 'sites': GERMAN_BOARDS},
     {'name': 'Koblenz', 'linkedin_location': 'Koblenz, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Koblenz', 'radius_km': 40},
+     'indeed_location': 'Koblenz', 'radius_km': 40, 'sites': GERMAN_BOARDS},
     {'name': 'Landau', 'linkedin_location': 'Landau in der Pfalz, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
-     'indeed_location': 'Landau in der Pfalz', 'radius_km': 40},
+     'indeed_location': 'Landau in der Pfalz', 'radius_km': 40, 'sites': GERMAN_BOARDS},
 ]
 
 

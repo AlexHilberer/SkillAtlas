@@ -1,6 +1,6 @@
 # SkillAtlas
 
-What does the data and AI job market in my region really ask for, and which of these jobs fit me? SkillAtlas collects ads from LinkedIn, Indeed, Glassdoor and jobs.lu every day, resolves them to real jobs, extracts skills and conditions, and turns them into an interactive market analysis for Saarland, Luxembourg and Rhineland-Palatinate around Trier, Kaiserslautern, Koblenz and Landau. In German or English.
+What does the data and AI job market in my region really ask for, and which of these jobs fit me? SkillAtlas collects ads from LinkedIn, Indeed, Glassdoor, StepStone, jobs.lu and Moovijob every day, resolves them to real jobs, extracts skills and conditions, and turns them into an interactive market analysis for Saarland, Luxembourg and Rhineland-Palatinate around Trier, Kaiserslautern, Koblenz and Landau. In German or English.
 
 ![Overview with job density map](docs/screenshots/overview.png)
 
@@ -45,7 +45,9 @@ flowchart LR
         LI[LinkedIn]
         IN[Indeed]
         GD[Glassdoor]
+        SS[StepStone]
         JL[jobs.lu]
+        MJ[Moovijob]
     end
     subgraph Jobs["jobs container, once a day"]
         P["scrape → deduplicate → extract<br/>→ embed → learn → purge"]
@@ -166,7 +168,7 @@ The LLM is the second step, never the first. Rules and the dictionary read every
 
 ## Responsible use
 
-SkillAtlas is a personal project for a single user. The terms of use of LinkedIn and jobs.lu do not allow scraping. The tool keeps the volume low and waits between requests, but whoever runs it is responsible for respecting the terms of the job boards. Collected ads are not part of this repository.
+SkillAtlas is a personal project for a single user. The terms of use of LinkedIn and jobs.lu do not allow scraping, StepStone restricts automated access and its robots.txt disallows the filtered search addresses used here. The tool keeps the volume low and waits between requests, but whoever runs it is responsible for respecting the terms of the job boards. Collected ads are not part of this repository.
 
 ## License
 

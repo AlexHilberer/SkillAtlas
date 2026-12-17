@@ -33,7 +33,7 @@ def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, r
     totals = scrape.scrape(db, get_settings(), run.id)
     assert {s.status for s in searches(db, 'indeed')} == {'ok'}
     assert [s.status for s in searches(db, 'linkedin')][:3] == ['failed', 'failed', 'skipped']
-    assert totals['new_sources'] == 3, 'one each on Indeed, Glassdoor and jobs.lu'
+    assert totals['new_sources'] == 5, 'one each on Indeed, Glassdoor, jobs.lu, StepStone and Moovijob'
 
 
 @pytest.fixture
@@ -246,3 +246,52 @@ def test_jobs_lu_searches_its_region_and_returns_rows_like_jobspy(monkeypatch):
                      'company': 'Muster S.A.', 'location': 'Mamer, Luxembourg', 'date_posted': '2026-12-16'}]
     with pytest.raises(ValueError, match='no region for Trier'):
         scrape.fetch('jobslu', 'x', SimpleNamespace(name='Trier', indeed_country='germany'), 24, 5)
+
+
+def test_stepstone_searches_the_town_of_a_german_place_and_returns_rows_like_jobspy(monkeypatch):
+    from datetime import date
+
+    from stepstone import Job
+
+    from app.pipeline import stepstone_de
+    calls = []
+    found = [Job(id='7', url='https://www.stepstone.de/stellenangebote--Data-Engineer--7-inline.html', title='Data Engineer',
+                 company='Muster GmbH', location='Köln, 66113 Saarbrücken', date_posted=date(2026, 12, 16)),
+             Job(id='8', url='https://www.stepstone.de/stellenangebote--x--8-inline.html', title='Data Analyst', location='bundesweit')]
+    monkeypatch.setattr(stepstone_de, 'client', lambda: SimpleNamespace(search=lambda term, place, **kw: calls.append((term, place, kw)) or found))
+    saarland = SimpleNamespace(name='Saarland', indeed_country='germany', indeed_location='Saarbrücken', radius_km=40)
+    rows, error = scrape.fetch('stepstone', 'Data Engineer', saarland, 30, 50)
+    assert error is None and calls == [('Data Engineer', 'Saarbrücken', {'radius_km': 40, 'max_results': 50, 'max_age_days': 2})]
+    assert rows[0] == {'id': 'ss-7', 'job_url': 'https://www.stepstone.de/stellenangebote--Data-Engineer--7-inline.html',
+                       'title': 'Data Engineer', 'company': 'Muster GmbH', 'location': 'Saarbrücken, Germany', 'date_posted': '2026-12-16'}
+    assert rows[1]['location'] == 'Germany', 'a nationwide job has no town'
+    with pytest.raises(ValueError, match='Germany only, not Luxembourg'):
+        scrape.fetch('stepstone', 'x', SimpleNamespace(name='Luxembourg', indeed_country='luxembourg'), 24, 5)
+
+
+def test_moovijob_searches_luxembourg_and_puts_the_town_first(monkeypatch):
+    from moovijob import Job
+
+    from app.pipeline import moovijob_lu
+    found = [Job(id='muster/data-engineer-a1', url='https://en.moovijob.com/job-offers/muster/data-engineer-a1', title='Data Engineer',
+                 location='Luxembourg, Esch-sur-Alzette', contract_type='Permanent contract'),
+             Job(id='muster/analyst-b2', url='https://en.moovijob.com/job-offers/muster/analyst-b2', title='Analyst', location='LUXEMBOURG')]
+    monkeypatch.setattr(moovijob_lu, 'client', lambda: SimpleNamespace(search=lambda term, **kw: found))
+    rows, error = scrape.fetch('moovijob', 'Data Engineer', SimpleNamespace(name='Luxembourg', indeed_country='luxembourg'), 24, 5)
+    assert [(r['id'], r['location'], r.get('contract_type')) for r in rows] == [
+        ('mj-muster/data-engineer-a1', 'Esch-sur-Alzette, Luxembourg', 'Permanent contract'), ('mj-muster/analyst-b2', 'Luxembourg', None)]
+    with pytest.raises(ValueError, match='Luxembourg only, not Trier'):
+        scrape.fetch('moovijob', 'x', SimpleNamespace(name='Trier', indeed_country='germany'), 24, 5)
+
+
+def test_an_unreadable_page_counts_as_a_page_without_text(monkeypatch):
+    from app.pipeline import moovijob_lu, stepstone_de
+
+    def broken(job_id):
+        raise ValueError('odd page')
+    monkeypatch.setattr(stepstone_de, 'client', lambda: SimpleNamespace(details=broken))
+    assert stepstone_de.fetch_one('ss-7') == ({}, False)
+    from moovijob import Job
+    page = Job(id='a/one', url='u', title='A', location='Metz', country='FR', description='Text')
+    monkeypatch.setattr(moovijob_lu, 'client', lambda: SimpleNamespace(details=lambda job_id: page))
+    assert moovijob_lu.fetch_one('mj-a/one') == ({'description': 'Text', 'location': 'Metz, France'}, False)
