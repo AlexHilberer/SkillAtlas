@@ -46,6 +46,8 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
     pairs = [(role, location) for location in locations for role in roles]
     # A board searches a term at a place only if both chose it.
     lanes = {site: [Turn(site, *pair) for pair in pairs if site in pair[0].sites and site in pair[1].sites] for site in SITES if sites is None or site in sites}
+    for site, turns in lanes.items():
+        log.info('plan: %-9s %s', site, _plan(turns, roles))
     work, stop = work or threading.Event(), threading.Event()
     with ThreadPoolExecutor(max_workers=max(1, len(lanes))) as pool:
         futures = [pool.submit(_lane, site, turns, settings, run_id, backfill_days, fetch_one, work, stop) for site, turns in lanes.items()]
@@ -142,6 +144,22 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
         (log.info if search.status == 'ok' else log.warning)('%s, %d rows, %d new%s', search.status, search.rows, search.new_rows,
                                                              f': {search.error}' if search.error else '')
     return totals
+
+
+def _plan(turns: list, roles: list) -> str:
+    """Which places and terms a board searches, such as '36 searches | places: Saarland, Luxembourg | terms: all 18'."""
+    if not turns:
+        return 'no searches'
+    places = list(dict.fromkeys(turn.location.name for turn in turns))
+    used = list(dict.fromkeys(turn.role.term for turn in turns))
+    left_out = [role.term for role in roles if role.term not in used]
+    if not left_out:
+        terms = f'all {len(roles)}'
+    elif len(left_out) <= len(used):
+        terms = f'{len(used)} of {len(roles)} (without {", ".join(left_out)})'
+    else:
+        terms = f'{len(used)} of {len(roles)}: {", ".join(used)}'
+    return f'{len(turns)} searches | places: {", ".join(places)} | terms: {terms}'
 
 
 def _sleep_until(moment: float, stop: threading.Event) -> None:

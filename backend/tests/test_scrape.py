@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.models import BronzePosting, PostingSearch, Run, RunSearch, SearchLocation, SearchRole
@@ -317,3 +317,18 @@ def test_log_lines_name_the_board_search_and_try(db, run, monkeypatch, caplog):
     assert f'[linkedin | {term} | {place} | try 1/5 | 48 h back] response status code 429' in lines, 'JobSpy\'s own line too'
     assert any(line.startswith(f'[linkedin | {term} | {place} | try 2/5') and 'next try in' in line for line in lines)
     assert any(line.startswith(f'[linkedin | {term} | {place} | try 5/5') and line.endswith('failed, 0 rows, 0 new: status code 429') for line in lines)
+
+
+def test_the_log_starts_with_what_each_board_will_search(db, run, monkeypatch, caplog):
+    import logging
+    monkeypatch.setattr(scrape, 'fetch', lambda *a: ([], None))
+    term = db.scalars(select(SearchRole).order_by(SearchRole.id)).first()
+    term.sites = ['indeed']
+    db.commit()
+    with caplog.at_level(logging.INFO):
+        scrape.scrape(db, get_settings(), run.id, sites=('linkedin', 'indeed'))
+    plans = {r.getMessage().split()[1]: r.getMessage() for r in caplog.records if r.getMessage().startswith('plan:')}
+    places = db.scalars(select(SearchLocation.name).where(SearchLocation.sites.any('linkedin')).order_by(SearchLocation.id)).all()
+    roles = db.scalar(select(func.count()).select_from(SearchRole))
+    assert plans['linkedin'].endswith(f'{(roles - 1) * len(places)} searches | places: {", ".join(places)} | terms: {roles - 1} of {roles} (without {term.term})')
+    assert plans['indeed'].endswith(f'terms: all {roles}')
