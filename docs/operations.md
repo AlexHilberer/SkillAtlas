@@ -65,7 +65,7 @@ Any scheduler works, for example cron at 06:15:
 |---|---|
 | `docker compose run --rm jobs` | the daily run |
 | `... jobs python -m app.cli backfill 90` | every search reaches back 90 days |
-| `... jobs python -m app.cli backfill 90 indeed,glassdoor` | the same, only on the named job boards |
+| `... jobs python -m app.cli backfill 90 indeed,glassdoor` | the same, only on the named job boards (`linkedin`, `indeed`, `glassdoor`, `jobslu`) |
 | `... jobs python -m app.cli process` | everything except scraping |
 | `... jobs python -m app.cli migrate` | create or update the tables |
 

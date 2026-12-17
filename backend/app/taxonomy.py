@@ -20,7 +20,7 @@ SEARCH_TERMS = ['Data Engineer', 'ML Engineer', 'AI Engineer', 'Platform Enginee
 SEARCH_LOCATIONS = [
     {'name': 'Saarland', 'linkedin_location': 'Saarland, Germany', 'indeed_country': 'germany',
      'indeed_location': 'Saarbrücken', 'radius_km': 40},
-    {'name': 'Luxembourg', 'linkedin_location': 'Luxembourg', 'indeed_country': 'luxembourg',
+    {'name': 'Luxembourg', 'linkedin_location': 'Luxembourg', 'indeed_country': 'luxembourg', 'sites': ['linkedin', 'indeed', 'glassdoor', 'jobslu'],
      'indeed_location': None, 'radius_km': 40},
     {'name': 'Trier', 'linkedin_location': 'Trier, Rhineland-Palatinate, Germany', 'indeed_country': 'germany',
      'indeed_location': 'Trier', 'radius_km': 40},

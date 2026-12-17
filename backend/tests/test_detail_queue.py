@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.models import BronzePosting, DetailQueue, Run
-from app.pipeline import linkedin_details, scrape
+from app.pipeline import detail_queue, scrape
 from tests.test_scrape import clock, row  # noqa: F401  (clock is a fixture)
 
 PAGE = ({'description': 'SQL', 'salary_source': None}, False)
@@ -44,17 +44,17 @@ def test_only_recent_linkedin_postings_without_text_are_queued_once(db):
     db.get(BronzePosting, db.scalar(select(BronzePosting.id).where(BronzePosting.source_id == 'linkedin-4'))).first_seen = \
         datetime.now(timezone.utc) - timedelta(days=4)
     db.commit()
-    linkedin_details.enqueue_missing(db)
-    linkedin_details.enqueue_missing(db)
+    detail_queue.enqueue_missing(db, 'linkedin')
+    detail_queue.enqueue_missing(db, 'linkedin')
     assert queued(db) == {'linkedin-1'}
 
 
 def test_a_posting_that_waited_too_long_is_given_up(db):
     add(db, 'linkedin', 1, description=None)
-    linkedin_details.enqueue_missing(db)
+    detail_queue.enqueue_missing(db, 'linkedin')
     db.scalar(select(BronzePosting)).first_seen = datetime.now(timezone.utc) - timedelta(days=4)
     db.commit()
-    linkedin_details.enqueue_missing(db)
+    detail_queue.enqueue_missing(db, 'linkedin')
     assert queued(db, 'gave_up') == {'linkedin-1'}
 
 
@@ -105,3 +105,13 @@ def test_pages_are_read_while_the_other_boards_search(db, run, monkeypatch):
     monkeypatch.setattr(scrape, 'fetch', fetch)
     scrape.scrape(db, get_settings(), run.id, fetch_one=lambda source_id: page_read.set() or PAGE)
     assert seen and set(seen) == {True} and queued(db, 'done') == {'linkedin-0', 'linkedin-1', 'linkedin-2'}
+
+
+def test_jobs_lu_pages_go_through_the_same_queue_in_their_own_lane(db, run, monkeypatch):
+    add(db, 'jobslu', 1, description=None)
+    add(db, 'linkedin', 2, description=None)
+    lanes = {}
+    fetch_one = lambda source_id: lanes.setdefault(threading.current_thread().name, []).append(source_id) or PAGE  # noqa: E731
+    totals = scrape.scrape(db, get_settings(), run.id, fetch_one=fetch_one)
+    assert totals['details'] == 2 and queued(db, 'done') == {'jobslu-1', 'linkedin-2'}
+    assert sorted(lanes.values()) == [['jobslu-1'], ['linkedin-2']], 'each board reads its own pages'

@@ -12,7 +12,7 @@ from ..postings import merge_postings
 from ..taxonomy import find_place, industry_from_name, load
 from . import signals
 from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
-from .linkedin_details import GIVE_UP_AFTER_DAYS
+from .detail_queue import GIVE_UP_AFTER_DAYS
 
 COMMIT_EVERY = 50
 

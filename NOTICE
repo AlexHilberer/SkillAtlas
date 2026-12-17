@@ -6,7 +6,7 @@ project. The data, fonts and software below keep their own licences.
 Disclaimer
 
   SkillAtlas is a personal, self-hosted project, provided "as is" without warranty.
-  It is not affiliated with or endorsed by LinkedIn, Indeed, Glassdoor or any company
+  It is not affiliated with or endorsed by LinkedIn, Indeed, Glassdoor, jobs.lu or any company
   that appears in its data or screenshots. Job ads belong to their authors and are not
   part of this repository. Whoever runs the scraper is responsible for respecting the
   terms of the job boards and the law.
@@ -52,6 +52,7 @@ Software bundled into the web app
 Python packages installed into the images
 
   FastAPI, SQLAlchemy, Alembic, PyYAML, pydantic-settings, pgvector, JobSpy, RapidFuzz   MIT
+  curl_cffi, Beautiful Soup, markdownify (used by JobSpy and jobslu)                     MIT
   Uvicorn, Authlib, itsdangerous, HTTPX, pandas, NumPy                                   BSD-3-Clause
   psycopg                                                                                LGPL-3.0
 

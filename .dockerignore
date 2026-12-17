@@ -1,8 +1,11 @@
 *
 !backend
 !taxonomy
+!packages
 **/.env*
 **/.venv
 **/__pycache__
 **/.pytest_cache
 backend/tests
+packages/*/tests
+**/*.egg-info

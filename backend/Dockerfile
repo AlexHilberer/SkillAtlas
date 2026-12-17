@@ -6,6 +6,7 @@ RUN useradd --uid 1000 app
 COPY backend/requirements*.txt ./
 
 FROM base AS jobs
+COPY packages /app/packages
 RUN pip install --no-cache-dir -r requirements-jobs.txt
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic

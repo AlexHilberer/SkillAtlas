@@ -14,13 +14,13 @@ from .common import row_or_404
 router = APIRouter(prefix='/api/searches')
 
 
-Site = Literal['linkedin', 'indeed', 'glassdoor']
+Site = Literal['linkedin', 'indeed', 'glassdoor', 'jobslu']
 
 
 class RoleBody(BaseModel):
     term: str = Field(min_length=2, max_length=80)
     enabled: bool = True
-    sites: list[Site] = Field(['linkedin', 'indeed', 'glassdoor'], min_length=1)
+    sites: list[Site] = Field(['linkedin', 'indeed', 'glassdoor', 'jobslu'], min_length=1)
 
 
 class LocationBody(BaseModel):

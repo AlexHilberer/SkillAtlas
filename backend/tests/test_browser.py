@@ -1,7 +1,7 @@
 from jobspy.linkedin import LinkedIn
 from jobspy.model import ScraperInput, Site
 
-from app.pipeline import browser, linkedin_details
+from app.pipeline import browser, detail_queue
 
 
 def linkedin_session():
@@ -30,7 +30,7 @@ def test_cookies_are_dropped_before_every_request(monkeypatch):
 
 
 def test_the_page_fetcher_asks_for_the_chrome_session(monkeypatch):
-    monkeypatch.setattr(linkedin_details, 'use_chrome_for_linkedin', lambda: asked.append(True))
+    monkeypatch.setattr(detail_queue, 'use_chrome_for_linkedin', lambda: asked.append(True))
     asked = []
-    linkedin_details.jobspy_fetcher()
+    detail_queue.jobspy_fetcher()
     assert asked == [True]

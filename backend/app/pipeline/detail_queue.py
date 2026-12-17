@@ -1,4 +1,4 @@
-"""The queue of LinkedIn postings without description, and the one-by-one reading of their pages."""
+"""The queue of postings whose board lists them without text (LinkedIn, jobs.lu), and the one-by-one reading of their pages."""
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select, update
@@ -15,21 +15,21 @@ def missing_description():
     return func.coalesce(BronzePosting.payload['description'].astext, '') == ''
 
 
-def enqueue_missing(db) -> None:
-    """Queues every LinkedIn posting still without text, and gives up on those that waited too long."""
+def enqueue_missing(db, site: str) -> None:
+    """Queues every posting of the board still without text, and gives up on those that waited too long."""
     since = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
     db.execute(update(DetailQueue).where(DetailQueue.status == 'pending', DetailQueue.bronze_id == BronzePosting.id,
-                                         BronzePosting.first_seen < since).values(status='gave_up'))
+                                         BronzePosting.site == site, BronzePosting.first_seen < since).values(status='gave_up'))
     db.execute(insert(DetailQueue).from_select(['bronze_id'], select(BronzePosting.id).where(
-        BronzePosting.site == 'linkedin', BronzePosting.payload.is_not(None), missing_description(),
+        BronzePosting.site == site, BronzePosting.payload.is_not(None), missing_description(),
         BronzePosting.first_seen >= since)).on_conflict_do_nothing())
     db.commit()
 
 
-def pending(db) -> list[tuple[DetailQueue, BronzePosting]]:
+def pending(db, site: str) -> list[tuple[DetailQueue, BronzePosting]]:
     """Newest postings first."""
     rows = db.execute(select(DetailQueue, BronzePosting).join(BronzePosting, BronzePosting.id == DetailQueue.bronze_id)
-                      .where(DetailQueue.status == 'pending', BronzePosting.payload.is_not(None))).all()
+                      .where(DetailQueue.status == 'pending', BronzePosting.site == site, BronzePosting.payload.is_not(None))).all()
     return sorted(rows, key=lambda r: (r[1].payload.get('date_posted') or '', r[1].id), reverse=True)
 
 

@@ -7,7 +7,7 @@ import { countryName, dateTime, plural, siteName, size } from '../format'
 import { t } from '../i18n'
 
 const COUNTRIES = ['germany', 'luxembourg', 'france', 'belgium', 'netherlands', 'austria', 'switzerland'].map(c => [c, countryName(c[0].toUpperCase() + c.slice(1))] as [string, string])
-const BOARDS = ['linkedin', 'indeed', 'glassdoor']
+const BOARDS = ['linkedin', 'indeed', 'glassdoor', 'jobslu']
 const NEW: Omit<SearchLocation, 'id'> = { name: '', linkedin_location: '', indeed_country: 'germany', indeed_location: '', radius_km: 40, enabled: true, sites: ['linkedin', 'indeed', 'glassdoor'] }
 
 export function SearchSettings() {

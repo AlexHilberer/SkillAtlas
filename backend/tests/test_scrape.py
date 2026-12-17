@@ -33,7 +33,7 @@ def test_blocked_site_is_recorded_as_failed_and_the_other_site_still_works(db, r
     totals = scrape.scrape(db, get_settings(), run.id)
     assert {s.status for s in searches(db, 'indeed')} == {'ok'}
     assert [s.status for s in searches(db, 'linkedin')][:3] == ['failed', 'failed', 'skipped']
-    assert totals['new_sources'] == 2, 'one on Indeed, one on Glassdoor'
+    assert totals['new_sources'] == 3, 'one each on Indeed, Glassdoor and jobs.lu'
 
 
 @pytest.fixture
@@ -227,3 +227,22 @@ def test_glassdoor_searches_luxembourg_on_the_german_site(monkeypatch):
         scrape.fetch(site, 'x', location, 24, 5)
     assert [(c['country_indeed'], c['location'], c['fetch_description']) for c in calls] == [
         ('germany', 'Luxembourg', True), ('luxembourg', None, False)]
+
+
+def test_jobs_lu_searches_its_region_and_returns_rows_like_jobspy(monkeypatch):
+    from datetime import date
+
+    from jobslu import Job
+
+    from app.pipeline import jobs_lu
+    calls = []
+    found = [Job(id='7', url='https://en.jobs.lu/ApplyForJob.aspx?Id=7', title='Data Engineer', company='Muster S.A.',
+                 location='Mamer (LU)', date_posted=date(2026, 12, 16))]
+    monkeypatch.setattr(jobs_lu, 'client', lambda: SimpleNamespace(search=lambda term, **kw: calls.append((term, kw)) or found))
+    luxembourg = SimpleNamespace(name='Luxembourg', indeed_country='luxembourg')
+    rows, error = scrape.fetch('jobslu', 'Data Engineer', luxembourg, 30, 50)
+    assert error is None and calls == [('Data Engineer', {'region': 'luxembourg', 'max_results': 50, 'max_age_days': 2})]
+    assert rows == [{'id': 'jl-7', 'job_url': 'https://en.jobs.lu/ApplyForJob.aspx?Id=7', 'title': 'Data Engineer',
+                     'company': 'Muster S.A.', 'location': 'Mamer, Luxembourg', 'date_posted': '2026-12-16'}]
+    with pytest.raises(ValueError, match='no region for Trier'):
+        scrape.fetch('jobslu', 'x', SimpleNamespace(name='Trier', indeed_country='germany'), 24, 5)

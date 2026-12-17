@@ -2,3 +2,5 @@
 # Below 1.6 because pipeline/linkedin_details.py calls a private JobSpy method.
 python-jobspy>=1.5,<1.6
 rapidfuzz>=3.14,<4
+# Our own jobs.lu scraper, a path relative to backend/.
+../packages/jobslu
