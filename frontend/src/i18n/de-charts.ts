@@ -23,7 +23,8 @@ export const DE_CHARTS: Record<string, string> = {
   'A comparison needs at least {n} junior and {n} senior jobs. Here are {junior} and {senior}. Choose a longer period or remove a part of the selection.':
     'Ein Vergleich braucht mindestens {n} Junior- und {n} Senior-Jobs. Hier sind es {junior} und {senior}. Wähle einen längeren Zeitraum oder entferne einen Teil der Auswahl.',
   'Junior and intern': 'Junior und Praktikum', 'Senior and lead': 'Senior und Lead',
-  '{skill}: {junior} of junior jobs, {senior} of senior jobs': '{skill}: {junior} der Junior-Jobs, {senior} der Senior-Jobs',
+  '{skill}: {junior} of {juniorJobs} junior jobs, {senior} of {seniorJobs} senior jobs': '{skill}: {junior} von {juniorJobs} Junior-Jobs, {senior} von {seniorJobs} Senior-Jobs',
+  'Key': 'Legende', 'junior': 'Junior', 'senior': 'Senior', '· share of jobs naming the skill': '· Anteil der Jobs, die den Skill nennen',
   'Asked more of juniors': 'Bei Junior öfter gefragt', 'Learn these to get in': 'Damit kommst du rein', 'Asked of both': 'Bei beiden gefragt',
   'About the same share': 'Etwa gleicher Anteil', 'Asked more of seniors': 'Bei Senior öfter gefragt', 'Learn these to move up': 'Damit kommst du weiter',
   'No clear case in these jobs.': 'In diesen Jobs kein klarer Fall.',

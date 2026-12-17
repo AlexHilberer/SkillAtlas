@@ -52,8 +52,8 @@ export const DE_PAGES: Record<string, string> = {
   'Share of jobs that describe the task': 'Anteil der Jobs, die die Aufgabe beschreiben', 'No tasks recognised in these jobs.': 'In diesen Jobs wurden keine Aufgaben erkannt.',
   // Skills
   'Junior against senior': 'Junior gegen Senior',
-  'Share of junior and of senior jobs that name a skill, whichever skills you select. {stated} of {total} jobs state one of these levels.':
-    'Anteil der Junior- und der Senior-Jobs, die einen Skill nennen, egal welche Skills du auswählst. {stated} von {total} Jobs nennen eines dieser Level.',
+  'For each skill: the share of junior jobs (intern, junior) and of senior jobs (senior, lead) that name it. Hollow dot junior, filled dot senior. {stated} of {total} jobs state one of these levels.':
+    'Pro Skill: der Anteil der Junior-Jobs (Praktikum, Junior) und der Senior-Jobs (Senior, Lead), die ihn nennen. Leerer Punkt Junior, voller Punkt Senior. {stated} von {total} Jobs nennen eines dieser Level.',
   'What goes with {skills}': 'Was zu {skills} passt', ' and ': ' und ', 'What goes together': 'Was zusammengehört',
   'Skills that come together far more often than in all jobs. The white mark is the share of all jobs.':
     'Skills, die viel öfter zusammen vorkommen als in allen Jobs. Die weiße Markierung ist der Anteil aller Jobs.',
