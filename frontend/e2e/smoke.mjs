@@ -228,6 +228,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
     await page.getByRole('button', { name: /^Luxembourg: \d+ jobs/ }).press('Enter')
     await page.waitForURL(/deep-dive/)
+    await tags.first().waitFor({ timeout: 5000 }).catch(() => {})
     await expectTags(1, 'opening a town from the map')
     if (await page.getByRole('button', { name: 'Remove filter Luxembourg' }).count()) problem('a town from the map became a stored filter')
     await page.getByRole('link', { name: 'Overview', exact: true }).click()
