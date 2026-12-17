@@ -149,8 +149,7 @@ tool:
   - Pinecone
   - Qdrant
   - Weaviate
-  - SAP
-  - SAP HANA | S/4HANA | SAP S/4HANA | HANA
+  - SAP | SAP HANA | S/4HANA | SAP S/4HANA | HANA
   - SAP BW | BW/4HANA | SAP BW/4HANA
   - SAP Analytics Cloud | SAC
   - SAP Datasphere | Datasphere

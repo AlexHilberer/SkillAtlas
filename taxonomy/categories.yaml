@@ -1,6 +1,6 @@
 # Category of seed skills. Everything not listed here is "other"; general skills have no category.
 platform: [Microsoft Azure, AWS, Google Cloud, STACKIT, Oracle Cloud, Databricks, Microsoft Fabric, Snowflake, BigQuery,
-  Amazon Redshift, Azure Synapse, SAP, SAP HANA, SAP BW, SAP Datasphere, Salesforce, ServiceNow, Cloudera, Dataiku, Dremio,
+  Amazon Redshift, Azure Synapse, SAP, SAP BW, SAP Datasphere, Salesforce, ServiceNow, Cloudera, Dataiku, Dremio,
   Teradata, OpenShift, Power Platform]
 database: [PostgreSQL, MySQL, MariaDB, Microsoft SQL Server, Oracle Database, MongoDB, Cassandra, Redis, Elasticsearch, OpenSearch,
   Neo4j, ClickHouse, DuckDB, Trino, Exasol, IBM Db2, Azure Cosmos DB, TimescaleDB, pgvector, Pinecone, Qdrant, Weaviate, NoSQL,
