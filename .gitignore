@@ -16,3 +16,4 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.egg-info/
+packages/*/build/
