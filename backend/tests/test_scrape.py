@@ -52,19 +52,22 @@ def test_linkedin_and_the_others_strictly_alternate(db, run, monkeypatch):
     assert 'linkedin' not in sites[1:2 * searches_of_linkedin:2] and sites[1:6:2] == ['indeed', 'glassdoor', 'indeed']
 
 
-def test_a_partial_search_is_tried_again_and_its_new_rows_add_up(db, run, monkeypatch):
+def test_a_partial_search_is_tried_again_from_the_page_that_failed(db, run, monkeypatch):
     calls = []
 
-    def fetch(site, *a):
+    def fetch(site, term, location, hours_old, limit, offset=0):
         if site != 'linkedin':
             return [], None
-        calls.append(1)
-        return ([row('linkedin', len(calls)), row('linkedin', 100 + len(calls))], None if len(calls) == 2 else 'status code 429')
+        calls.append((limit, offset))
+        if len(calls) == 1:
+            return [row('linkedin', n) for n in range(25)], 'status code 429'
+        return [row('linkedin', 100 + n) for n in range(5)], None
 
     monkeypatch.setattr(scrape, 'fetch', fetch)
     scrape.scrape(db, get_settings(), run.id)
     first = searches(db, 'linkedin')[0]
-    assert (first.status, first.rows, first.new_rows) == ('ok', 2, 4)
+    assert calls[:2] == [(get_settings().results_per_search, 0), (get_settings().results_per_search - 20, 20)]
+    assert (first.status, first.rows, first.new_rows) == ('ok', 25, 30)
 
 
 def test_a_failed_search_is_tried_again_after_longer_and_longer_waits(db, run, clock, monkeypatch):

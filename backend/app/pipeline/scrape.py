@@ -26,6 +26,7 @@ MAX_BACKOFF_STEPS = 5  # the wait doubles with every search in a row that went w
 PAGE_RETRIES = 5       # a blocked LinkedIn page is tried up to five more times
 MAX_PAGE_WAIT = 300
 LOG_EVERY = 20
+LINKEDIN_PAGE = 10     # results per LinkedIn page in JobSpy
 KM_PER_MILE = 1.609
 
 
@@ -126,12 +127,13 @@ def _window_hours(db, role_id: int, location_id: int, site: str) -> int:
 
 
 def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchLocation) -> None:
+    offset = search.rows // LINKEDIN_PAGE * LINKEDIN_PAGE if search.site == 'linkedin' else 0  # a retry skips the pages that came through
     try:
-        rows, error = fetch(search.site, role.term, location, search.hours_old, settings.results_per_search)
+        rows, error = fetch(search.site, role.term, location, search.hours_old, max(1, settings.results_per_search - offset), offset)
     except Exception as e:  # any JobSpy failure concerns only this search
         log.exception('search failed')
         rows, error = [], f'{type(e).__name__}: {e}'
-    search.rows, search.error = max(search.rows, len(rows)), None
+    search.rows, search.error = max(search.rows, offset + len(rows)), None
     search.new_rows += sum(store(db, search.site, row, role.id) for row in rows)
     if error:
         search.status, search.error = ('partial' if search.rows else 'failed'), error[:1000]
@@ -139,14 +141,14 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
         search.status = 'ok'
 
 
-def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int) -> tuple[list[dict], str | None]:
+def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int, offset: int = 0) -> tuple[list[dict], str | None]:
     """Returns (rows, error). JobSpy reports blocked searches in `attrs`, not as exceptions."""
     from jobspy import scrape_jobs
     place = {'linkedin': location.linkedin_location, 'indeed': location.indeed_location,
              'glassdoor': location.indeed_location or location.name}[site]
     country = location.indeed_country
     df = scrape_jobs(
-        site_name=[site], search_term=term, results_wanted=limit, hours_old=hours_old, location=place,
+        site_name=[site], search_term=term, results_wanted=limit, hours_old=hours_old, offset=offset, location=place,
         country_indeed=GLASSDOOR_COUNTRIES.get(country, country) if site == 'glassdoor' else country,
         fetch_description=site == 'glassdoor', distance=round(location.radius_km / KM_PER_MILE),
         description_format='markdown', verbose=0)
