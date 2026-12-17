@@ -48,7 +48,7 @@ export function FilterBar() {
     if (Object.keys(gone).length) change(gone, true)
   })
 
-  const list = (k: List) => <MultiSelect key={k} label={NAMES[k][0]} all={NAMES[k][1]} hint={NAMES[k][2]} value={value[k]?.map(String)} options={options?.[k] ?? []} onChange={v => set(k, v)} />
+  const list = (k: List) => <MultiSelect key={k} label={NAMES[k][0]} all={NAMES[k][1]} hint={NAMES[k][2]} value={value[k]?.map(String)} options={options?.[k] ?? []} onChange={v => set(k, v)} collapsed={k === 'searches'} />
   const tag = (k: typeof active[number]) => {
     if (k === 'days') return PERIODS.find(([d]) => d === value.days)?.[1] ?? t('{n} days', { n: value.days! })
     if (k === 'seniority') return SENIORITY[value.seniority!]

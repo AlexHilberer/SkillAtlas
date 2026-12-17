@@ -11,7 +11,7 @@ export const DE_COMPONENTS: Record<string, string> = {
   'Log out': 'Abmelden',
   // FilterBar
   '7 days': '7 Tage', '30 days': '30 Tage', '90 days': '90 Tage', '1 year': '1 Jahr', '10 years': '10 Jahre', '{n} days': '{n} Tage',
-  'Searches': 'Suchen', 'All searches': 'Alle Suchen', 'Place and term of the search that found the job': 'Ort und Begriff der Suche, die den Job gefunden hat',
+  'Searches': 'Suchen', 'Show the terms of {group}': 'Begriffe von {group} zeigen', 'All searches': 'Alle Suchen', 'Place and term of the search that found the job': 'Ort und Begriff der Suche, die den Job gefunden hat',
   Industry: 'Branche', 'All industries': 'Alle Branchen', Source: 'Quelle', 'All sources': 'Alle Quellen', Place: 'Ort', 'All places': 'Alle Orte',
   Languages: 'Sprachen', 'All languages': 'Alle Sprachen',
   'Hides jobs that need a language you did not tick. The language of the ad counts as B2.':

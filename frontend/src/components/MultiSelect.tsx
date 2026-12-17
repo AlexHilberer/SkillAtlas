@@ -6,9 +6,10 @@ export type Option = { value: string; label: string; jobs: number; group?: strin
 const SEARCH_FROM = 12
 
 /** Everything is ticked while nothing is filtered, except during a search. "Select all" clears or restores that. */
-export function MultiSelect({ label, all, value, options, onChange, hint }: {
-  label: string; all: string; value?: string[]; options: Option[]; onChange: (v: string[] | undefined) => void; hint?: string
+export function MultiSelect({ label, all, value, options, onChange, hint, collapsed = false }: {
+  label: string; all: string; value?: string[]; options: Option[]; onChange: (v: string[] | undefined) => void; hint?: string; collapsed?: boolean
 }) {
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState(false)
   const [cleared, setCleared] = useState(false)  // nothing ticked yet, so the filter is still off
   const [text, setText] = useState('')
@@ -26,6 +27,8 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
   const ticked = new Set(value ?? (cleared || text ? [] : options.map(o => o.value)))
   const shown = options.filter(o => o.label.toLowerCase().includes(text.toLowerCase()))
   const groups = [...new Set(shown.map(o => o.group))]
+  // Folded groups open while searching, so a found entry is never hidden.
+  const isOpen = (group: string) => !collapsed || !!text || unfolded.has(group)
 
   function set(changed: Option[], on: boolean) {
     const next = new Set(ticked)
@@ -51,8 +54,14 @@ export function MultiSelect({ label, all, value, options, onChange, hint }: {
           <div className="max-h-72 overflow-y-auto py-1">
             {groups.map(group => (
               <div key={group ?? ''}>
-                {group && box3(shown.filter(o => o.group === group), group, 'text-muted')}
-                {shown.filter(o => o.group === group).map(o => (
+                {group && (collapsed ? (
+                  <div className="flex items-center">
+                    <button type="button" className="px-1.5 py-1.5 text-muted hover:text-ink" aria-expanded={isOpen(group)} aria-label={t('Show the terms of {group}', { group })}
+                            onClick={() => setUnfolded(u => new Set(u.has(group) ? [...u].filter(g => g !== group) : [...u, group]))}>
+                      <Icon name="down" className={`size-3.5 transition-transform ${isOpen(group) ? '' : '-rotate-90'}`} /></button>
+                    {box3(shown.filter(o => o.group === group), group, 'flex-1 !pl-0 text-muted')}
+                  </div>) : box3(shown.filter(o => o.group === group), group, 'text-muted'))}
+                {(!group || isOpen(group)) && shown.filter(o => o.group === group).map(o => (
                   <label key={o.value} className={`flex items-center gap-2.5 px-2 py-1.5 hover:bg-line ${group ? 'pl-6' : ''}`}>
                     <input type="checkbox" className="size-4 shrink-0 accent-market" checked={ticked.has(o.value)} onChange={() => set([o], !ticked.has(o.value))} />
                     <span className="min-w-0 flex-1">{o.label}</span><span className="num text-xs text-muted">{o.jobs}</span></label>))}
