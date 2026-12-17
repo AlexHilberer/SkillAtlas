@@ -2,6 +2,7 @@
 import logging
 import math
 
+from .detail_queue import is_transient
 from .rows import clean_row
 
 log = logging.getLogger('app.scrape')
@@ -30,7 +31,10 @@ def fetch_one(source_id: str) -> tuple[dict, bool]:
         job = client().details(source_id.removeprefix('mj-'))
     except Blocked:
         return {}, True
-    except Exception:  # one unreadable page must not stop the board's lane
+    except Exception as e:  # one unreadable page must not stop the board's lane
+        if is_transient(e):
+            log.warning('Moovijob page %s: %s, trying again later', source_id, e)
+            return {}, True
         log.exception('Moovijob page %s could not be read', source_id)
         return {}, False
     details = {key: value for key, value in row(job).items() if key in ('description', 'job_type', 'contract_type')}

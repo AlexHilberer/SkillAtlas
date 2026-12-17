@@ -332,3 +332,20 @@ def test_the_log_starts_with_what_each_board_will_search(db, run, monkeypatch, c
     roles = db.scalar(select(func.count()).select_from(SearchRole))
     assert plans['linkedin'].endswith(f'{(roles - 1) * len(places)} searches | places: {", ".join(places)} | terms: {roles - 1} of {roles} (without {term.term})')
     assert plans['indeed'].endswith(f'terms: all {roles}')
+
+
+def test_a_timeout_on_a_page_is_blocked_so_that_the_lane_pauses_and_tries_again(monkeypatch):
+    from curl_cffi.requests.exceptions import HTTPError, Timeout
+    from app.pipeline import jobs_lu, moovijob_lu, stepstone_de
+
+    def fails(error):
+        def details(job_id):
+            raise error
+        return lambda: SimpleNamespace(details=details)
+    for board, prefix in ((moovijob_lu, 'mj-'), (jobs_lu, 'jl-'), (stepstone_de, 'ss-')):
+        monkeypatch.setattr(board, 'client', fails(Timeout('curl: (28) Operation timed out')))
+        assert board.fetch_one(f'{prefix}1') == ({}, True)
+        monkeypatch.setattr(board, 'client', fails(HTTPError('gone', response=SimpleNamespace(status_code=404))))
+        assert board.fetch_one(f'{prefix}1') == ({}, False)
+        monkeypatch.setattr(board, 'client', fails(HTTPError('down', response=SimpleNamespace(status_code=503))))
+        assert board.fetch_one(f'{prefix}1') == ({}, True)

@@ -11,6 +11,14 @@ from .rows import clean_row
 GIVE_UP_AFTER_DAYS = 3
 
 
+def is_transient(error: Exception) -> bool:
+    """A timeout, a broken connection or a 5xx answer says nothing about the page, so it is tried again after a pause."""
+    from curl_cffi.requests.exceptions import HTTPError, RequestException
+    if isinstance(error, HTTPError):
+        return (getattr(error.response, 'status_code', 0) or 0) >= 500
+    return isinstance(error, RequestException)
+
+
 def missing_description():
     return func.coalesce(BronzePosting.payload['description'].astext, '') == ''
 
