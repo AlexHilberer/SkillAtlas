@@ -8,4 +8,5 @@
 **/.pytest_cache
 backend/tests
 packages/*/tests
+packages/*/build
 **/*.egg-info
