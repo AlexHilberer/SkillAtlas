@@ -150,6 +150,35 @@ def test_review_accepts_and_rejects(client, db):
     assert find_skill(db, 'c/d') is None
 
 
+def test_review_cases_come_with_a_recommendation_and_links_to_the_ads(client, db):
+    ids = db.scalars(select(Posting.id).order_by(Posting.id)).all()
+    db.add(DuplicateCandidate(posting_a=ids[0], posting_b=ids[1], text_similarity=.6, cosine=.5))
+    db.commit()
+    [pair] = client.get('/api/review').json()['duplicates']
+    assert pair['hint']['action'] == 'unsure' and pair['sources_a'][0]['url'].startswith('https://') and pair['sources_b']
+    assert isinstance(pair['same_company'], bool)
+
+
+def test_a_term_comes_with_the_ads_that_contain_it(client, db):
+    db.add(SkillDecision(term='terraform', display='Terraform', verdict='skill', target='Terraform', kind='tool', confidence=.8, postings=1,
+                         status='pending', decided_by='llm'))
+    db.commit()
+    examples = client.get('/api/decisions/terraform/examples').json()
+    assert 1 <= len(examples) <= 4
+    example = examples[0]
+    assert example['match'] == 'Terraform' and example['before'] and example['sources']
+    assert client.get('/api/decisions/unknown/examples').status_code == 404
+
+
+def test_a_title_comes_with_its_jobs(client, db):
+    key = db.scalar(select(Posting.title_key).order_by(Posting.id))
+    from app.models import TitleDecision
+    db.add(TitleDecision(title_key=key, title='Data Engineer', on_topic=False, confidence=.9, decided_by='llm'))
+    db.commit()
+    [job] = client.get(f'/api/titles/{key}/jobs').json()
+    assert job['start'] and job['sources'] and client.get('/api/titles/none/jobs').status_code == 404
+
+
 def test_searches_are_editable(client):
     assert client.post('/api/searches/roles', json={'term': 'Data Engineer'}).status_code == 409
     roles = client.post('/api/searches/roles', json={'term': 'Cloud Architect'}).json()['roles']
