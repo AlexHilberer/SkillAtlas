@@ -1,13 +1,13 @@
 import { geoMercator } from 'd3-geo'
 import type { MultiPoint } from 'geojson'
 
-/** The region that has to be visible: Luxembourg, Saarland and the Trier region. `ON_MAP` in api/overview.py must match. */
-const [WEST, SOUTH, EAST, NORTH] = [5.73, 49.1, 7.42, 50.4]
+/** The region that has to be visible: Luxembourg, Saarland and the Trier region. Towns a little beyond it still show, see `ON_MAP` in api/overview.py. */
+const [WEST, SOUTH, EAST, NORTH] = [5.73, 49.1, 7.42, 50.2]
 const FRAME: MultiPoint = { type: 'MultiPoint', coordinates: [[WEST, SOUTH], [EAST, SOUTH], [EAST, NORTH], [WEST, NORTH]] }
 /** Where the drawn borders end, see build_geo.py. */
 const DATA = [4, 48.2, 9.4, 51.1]
 /** Where the intro lands. */
-export const CENTER: [number, number] = [6.6, 49.75]
+export const CENTER: [number, number] = [6.6, 49.65]
 const CONTENT = 1600
 
 /** Places the region in a map of this many pixels. Beside the headline on wide screens, below it on small ones. */

@@ -29,7 +29,7 @@ NATURAL_EARTH = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/
 GEONAMES = 'https://download.geonames.org/export/dump/{}.zip'
 COUNTRIES = {'DE': 'Germany', 'LU': 'Luxembourg', 'FR': 'France', 'BE': 'Belgium'}
 SAARLAND = {'Regionalverband Saarbrücken', 'Merzig-Wadern', 'Neunkirchen', 'Saarlouis', 'Saarpfalz-Kreis', 'St. Wendel'}
-TRIER = {'Trier', 'Trier-Saarburg', 'Eifelkreis Bitburg-Prüm', 'Vulkaneifel', 'Bernkastel-Wittlich'}
+TRIER = {'Trier', 'Trier-Saarburg'}
 
 
 def get(url: str) -> bytes:

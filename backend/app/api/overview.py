@@ -6,7 +6,7 @@ from ..db import get_db
 from .common import NOT_SET, SEARCH_NAME, JobFilter, rows
 
 router = APIRouter(prefix='/api')
-# The map frame in projection.ts with a small margin; towns outside count as without a town on the map.
+# The map frame in projection.ts plus the Eifel and Hunsrück at its edges; towns further out count as without a town.
 ON_MAP = 'ci.lon BETWEEN 5.65 AND 7.5 AND ci.lat BETWEEN 49.05 AND 50.45'
 DEMAND = """
     SELECT s.id, s.name, s.kind, s.category, count(*) AS jobs, count(*) FILTER (WHERE b.importance = 'required') AS required,
