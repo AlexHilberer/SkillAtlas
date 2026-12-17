@@ -109,7 +109,7 @@ tool:
   - Apache Airflow | Airflow
   - Apache NiFi | NiFi
   - Apache Hadoop | Hadoop
-  - Apache Hive | HiveQL
+  - Apache Hive | HiveQL | Hive
   - Apache HBase | HBase
   - Apache Ranger
   - Dagster
@@ -134,7 +134,7 @@ tool:
   - MongoDB
   - Cassandra
   - Redis
-  - Elasticsearch | Elastic Stack | ELK | ELK Stack
+  - Elasticsearch | Elastic Stack | ELK | ELK Stack | Elastic
   - OpenSearch
   - Neo4j
   - ClickHouse
