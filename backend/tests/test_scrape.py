@@ -1,3 +1,5 @@
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -43,13 +45,40 @@ def clock(monkeypatch):
     return now
 
 
-def test_linkedin_and_the_others_strictly_alternate(db, run, monkeypatch):
-    sites = []
-    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: sites.append(site) or ([], None))
+def fast_boards_done(db, monkeypatch, linkedin):
+    """A fetch in which the fast boards count their searches and LinkedIn is given `linkedin(everything_done)`."""
+    total = len(db.scalars(select(SearchRole)).all()) * len(db.scalars(select(SearchLocation)).all())
+    counts, lock, everything_done = {'indeed': 0, 'glassdoor': 0}, threading.Lock(), threading.Event()
+
+    def fetch(site, *a):
+        if site == 'linkedin':
+            return linkedin(everything_done)
+        with lock:
+            counts[site] += 1
+            if min(counts.values()) == total:
+                everything_done.set()
+        return [], None
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    return total
+
+
+def test_the_fast_boards_do_not_wait_for_linkedin(db, run, monkeypatch):
+    seen = []
+
+    def linkedin(everything_done):
+        seen.append(everything_done.wait(10))  # LinkedIn is held up until Indeed and Glassdoor are through
+        return [], None
+    fast_boards_done(db, monkeypatch, linkedin)
     scrape.scrape(db, get_settings(), run.id)
-    searches_of_linkedin = sites.count('linkedin')
-    assert sites[:2 * searches_of_linkedin:2] == ['linkedin'] * searches_of_linkedin
-    assert 'linkedin' not in sites[1:2 * searches_of_linkedin:2] and sites[1:6:2] == ['indeed', 'glassdoor', 'indeed']
+    assert seen[0] is True and {s.status for s in searches(db, 'linkedin')} == {'ok'}
+
+
+def test_a_failing_lane_stops_the_others_and_the_error_surfaces(db, run, monkeypatch):
+    total = fast_boards_done(db, monkeypatch, lambda _: (time.sleep(0.05), ([], None))[1])
+    monkeypatch.setattr(scrape, '_window_hours', lambda *a: (_ for _ in ()).throw(RuntimeError('database gone')) if a[-1] == 'glassdoor' else 48)
+    with pytest.raises(RuntimeError, match='database gone'):
+        scrape.scrape(db, get_settings(), run.id)
+    assert len(searches(db, 'linkedin')) < total
 
 
 def test_a_term_is_searched_only_by_the_job_boards_it_chose(db, run, monkeypatch):

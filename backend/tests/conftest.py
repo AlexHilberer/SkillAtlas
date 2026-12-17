@@ -8,6 +8,7 @@ os.environ['DATABASE_URL'] = os.environ.get(
 os.environ['SEARCH_PAUSE_SECONDS'] = '0'
 os.environ['LINKEDIN_DETAIL_PAUSE_SECONDS'] = '0'
 os.environ['LINKEDIN_BLOCK_WAIT_SECONDS'] = '0'
+os.environ['PROCESSING_INTERVAL_SECONDS'] = '3600'  # a run processes once, at its end
 os.environ['MODEL_ENDPOINT'] = 'https://foundry.invalid'
 os.environ['MODEL_API_KEY'] = 'test-key'
 os.environ['TEXT_RETENTION_DAYS'] = '30'

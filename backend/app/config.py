@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     results_per_search: int = 50
     search_pause_seconds: float = 20
     linkedin_detail_pause_seconds: float = 8
+    processing_interval_seconds: float = 60   # the least time between two processing passes while the lanes still scrape
     linkedin_block_wait_seconds: float = 60   # wait after the first 429, then twice as long each time, at most five times as long
     raw_retention_days: int = 30    # original posting payload
     text_retention_days: int = 0    # cleaned posting text, 0 = keep forever

@@ -127,7 +127,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 | Path | Purpose |
 |------|---------|
-| `backend/app/pipeline/` | Daily run, in order: `scrape` → `clean` + `dedup` → `extract` → `embed` → `discover` → `purge`, driven by `run.py` |
+| `backend/app/pipeline/` | Daily run: `scrape` lanes with `processing.py` passes (`clean` + `dedup` → `extract` → `embed` → `discover`) next to them, then `purge`, driven by `run.py` |
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the LLM judge them |
 | `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, daily token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
@@ -162,7 +162,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Industry: the company name wins (`taxonomy/industry_names.yaml`, applied in `dedup._company` and by `cli migrate`), then the job board's label (`industries.yaml`), then the LLM. A manual industry in `company_override` wins over all.
 - UI text: English is the key, `t()` in `src/i18n/index.ts` looks up German in `src/i18n/de-*.ts` (one file per folder). German is the default, the switch reloads the page. Wrap every new visible text in `t()` and add the German text. The dev server warns about missing ones, and the German pass of `e2e/smoke.mjs` fails on them. Skill names, titles, companies and towns stay untranslated.
 - Login fails closed: `auth.check_settings` stops the start if it is half configured, and the provider must confirm the email (`email_verified`).
-- A search term and a place each choose their job boards (`search_role.sites`, `search_location.sites`, all three by default, edited in Settings). A board searches a term at a place only if both chose it. A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. Every search covers at most the last 48 hours (`MAX_WINDOW_HOURS`), only `backfill` reaches further. LinkedIn work and the other sites strictly alternate (LinkedIn, Indeed, LinkedIn, Glassdoor, ...), and an item waits until its site has rested. LinkedIn work is first all searches, then the page of every posting in `bronze_detail_queue` (pending, done, gave_up), one by one: a blocked LinkedIn request waits 60 s, then twice as long each time, at most 300 s (a page is tried five more times, a search twice) and a page stays queued if it stays blocked. `scrape()` in `pipeline/scrape.py` is the scheduler, `pipeline/linkedin_details.py` holds the queue.
+- A search term and a place each choose their job boards (`search_role.sites`, `search_location.sites`, all three by default, edited in Settings). A board searches a term at a place only if both chose it. A new job board needs an entry in `SITES` in `pipeline/scrape.py`. Filters and charts pick it up from the data. Every search covers at most the last 48 hours (`MAX_WINDOW_HOURS`), only `backfill` reaches further. Each board is a lane of its own (one thread, own DB session) at its own pace: LinkedIn fires whenever its timer is up, Indeed and Glassdoor run straight through and only slow down after a failed search. A `Processor` (`pipeline/processing.py`) runs the steps silver, extract, embed and learn in passes next to the lanes (queue: `bronze_posting.processed`, at most every `PROCESSING_INTERVAL_SECONDS`, plus a last pass after the lanes), then `purge` runs. LinkedIn requests go through `ChromeSession` (`pipeline/browser.py`, curl_cffi with Chrome's TLS fingerprint, JobSpy's own session for LinkedIn is plain `requests`). LinkedIn work is first all searches, then the page of every posting in `bronze_detail_queue` (pending, done, gave_up), one by one: a blocked LinkedIn request waits 60 s, then twice as long each time, at most 300 s (a page is tried five more times, a search twice) and a page stays queued if it stays blocked. `scrape()` in `pipeline/scrape.py` is the scheduler, `pipeline/linkedin_details.py` holds the queue.
 - Colours carry meaning: violet is the market, lime is the user's profile, white is selected. No orange and no blue, also not as a tint in the greys. The values live in `index.css` and `charts/theme.ts` and must match.
 - Fit has its own colours: lime qualified, violet stretch, red (`unfit`) not yet. Every job gets a class, however few skills it names (`0012`); a missing language or any other gap rules out qualified, and a missing language allows stretch only above 90 % required coverage (`0018`).
 - Map data must allow commercial use without a credit on the map. GISCO and geoBoundaries don't.
@@ -210,6 +210,11 @@ Bias: caution over speed. For trivial tasks, use judgment.
   **Workaround:** Own slow loop around JobSpy's private detail method, so the version is pinned below 1.6.
   **Location:** `backend/app/pipeline/linkedin_details.py`
   **Remove when:** JobSpy can pause between detail requests.
+
+- **Problem:** JobSpy's LinkedIn scraper uses plain `requests` with a fixed Chrome 120 user agent, a script fingerprint, while its Indeed and Glassdoor scrapers impersonate Chrome through curl_cffi.
+  **Workaround:** `use_chrome_for_linkedin()` swaps in `ChromeSession` and drops the fixed user agent. The IP stays the main limit, so the effect is small. To undo, remove the call in `scrape.fetch` and `jobspy_fetcher`.
+  **Location:** `backend/app/pipeline/browser.py`
+  **Remove when:** JobSpy impersonates Chrome for LinkedIn itself.
 
 ---
 

@@ -82,6 +82,7 @@ All settings come from `.env`, see [`.env.example`](../.env.example).
 | `LLM_DAILY_TOKEN_CAP` | Skips the LLM step when the day's limit would be exceeded |
 | `SEARCH_PAUSE_SECONDS`, `LINKEDIN_DETAIL_PAUSE_SECONDS` | Pause between two searches and between two LinkedIn pages |
 | `LINKEDIN_BLOCK_WAIT_SECONDS` | Wait after a LinkedIn 429, doubled each time, at most five times as long (60) |
+| `PROCESSING_INTERVAL_SECONDS` | The least time between two processing passes while the boards still scrape (60) |
 | `RAW_RETENTION_DAYS` | Raw ads are deleted this long after they were last seen (30) |
 | `TEXT_RETENTION_DAYS` | The same for cleaned descriptions, `0` keeps them |
 | `WEB_BIND`, `WEB_PORT` | Address and port of the web app (`127.0.0.1:8020`) |

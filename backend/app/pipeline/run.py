@@ -6,12 +6,8 @@ from sqlalchemy import select, text, update
 
 from .. import taxonomy
 from ..db import SessionLocal, engine
-from ..models import DictionaryState, Run, RunSearch
-from .dedup import build_silver, resolve_with_embeddings
-from .discover import discover
-from .embed import embed_new
-from .extract import extract
-from .judge import Budget, judge_companies, judge_jobs
+from ..models import Run, RunSearch
+from .processing import Processor
 from .purge import purge
 from .scrape import scrape
 
@@ -51,27 +47,22 @@ def _run(db, settings, with_scrape: bool, backfill_days: int | None) -> str:
             db.rollback()
             errors.append(f'{name}: {type(e).__name__}: {e}'[:500])
 
-    def embedding_step() -> dict:
-        counts, run.embedding_tokens = embed_new(db, settings)
-        return counts | resolve_with_embeddings(db)
+    processor = Processor(settings, run.id)
 
-    def learning_step() -> dict:
-        before, budget = db.get(DictionaryState, 1).version, Budget(db, settings)
+    def scrape_step() -> dict:
+        processor.start()
         try:
-            counts = judge_jobs(db, settings, budget) | discover(db, settings, budget) | judge_companies(db, settings, budget)
+            return scrape(db, settings, run.id, backfill_days, work=processor.work)
         finally:
-            run.llm_tokens = budget.spent
-        if db.get(DictionaryState, 1).version != before:
-            extract(db)
-        return counts
+            processor.finish()
 
     if with_scrape:
-        step('scrape', lambda: scrape(db, settings, run.id, backfill_days))
-    step('silver', lambda: build_silver(db))
-    step('extract', lambda: extract(db))
-    if settings.models_enabled:
-        step('embed', embedding_step)
-        step('learn', learning_step)
+        step('scrape', scrape_step)
+    else:
+        processor.run_pass()
+    run.counts = {**run.counts, **processor.counts}
+    errors += processor.errors
+    db.commit()
     step('purge', lambda: purge(db, settings))
 
     searches = db.scalars(select(RunSearch.status).where(RunSearch.run_id == run.id)).all()

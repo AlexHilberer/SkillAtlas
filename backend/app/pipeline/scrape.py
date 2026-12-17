@@ -4,15 +4,18 @@ import json
 import logging
 import math
 import random
+import threading
 import time
-from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
+from ..db import SessionLocal
 from ..models import BronzePosting, DetailQueue, PostingSearch, RunSearch, SearchLocation, SearchRole
+from .browser import use_chrome_for_linkedin
 from .linkedin_details import enqueue_missing, jobspy_fetcher, pending, read_page
 from .rows import clean_row
 
@@ -30,47 +33,69 @@ LINKEDIN_PAGE = 10     # results per LinkedIn page in JobSpy
 KM_PER_MILE = 1.609
 
 
-def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_one=None) -> dict:
-    """LinkedIn work (first the searches, then the page of every queued posting) and the other boards alternate one to one."""
+def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_one=None, work: threading.Event | None = None) -> dict:
+    """One lane per job board, each at its own pace. `work` is set whenever a lane has stored something new."""
     roles = db.scalars(select(SearchRole).where(SearchRole.enabled).order_by(SearchRole.id)).all()
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
-    totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
+    for item in (*roles, *locations):
+        db.expunge(item)  # the lanes only read them, each with a session of its own
     pairs = [(role, location) for location in locations for role in roles]
     # A board searches a term at a place only if both chose it.
-    linkedin = [Turn('linkedin', *pair) for pair in pairs if 'linkedin' in pair[0].sites and 'linkedin' in pair[1].sites]
-    others = [Turn(site, *pair) for pair in pairs for site in ('indeed', 'glassdoor') if site in pair[0].sites and site in pair[1].sites]
-    ready_at: dict[str, float] = defaultdict(float)
-    bad_streak: dict[str, int] = defaultdict(int)
-    failures_in_a_row: dict[str, int] = defaultdict(int)
-    blocked_pages = tried_pages = 0
+    lanes = {site: [Turn(site, *pair) for pair in pairs if site in pair[0].sites and site in pair[1].sites] for site in SITES}
+    work, stop = work or threading.Event(), threading.Event()
+    with ThreadPoolExecutor(max_workers=len(lanes)) as pool:
+        futures = [pool.submit(_lane, site, turns, settings, run_id, backfill_days, fetch_one, work, stop) for site, turns in lanes.items()]
+    totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
+    for future in futures:
+        for key, value in future.result().items():
+            totals[key] += value
+    return totals
+
+
+def _lane(site: str, turns: list, settings, run_id: int, backfill_days: int | None, fetch_one, work, stop) -> dict:
+    db = SessionLocal()
+    try:
+        return _drive(db, site, turns, settings, run_id, backfill_days, fetch_one, work, stop)
+    except BaseException:
+        stop.set()  # the other lanes end at their next turn
+        raise
+    finally:
+        db.close()
+
+
+def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int | None, fetch_one, work, stop) -> dict:
+    """LinkedIn works through its searches, then the page of every queued posting. The other boards never wait for it."""
+    totals = {'scraped': 0, 'new_sources': 0, 'details': 0, 'details_waiting': 0}
+    ready_at = 0.0
+    bad_streak = failures_in_a_row = blocked_pages = tried_pages = 0
     pages_loaded = False
-    linkedin_next = True
-    while True:
-        if not linkedin and not pages_loaded:
+    while not stop.is_set():
+        if site == 'linkedin' and not turns and not pages_loaded:
             enqueue_missing(db)
-            linkedin = [Turn('linkedin', kind='page', entry=entry, posting=posting) for entry, posting in pending(db)]
-            totals['details_waiting'], pages_loaded = len(linkedin), True
-        if not linkedin and not others:
-            return totals
-        turn = (linkedin if linkedin and (linkedin_next or not others) else others).pop(0)
-        linkedin_next = not linkedin_next
-        site = turn.site
-        time.sleep(max(0.0, ready_at[site] - time.monotonic()))
+            turns.extend(Turn('linkedin', kind='page', entry=entry, posting=posting) for entry, posting in pending(db))
+            totals['details_waiting'], pages_loaded = len(turns), True
+        if not turns:
+            break
+        turn = turns.pop(0)
+        _sleep_until(ready_at, stop)
+        if stop.is_set():
+            break
         if turn.kind == 'page':
             fetch_one = fetch_one or jobspy_fetcher()
             outcome = read_page(db, turn.entry, turn.posting, fetch_one)
+            work.set()
             tried_pages += 1
             if tried_pages % LOG_EVERY == 0:
                 log.info('linkedin pages: %d read, %d fetched, %d waiting', tried_pages, totals['details'], totals['details_waiting'])
             blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
             wait = _block_wait(settings, blocked_pages) if blocked_pages else settings.linkedin_detail_pause_seconds * random.uniform(0.75, 1.25)
-            ready_at[site] = time.monotonic() + wait
+            ready_at = time.monotonic() + wait
             if outcome == 'done':
                 totals['details'] += 1
                 totals['details_waiting'] -= 1
             elif outcome == 'blocked' and turn.attempt < PAGE_RETRIES:
                 turn.attempt += 1
-                linkedin.insert(0, turn)
+                turns.insert(0, turn)
             elif outcome == 'blocked':
                 log.warning('linkedin page %s stays queued, still blocked after %d tries', turn.posting.source_id, PAGE_RETRIES + 1)
             continue
@@ -79,27 +104,35 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
                                     started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
                                     hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
         search = turn.search
-        if failures_in_a_row[site] >= 2:
+        if failures_in_a_row >= 2:
             search.status, search.error = 'skipped', f'{site} failed twice in a row'
         else:
             _search(db, settings, search, turn.role, turn.location)
-            bad_streak[site] = 0 if search.status == 'ok' else bad_streak[site] + 1
+            bad_streak = 0 if search.status == 'ok' else bad_streak + 1
             if site == 'linkedin':
-                wait = _block_wait(settings, bad_streak[site]) if bad_streak[site] else settings.search_pause_seconds * random.uniform(0.75, 1.25)
-            else:
-                wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak[site], MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25)
-            ready_at[site] = time.monotonic() + wait
+                wait = _block_wait(settings, bad_streak) if bad_streak else settings.search_pause_seconds * random.uniform(0.75, 1.25)
+            else:  # the fast boards only slow down after a search that went wrong
+                wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak, MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25) if bad_streak else 0
+            ready_at = time.monotonic() + wait
             if search.status != 'ok' and turn.attempt < RETRIES:
                 turn.attempt += 1
-                (linkedin if site == 'linkedin' else others).insert(0, turn)
+                turns.insert(0, turn)
                 continue
-            failures_in_a_row[site] = failures_in_a_row[site] + 1 if search.status == 'failed' else 0
+            failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
         db.add(search)
         db.commit()
+        work.set()
         totals['scraped'] += search.rows
         totals['new_sources'] += search.new_rows
         log.info('%s | %s | %s: %s, %d rows, %d new %s', site, turn.role.term, turn.location.name, search.status,
                  search.rows, search.new_rows, search.error or '')
+    return totals
+
+
+def _sleep_until(moment: float, stop: threading.Event) -> None:
+    """Sleeps in slices, so that a lane notices at once when another one has failed."""
+    while not stop.is_set() and (left := moment - time.monotonic()) > 0:
+        time.sleep(min(left, 1.0))
 
 
 def _block_wait(settings, blocked_in_a_row: int) -> float:
@@ -148,6 +181,8 @@ def _search(db, settings, search: RunSearch, role: SearchRole, location: SearchL
 def fetch(site: str, term: str, location: SearchLocation, hours_old: int, limit: int, offset: int = 0) -> tuple[list[dict], str | None]:
     """Returns (rows, error). JobSpy reports blocked searches in `attrs`, not as exceptions."""
     from jobspy import scrape_jobs
+    if site == 'linkedin':
+        use_chrome_for_linkedin()
     place = {'linkedin': location.linkedin_location, 'indeed': location.indeed_location,
              'glassdoor': location.indeed_location or location.name}[site]
     country = location.indeed_country

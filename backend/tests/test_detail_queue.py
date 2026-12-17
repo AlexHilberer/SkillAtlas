@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -91,12 +92,16 @@ def test_the_next_page_is_tried_when_one_stays_blocked(db, run, clock):  # noqa:
     assert queued(db, 'done') == {'linkedin-1'} and queued(db, 'pending') == {'linkedin-2'}
 
 
-def test_pages_alternate_with_the_other_boards(db, run, monkeypatch):
+def test_pages_are_read_while_the_other_boards_search(db, run, monkeypatch):
     for n in range(3):
         add(db, 'linkedin', n, description=None)
-    events = []
-    monkeypatch.setattr(scrape, 'fetch', lambda site, *a: events.append(site) or ([], None))
-    scrape.scrape(db, get_settings(), run.id, fetch_one=lambda source_id: events.append('page') or PAGE)
-    first = events.index('page')
-    assert events[first:first + 6:2] == ['page'] * 3 and 'page' not in events[first + 1:first + 6:2]
-    assert 'linkedin' not in events[first:]
+    page_read = threading.Event()
+    seen = []
+
+    def fetch(site, *a):
+        if site != 'linkedin':
+            seen.append(page_read.wait(10))  # Indeed and Glassdoor are held up until LinkedIn reads its first page
+        return [], None
+    monkeypatch.setattr(scrape, 'fetch', fetch)
+    scrape.scrape(db, get_settings(), run.id, fetch_one=lambda source_id: page_read.set() or PAGE)
+    assert seen and set(seen) == {True} and queued(db, 'done') == {'linkedin-0', 'linkedin-1', 'linkedin-2'}

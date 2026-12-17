@@ -128,6 +128,7 @@ Before the terms, separate calls sort out jobs outside the field and missing lev
 ## Failure handling
 
 - Each step commits on its own, the scrape even after every search. The next run continues from the stored state.
+- The boards scrape in parallel lanes and the processing steps run in passes next to them, so Indeed and Glassdoor ads are already in the database while LinkedIn is still waiting for its next turn. `bronze_posting.processed` is the queue of the processing, `bronze_detail_queue` the queue of the LinkedIn pages.
 - A failing step does not stop the later ones, above all not the deletion of raw data.
 - The result of a run is `ok`, `partial` or `failed`, with counts, tokens and the error. The exit code tells the scheduler.
 - A PostgreSQL advisory lock prevents two runs at the same time.
@@ -142,4 +143,4 @@ Before the terms, separate calls sort out jobs outside the field and missing lev
 | Duration | 2 h 36 min, almost all of it slow, deliberately spaced LinkedIn requests |
 | Processing after the last request | about 2 minutes |
 
-LinkedIn blocked 55 of its 76 searches partly or completely in this run. The other boards completed all 152. The run used the scheduler before the queue and the strict alternation, which were built to bring this share down.
+LinkedIn blocked 55 of its 76 searches partly or completely in this run. The other boards completed all 152. The run used the scheduler before the queue and the lanes, which were built to bring this share down.

@@ -5,6 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ..models import BronzePosting, DetailQueue
+from .browser import ChromeSession, use_chrome_for_linkedin
 from .rows import clean_row
 
 GIVE_UP_AFTER_DAYS = 3
@@ -47,11 +48,12 @@ def read_page(db, entry: DetailQueue, posting: BronzePosting, fetch_one) -> str:
 
 
 def jobspy_fetcher():
-    from jobspy.linkedin import LinkedIn, RequestsRotating, create_session, headers
+    use_chrome_for_linkedin()
+    from jobspy.linkedin import LinkedIn, create_session, headers
     from jobspy.model import ScraperInput, Site
     scraper = LinkedIn()
     scraper.scraper_input = ScraperInput(site_name=[Site.LINKEDIN])
-    scraper.session = create_session(RequestsRotating([], clear_cookies=True), scraper.scraper_input, headers)
+    scraper.session = create_session(ChromeSession([], clear_cookies=True), scraper.scraper_input, headers)
 
     def fetch_one(source_id: str) -> tuple[dict, bool]:
         scraper.warnings.clear()
