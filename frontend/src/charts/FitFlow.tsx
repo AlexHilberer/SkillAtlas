@@ -6,7 +6,7 @@ import { useSelection, type Pick } from '../pages/deepdive/selection'
 import { useMedia } from '../useMedia'
 import { C } from './theme'
 
-const INDUSTRIES = 7, NODE = 9, GAP = 10, OTHER = 'other'
+const INDUSTRIES = 10, NODE = 9, GAP = 10, OTHER = 'other'
 const FIT = { qualified: C.you, stretch: C.market, not_yet: C.unfit, unclear: 'url(#unclear)' }
 /** Filled, because a thick curved line gets spikes. */
 function band(x0: number, y0: number, x1: number, y1: number, h: number) {
@@ -20,7 +20,7 @@ type Node = { key: string; label: string; picks: Pick[]; jobs: number; base: num
 export function FitFlow({ d }: { d: DeepDive }) {
   const s = useSelection()
   const wide = useMedia('(min-width: 768px)')
-  const [width, height, side] = wide ? [1120, 430, 250] : [360, 520, 106]
+  const [width, height, side] = wide ? [1120, 480, 250] : [360, 600, 106]
   const { columns, bands } = useMemo(() => {
     const top = new Set(d.industries.items.filter(i => i.name !== 'none').toSorted((a, b) => b.base - a.base).slice(0, INDUSTRIES).map(i => i.name))
     const flow = d.flow.map(f => ({ ...f, group: top.has(f.industry) ? f.industry : OTHER }))
@@ -35,7 +35,7 @@ export function FitFlow({ d }: { d: DeepDive }) {
       let y = (height - total * unit - GAP * (column.length - 1)) / 2
       return column.map((key): Node => {
         const own = flow.filter(f => of[c](f) === key), base = own.reduce((n, f) => n + f.base, 0)
-        const label = c === 0 ? key === OTHER ? t('Other or not set') : industryName(key) : c === 1 ? SENIORITY[key] ?? t('Not stated') : QUALIFICATION[key as keyof typeof FIT].label
+        const label = c === 0 ? key === OTHER ? t('Smaller or no industry') : industryName(key) : c === 1 ? SENIORITY[key] ?? t('Not stated') : QUALIFICATION[key as keyof typeof FIT].label
         const picks: Pick[] = c === 0 ? (key === OTHER ? others : [key]).map(v => ({ dim: 'industries', value: v, label: industryName(v) })) : [{ dim: c === 1 ? 'levels' : 'fit', value: key, label }]
         const count = picks.reduce((n, p) => n + (counts[c].get(String(p.value)) ?? 0), 0)
         const node = { key, label, picks, base, count, jobs: own.reduce((n, f) => n + f.jobs, 0), y, h: base * unit, colour: c === 2 ? FIT[key as keyof typeof FIT] : C.market }
@@ -74,6 +74,7 @@ export function FitFlow({ d }: { d: DeepDive }) {
         {columns.flatMap((column, c) => column.map(n => (
           <g key={`${c}${n.key}`} role="button" tabIndex={0} aria-pressed={shown(n.picks)} aria-label={`${n.label}: ${t('{n} of {jobs}', { n: n.count, jobs: plural(n.base, 'job') })}`} className="group cursor-pointer outline-none" onClick={() => s.toggle(...n.picks)}
              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); s.toggle(...n.picks) } }}>
+            {c === 0 && n.key === OTHER && <title>{n.picks.map(p => p.label).join(', ')}</title>}
             <rect x={c === 0 ? 0 : at[c] - 60} y={n.y - GAP / 2} width={c === 1 ? 120 : c === 0 ? side : width - at[2] + 60} height={n.h + GAP} fill="transparent" />
             <rect x={at[c] - NODE / 2} y={n.y} width={NODE} height={Math.max(2, n.h)} fill={n.colour} opacity={.3} />
             <rect x={at[c] - NODE / 2} y={n.y} width={NODE} height={Math.max(n.jobs ? 2 : 0, n.h * n.jobs / n.base)} fill={n.colour} className="transition-[height] duration-500" />

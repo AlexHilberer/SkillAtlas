@@ -11,7 +11,7 @@ export const DE_CHARTS: Record<string, string> = {
   'Before daily collection: ads that were already closed are missing': 'Vor der täglichen Erfassung: Anzeigen, die schon geschlossen waren, fehlen',
   'Week of {date}': 'Woche vom {date}',
   // Fit flow
-  'Other or not set': 'Andere oder nicht gesetzt', 'From industry over level to your fit': 'Von der Branche über das Level zu deiner Passung',
+  'Smaller or no industry': 'Kleinere oder keine Branche', 'From industry over level to your fit': 'Von der Branche über das Level zu deiner Passung',
   Industry: 'Branche', Level: 'Level', 'Your fit': 'Deine Passung',
   // Industry heatmap
   'Share of jobs per industry that name a platform': 'Anteil der Jobs je Branche, die eine Plattform nennen',
