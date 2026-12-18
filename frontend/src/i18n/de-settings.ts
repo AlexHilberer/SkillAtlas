@@ -1,6 +1,9 @@
 /** German texts of settings/. The English text is the key. */
 export const DE_SETTINGS: Record<string, string> = {
   // SettingsDrawer
+  'Levels I am looking for': 'Gesuchte Level', 'Jobs at other levels score lower. None ticked: your years of experience decide.': 'Jobs mit anderem Level werden abgewertet. Nichts angekreuzt: deine Berufsjahre entscheiden.',
+  'Focus on {name}': '{name} als Fokus', 'Focus skill: counts three times in your fit': 'Fokus-Skill: zählt in deiner Passung dreifach',
+  'The number shows how many collected jobs name the skill. A star makes it a focus skill.': 'Die Zahl zeigt, wie viele gesammelte Jobs den Skill nennen. Ein Stern macht ihn zum Fokus-Skill.',
   'My profile': 'Mein Profil', Companies: 'Firmen', Searches: 'Suchen', Review: 'Prüfen',
   // Companies
   'set by you': 'von dir gesetzt', 'guessed by the model': 'vom Modell geschätzt', 'from the job board': 'von der Jobbörse', 'from the company name': 'aus dem Firmennamen',
@@ -17,7 +20,7 @@ export const DE_SETTINGS: Record<string, string> = {
   'Move all jobs of {from} to {to}? This cannot be undone.': 'Alle Jobs von {from} zu {to} verschieben? Das lässt sich nicht rückgängig machen.',
   Merge: 'Zusammenführen',
   // Profile
-  'My skills ({n})': 'Meine Skills ({n})', 'The number shows how many collected jobs name the skill': 'Die Zahl zeigt, wie viele gesammelte Jobs den Skill nennen',
+  'My skills ({n})': 'Meine Skills ({n})',
   'Add a skill': 'Skill hinzufügen', 'For example Terraform': 'Zum Beispiel Terraform', 'Not in the list? Choose a type': 'Nicht in der Liste? Wähle einen Typ',
   'Add “{name}” as a new skill': '„{name}“ als neuen Skill hinzufügen', 'Remove {name}': '{name} entfernen',
   'Add your first skill above, or import your resume with the command in the README.': 'Füge oben deinen ersten Skill hinzu oder importiere deinen Lebenslauf mit dem Befehl aus der README.',

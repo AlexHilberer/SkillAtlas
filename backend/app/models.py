@@ -52,6 +52,7 @@ class Profile(Base):
     seniority: Mapped[str | None] = mapped_column(Text)
     education: Mapped[str | None] = mapped_column(Text)
     languages: Mapped[dict] = mapped_column(JSONB, server_default='{}')  # {"de": "C2"}
+    levels: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default='{}')  # jobs at other levels score lower
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
     embedding_stale: Mapped[bool] = mapped_column(Boolean, server_default=sql('true'))  # renewed by the next run
 
@@ -59,6 +60,7 @@ class Profile(Base):
 class ProfileSkill(Base):
     __tablename__ = 'profile_skill'
     skill_id: Mapped[int] = fk('skill.id', primary_key=True)
+    focus: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))  # counts three times in the fit
 
 
 # ---- bronze

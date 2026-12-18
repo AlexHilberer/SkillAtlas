@@ -30,9 +30,9 @@ ORDER = {'fit': "f.qualification = 'unclear', f.level_fit IS DISTINCT FROM 'fits
 
 @router.get('/recommendations')
 def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20), db: Session = Depends(get_db)):
-    """Best fitting jobs that I did not mark as inactive."""
-    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status <> 'retired' AND f.qualification <> 'unclear' AND {f.where} "
-                    f"ORDER BY {ORDER['fit']}, p.id DESC LIMIT :limit", limit=limit, **f.params)
+    """Highest scores among jobs I qualify or nearly qualify for and did not mark as inactive."""
+    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status <> 'retired' AND f.qualification IN ('qualified', 'stretch') AND {f.where} "
+                    f"ORDER BY f.score DESC, p.id DESC LIMIT :limit", limit=limit, **f.params)
 
 
 @router.get('/jobs')

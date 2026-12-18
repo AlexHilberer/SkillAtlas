@@ -3,7 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ from .common import rows
 
 router = APIRouter(prefix='/api')
 Level = Literal['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+Seniority = Literal['intern', 'junior', 'mid', 'senior', 'lead']
 
 
 class ProfileBody(BaseModel):
@@ -21,6 +22,11 @@ class ProfileBody(BaseModel):
     years_experience: float | None = Field(None, ge=0, le=60)
     education: Literal['vocational', 'bachelor', 'master', 'phd'] | None = None
     languages: dict[Literal['de', 'en', 'fr', 'lb', 'nl', 'it', 'es', 'pl', 'pt'], Level] = {}
+    levels: list[Seniority] = []
+
+
+class FocusBody(BaseModel):
+    focus: bool
 
 
 class SkillBody(BaseModel):
@@ -31,11 +37,11 @@ class SkillBody(BaseModel):
 @router.get('/profile')
 def profile(db: Session = Depends(get_db)):
     p = db.get(Profile, 1)
-    return {'summary': p.summary, 'years_experience': p.years_experience, 'education': p.education, 'languages': p.languages,
+    return {'summary': p.summary, 'years_experience': p.years_experience, 'education': p.education, 'languages': p.languages, 'levels': p.levels,
             'stale': p.embedding_stale,
-            'skills': rows(db, """SELECT s.id, s.name, s.kind, count(ps.posting_id) AS jobs FROM profile_skill u
+            'skills': rows(db, """SELECT s.id, s.name, s.kind, u.focus, count(ps.posting_id) AS jobs FROM profile_skill u
                                   JOIN skill s ON s.id = u.skill_id LEFT JOIN posting_skill ps ON ps.skill_id = s.id
-                                  GROUP BY s.id ORDER BY s.name""")}
+                                  GROUP BY s.id, u.focus ORDER BY s.name""")}
 
 
 @router.put('/profile')
@@ -59,6 +65,13 @@ def add(body: SkillBody, db: Session = Depends(get_db)):
         bump_version(db)
     db.execute(insert(ProfileSkill).values(skill_id=skill.id).on_conflict_do_nothing())
     db.get(Profile, 1).embedding_stale = True
+    db.commit()
+    return profile(db)
+
+
+@router.patch('/profile/skills/{skill_id}')
+def focus(skill_id: int, body: FocusBody, db: Session = Depends(get_db)):
+    db.execute(update(ProfileSkill).where(ProfileSkill.skill_id == skill_id).values(focus=body.focus))
     db.commit()
     return profile(db)
 

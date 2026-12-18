@@ -82,9 +82,10 @@ The Wilson bound is the share that a small sample safely reaches. "5 of 5 jobs" 
 score = 100 * (0.7 * skill coverage + 0.3 * similarity)
 ```
 
-- **Skill coverage** is the weighted share of the named skills that are in the profile. Required skills count 3, unspecified 2, preferred 1.
+- **Skill coverage** is the weighted share of the named skills that are in the profile. Required skills count 3, unspecified 2, preferred 1. A focus skill, starred in the profile, counts three times that.
 - **Similarity** is the cosine between the embeddings of job and profile, scaled from 0.2 to 0.7 onto 0 to 1.
-- **Level.** The years in the profile are compared with the job. An ad that states years is taken at its word; otherwise the level stands for a typical minimum: mid-level 2, senior 5, lead 8 years. More than one year short counts as an experience gap. An internship for someone with a year of experience, or a job whose stated maximum lies more than two years below the profile, is overqualified. Both multiply the score by 0.6, and the top 5 puts jobs at the right level first.
+- **Level.** The years in the profile are compared with the job. An ad that states years is taken at its word; otherwise the level stands for a typical minimum: mid-level 2, senior 5, lead 8 years. More than one year short counts as an experience gap. An internship for someone with a year of experience, or a job whose stated maximum lies more than two years below the profile, is overqualified. Both multiply the score by 0.6. If the profile ticks the levels it looks for, those decide instead of the years: a job at another level is under- or overqualified, a job without a level fits.
+- **Top 5.** The highest scores among qualified and stretch jobs; not yet is left out.
 
 The score sorts. Whether someone is qualified is decided by rules that can be read and checked:
 

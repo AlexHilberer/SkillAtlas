@@ -11,8 +11,13 @@ export const DE_PAGES: Record<string, string> = {
     'Höhenlinien zeigen, wie viele Jobs in der Nähe sind. Pulsierende Orte haben diese Woche neue Jobs.',
   '{jobs} without a town on this map.': '{jobs} ohne Ort auf dieser Karte.', 'Last updated {time}': 'Zuletzt aktualisiert {time}',
   'Top 5 to apply to': 'Top 5 für deine Bewerbung',
-  'Best match with your profile among the jobs of the last {days} days, weighed against your experience':
-    'Beste Übereinstimmung mit deinem Profil unter den Jobs der letzten {days} Tage, abgewogen gegen deine Erfahrung',
+  'Jobs in the period, how often they post, salaries stated in the ads and the skills they ask for most. Select companies to see their jobs.':
+    'Jobs im Zeitraum, wie oft sie ausschreiben, in den Anzeigen genannte Gehälter und die Skills, die sie am häufigsten verlangen. Wähle Firmen aus, um ihre Jobs zu sehen.',
+  'Search a company': 'Firma suchen', 'Show all {n}': 'Alle {n} zeigen', 'Jobs per week, oldest left': 'Jobs pro Woche, älteste links', '{n} a week': '{n} pro Woche', 'last {date}': 'zuletzt {date}',
+  '{from} to {to} a year, from {ads}': '{from} bis {to} im Jahr, aus {ads}', 'No salary stated': 'Kein Gehalt genannt', 'No skills named': 'Keine Skills genannt',
+  'No company matches.': 'Keine Firma passt.', 'Their jobs': 'Ihre Jobs',
+  'Highest scores among the jobs of the last {days} days you qualify or nearly qualify for, weighted by your levels and focus skills':
+    'Höchste Werte unter den Jobs der letzten {days} Tage, für die du qualifiziert oder knapp dran bist, gewichtet nach deinen Leveln und Fokus-Skills',
   'No job matches your filters. Remove one or choose a longer period.': 'Kein Job passt zu deinen Filtern. Entferne einen oder wähle einen längeren Zeitraum.',
   'Company not named': 'Firma nicht genannt', 'Postings per day': 'Anzeigen pro Tag', 'Main technical skills': 'Wichtigste technische Skills',
   'Share of {jobs} with a description': 'Anteil an {jobs} mit Beschreibung', 'Platforms in demand': 'Gefragte Plattformen',

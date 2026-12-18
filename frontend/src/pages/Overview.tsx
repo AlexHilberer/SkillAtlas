@@ -83,7 +83,7 @@ function useCount(target: number) {
 function TopJobs({ filter, days }: { filter: JobQuery; days: number }) {
   const query = useQuery({ queryKey: ['recommendations', filter], queryFn: () => api.recommendations(filter), placeholderData: keepPreviousData })
   return (
-    <Card open title={t('Top 5 to apply to')} sub={t('Best match with your profile among the jobs of the last {days} days, weighed against your experience', { days })}>
+    <Card open title={t('Top 5 to apply to')} sub={t('Highest scores among the jobs of the last {days} days you qualify or nearly qualify for, weighted by your levels and focus skills', { days })}>
       <Loaded query={query}>{jobs => jobs.length ? <ol className="divide-y divide-line">{jobs.map((j, i) => <JobRow key={j.id} j={j} rank={i + 1} />)}</ol>
         : <p className="py-10 text-center text-sm text-muted">{t('No job matches your filters. Remove one or choose a longer period.')}</p>}</Loaded>
     </Card>

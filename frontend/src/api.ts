@@ -43,6 +43,9 @@ type Chart = { total: number; items: ChartValue[] }
 type Compared<T> = T & { base: number }
 /** What is selected in the charts, see ChartSelection in the API. */
 export type SelectionQuery = { [k in `s_${'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'language_sets' | 'job_types' | 'companies' | 'cities'}`]?: (string | number)[] } & { s_from?: string; s_to?: string }
+export type CompanyOverview = { days: number; companies: {
+  id: number; name: string; industry: string | null; jobs: number; per_week: number; last_posted: string; weeks: number[]
+  salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: string[] }[] }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
   gaps: { id: number; name: string; required: number; unlocks: number }[]; platform_industry: { platform: number; industry: string; jobs: number }[]
@@ -63,8 +66,8 @@ export type Health = {
   run: { started_at: string; status: string; error: string | null; new_jobs: number; sites: Record<string, { searches: number; problems: string[] }> } | null
 }
 export type Profile = {
-  summary: string; years_experience: number | null; education: string | null; languages: Record<string, string>; stale: boolean
-  skills: { id: number; name: string; kind: Kind; jobs: number }[]
+  summary: string; years_experience: number | null; education: string | null; languages: Record<string, string>; levels: string[]; stale: boolean
+  skills: { id: number; name: string; kind: Kind; focus: boolean; jobs: number }[]
 }
 export type Override = { name?: string | null; industry?: string | null; size?: string | null; website?: string | null; address?: string | null; notes?: string | null }
 export type Company = {
@@ -125,6 +128,7 @@ export const api = {
   overview: (q: JobQuery) => req<Overview>('GET', `/api/overview${qs(q)}`),
   history: (q: JobQuery & SelectionQuery & { years: number }) => req<History>('GET', `/api/history${qs(q)}`),
   filters: () => req<Filters>('GET', '/api/filters'),
+  companyOverview: (q: JobQuery & SelectionQuery) => req<CompanyOverview>('GET', `/api/companies/overview${qs(q)}`),
   deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   health: () => req<Health>('GET', '/api/status'),
   trends: (q: JobQuery & SelectionQuery & { years: number }) => req<Trends>('GET', `/api/trends${qs(q)}`),
@@ -140,8 +144,9 @@ export const api = {
   saveCompany: (id: number, body: Override) => req<CompanyDetail>('PUT', `/api/companies/${id}`, body),
   mergeCompanies: (keep: number, drop: number) => req('POST', `/api/companies/${keep}/merge/${drop}`),
   profile: () => req<Profile>('GET', '/api/profile'),
-  saveProfile: (body: Pick<Profile, 'summary' | 'years_experience' | 'education' | 'languages'>) => req<Profile>('PUT', '/api/profile', body),
+  saveProfile: (body: Pick<Profile, 'summary' | 'years_experience' | 'education' | 'languages' | 'levels'>) => req<Profile>('PUT', '/api/profile', body),
   addSkill: (name: string, kind: Kind) => req<Profile>('POST', '/api/profile/skills', { name, kind }),
+  focusSkill: (id: number, focus: boolean) => req<Profile>('PATCH', `/api/profile/skills/${id}`, { focus }),
   removeSkill: (id: number) => req<Profile>('DELETE', `/api/profile/skills/${id}`),
   dictionary: (q: string) => req<{ id: number; name: string; kind: Kind; jobs: number }[]>('GET', `/api/dictionary${qs({ q })}`),
   review: () => req<Review>('GET', '/api/review'),

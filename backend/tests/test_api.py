@@ -25,6 +25,16 @@ def client(db, fake):  # noqa: F811
         yield c
 
 
+
+def _qualify_for_everything(db):
+    """The top 5 shows only jobs I qualify or nearly qualify for."""
+    from app.models import Profile, ProfileSkill
+    db.execute(insert(ProfileSkill).from_select(['skill_id'], select(PostingSkill.skill_id).distinct()).on_conflict_do_nothing())
+    profile = db.get(Profile, 1)
+    profile.languages, profile.years_experience, profile.education = {'de': 'C2', 'en': 'C2', 'fr': 'C2'}, 10, 'phd'
+    db.commit()
+
+
 def test_writes_need_the_header(client):
     assert client.post('/api/profile/skills', json={'name': 'x'}, headers={'X-Requested-With': ''}).status_code == 403
 
@@ -67,6 +77,7 @@ def test_several_industries_can_be_chosen(client, db):
     db.commit()
     total = lambda *names: client.get('/api/jobs', params={'industries': names}).json()['total']  # noqa: E731
     assert [total(), total('Automotive'), total('none'), total('Automotive', 'none'), total('Legal')] == [2, 1, 1, 2, 0]
+    _qualify_for_everything(db)
     assert len(client.get('/api/recommendations', params={'industries': ['Automotive']}).json()) == 1
 
 
@@ -79,6 +90,7 @@ def test_jobs_can_be_filtered_by_job_board(client, fake, monkeypatch):  # noqa: 
 
 
 def test_retired_job_stays_retired_and_leaves_only_the_recommendations(client, db):
+    _qualify_for_everything(db)
     job = client.get('/api/recommendations').json()[0]
     assert client.post(f'/api/jobs/{job["id"]}/retire').json()['status'] == 'retired'
     daily.run_daily(get_settings())
@@ -92,6 +104,7 @@ def test_job_goes_offline_30_days_after_it_was_last_seen(client, db):
     posting.last_seen = datetime.now(timezone.utc) - timedelta(days=31)
     db.commit()
     assert client.get(f'/api/jobs/{posting.id}').json()['status'] == 'offline'
+    _qualify_for_everything(db)
     assert posting.id in [j['id'] for j in client.get('/api/recommendations').json()], 'only a job marked by hand leaves them'
 
 
@@ -212,6 +225,7 @@ def test_filter_by_search_controls_both_pages(client, fake, db, monkeypatch):  #
     assert totals('Saarland / Data Engineer') == (1, 1, 1) and totals('Luxembourg / AI Engineer') == (2, 2, 2)
     assert totals('Saarland / AI Engineer') == (1, 1, 1), 'the same term at another place is another search'
     assert totals('Saarland / Data Engineer', 'Saarland / AI Engineer') == (2, 2, 2) and totals('none') == (1, 1, 1) and totals() == (3, 3, 3)
+    _qualify_for_everything(db)
     assert len(client.get('/api/recommendations', params={'searches': 'Saarland / Data Engineer'}).json()) == 1
 
 
@@ -392,7 +406,7 @@ def test_experience_against_the_level_ranks_and_labels_jobs(client, db):
         client.post('/api/profile/skills', json={'name': name})
     client.put('/api/profile', json={'years_experience': 1.5})
     jobs = {j['seniority']: j for j in client.get('/api/jobs').json()['jobs']}
-    assert [j['seniority'] for j in client.get('/api/recommendations').json()] == ['junior', 'intern', 'senior']
+    assert [j['seniority'] for j in client.get('/api/recommendations').json()][0] == 'junior'
     assert (jobs['intern']['level_fit'], jobs['junior']['level_fit'], jobs['senior']['level_fit']) == ('over', 'fits', 'under')
     assert jobs['intern']['score'] < jobs['junior']['score'] and 'experience:5' in jobs['senior']['gaps']
     assert jobs['junior']['qualification'] == 'qualified' and jobs['senior']['qualification'] != 'qualified'
@@ -438,3 +452,44 @@ def test_few_skills_still_get_a_class_and_a_missing_language_caps_at_stretch(cli
     db.commit()
     assert {j['id']: j['qualification'] for j in client.get('/api/jobs').json()['jobs']}[french.id] == 'not_yet', \
         'a missing language needs more than 90 % of the required skills for stretch'
+
+
+def test_desired_levels_rank_other_levels_lower(client, db):
+    db.query(Posting).delete()
+    skills = ['Python', 'SQL', 'Git']
+    _many_jobs(db, [('junior', 1, skills), ('mid', 2, skills), ('senior', 3, skills), (None, 4, skills)])
+    for name in skills:
+        client.post('/api/profile/skills', json={'name': name})
+    client.put('/api/profile', json={'years_experience': 10, 'levels': ['mid']})
+    jobs = {j['seniority']: j for j in client.get('/api/jobs').json()['jobs']}
+    assert {k: j['level_fit'] for k, j in jobs.items()} == {'junior': 'over', 'mid': 'fits', 'senior': 'under', None: 'fits'}
+    assert jobs['mid']['score'] > jobs['senior']['score'] == jobs['junior']['score']
+    assert client.get('/api/profile').json()['levels'] == ['mid']
+    assert client.put('/api/profile', json={'levels': ['expert']}).status_code == 422
+
+
+def test_a_focus_skill_counts_three_times(client, db):
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'Kafka']), (None, 2, ['SQL', 'Kafka'])])
+    profile = client.post('/api/profile/skills', json={'name': 'Python'}).json()
+    profile = client.post('/api/profile/skills', json={'name': 'SQL'}).json()
+    python = next(s for s in profile['skills'] if s['name'] == 'Python')
+    scores = lambda: {tuple(j['matched']): j['score'] for j in client.get('/api/jobs').json()['jobs']}
+    assert scores()[('Python',)] == scores()[('SQL',)]
+    assert next(s for s in client.patch(f'/api/profile/skills/{python["id"]}', json={'focus': True}).json()['skills'] if s['name'] == 'Python')['focus']
+    assert scores()[('Python',)] > scores()[('SQL',)]
+
+
+def test_top_five_ranks_by_score_among_qualified_and_stretch(client, db):
+    from app.models import PostingLanguage
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'SQL', 'Git']), (None, 2, ['Python', 'Kafka']), (None, 3, ['Kafka', 'Docker', 'Spark'])])
+    for name in ('Python', 'SQL', 'Git'):
+        client.post('/api/profile/skills', json={'name': name})
+    client.put('/api/profile', json={'languages': {'de': 'C2'}, 'years_experience': None})
+    full, half, none = db.query(Posting).order_by(Posting.id)
+    db.add(PostingLanguage(posting_id=full.id, language='fr', level='C1', importance='required'))
+    db.commit()
+    jobs = {j['id']: j for j in client.get('/api/jobs').json()['jobs']}
+    assert (jobs[full.id]['qualification'], jobs[half.id]['qualification'], jobs[none.id]['qualification']) == ('stretch', 'stretch', 'not_yet')
+    assert [j['id'] for j in client.get('/api/recommendations').json()] == [full.id, half.id], 'a better stretch beats a worse one, not yet stays out'
