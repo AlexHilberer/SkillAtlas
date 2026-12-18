@@ -10,23 +10,58 @@ AWS | Amazon Web Services | Amazon:
   - AWS Certified Data Engineer | AWS Certified Data Analytics
   - AWS Certified Machine Learning | AWS Certified Machine Learning Engineer
   - AWS Certified AI Practitioner
+  - AWS Certified Generative AI Developer
+  - AWS Certified CloudOps Engineer
+  - AWS Certified Advanced Networking | AWS Advanced Networking Specialty
   - AWS Certified Cloud Practitioner | AWS Cloud Practitioner
   - AWS Certified Security
   - '*AWS certification | re:\bAWS[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
 Microsoft | Azure | Microsoft Azure:
-  - '{code} | re:(?<![\w-])(?-i:AZ|DP|PL|AI|MS|SC|MB|DA)-\d{3}(?![\d])'
+  - '{code} | re:(?<![\w-])(?-i:AZ|DP|PL|AI|MS|SC|MB|DA|GH|MD|AB)-\d{3}(?![\d])'
+  - Azure Fundamentals | Microsoft Azure Fundamentals
+  - Azure Administrator Associate | Microsoft Certified Azure Administrator
+  - Azure Developer Associate | Microsoft Certified Azure Developer
+  - Azure Solutions Architect Expert | Microsoft Certified Azure Solutions Architect
+  - Azure Data Engineer Associate | Microsoft Certified Azure Data Engineer
+  - Azure Network Engineer Associate
+  - Azure Database Administrator Associate
+  - Azure AI Engineer Associate
+  - Azure DevOps Engineer Expert
+  - Power BI Data Analyst Associate | Microsoft Certified Power BI Data Analyst
+  - Power Platform Fundamentals
+  - Information Security Administrator Associate
+  - Identity and Access Administrator Associate
+  - Microsoft 365 Endpoint Administrator Associate
   - '*Microsoft certification | re:\b(?:Azure|Microsoft)[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
 Google | Google Cloud | GCP:
-  - Google Cloud Professional Data Engineer
-  - Google Cloud Professional Cloud Architect
-  - Google Cloud Professional Machine Learning Engineer
+  - Google Cloud Professional Data Engineer | Google Professional Data Engineer | Professional Data Engineer
+  - Google Cloud Professional Cloud Architect | Google Professional Cloud Architect | Professional Cloud Architect
+  - Google Cloud Professional Machine Learning Engineer | Google Professional Machine Learning Engineer | Professional Machine Learning Engineer
+  - Google Cloud Professional Cloud Security Engineer | Google Professional Cloud Security Engineer | Professional Cloud Security Engineer
+  - Google Cloud Professional Cloud DevOps Engineer | Google Professional Cloud DevOps Engineer | Professional Cloud DevOps Engineer
+  - Google Cloud Professional Cloud Developer | Google Professional Cloud Developer | Professional Cloud Developer
+  - Google Cloud Professional Cloud Network Engineer | Google Professional Cloud Network Engineer | Professional Cloud Network Engineer
+  - Google Cloud Professional Cloud Database Engineer | Google Professional Cloud Database Engineer | Professional Cloud Database Engineer
+  - Google Cloud Associate Cloud Engineer
+  - Google Cloud Digital Leader | Cloud Digital Leader
+  - Google Cloud Generative AI Leader
+  - Google Cloud Associate Data Practitioner
   - '*Google Cloud certification | re:\b(?:GCP|Google Cloud)[- ](?:certifications?|certified|zertifizierung(?:en)?)\b'
 Databricks:
   - Databricks Certified Data Engineer
   - Databricks Certified Machine Learning
+  - Databricks Certified Data Analyst
+  - Databricks Certified Generative AI Engineer
+  - Databricks Certified Associate Developer for Apache Spark
   - '*Databricks certification | re:\bDatabricks[- ](?:certifications?|certified|zertifizierung(?:en)?)\b'
 Snowflake:
-  - SnowPro Core | SnowPro
+  - SnowPro Core | re:\bSnowPro Core\b|\bSnowPro\b(?!\s*(?:Core|Advanced|Specialty|Associate))
+  - 'SnowPro Advanced Architect | SnowPro Advanced: Architect'
+  - 'SnowPro Advanced Data Engineer | SnowPro Advanced: Data Engineer'
+  - 'SnowPro Advanced Administrator | SnowPro Advanced: Administrator'
+  - 'SnowPro Advanced Data Scientist | SnowPro Advanced: Data Scientist'
+  - 'SnowPro Associate Platform | SnowPro Associate: Platform'
+  - 'SnowPro Specialty Gen AI | SnowPro Specialty: Gen AI'
 SAP:
   - '*SAP certification | re:\bSAP[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
 Salesforce:
@@ -44,6 +79,11 @@ Cisco:
   - ~CCNA
   - ~CCNP
   - ~CCIE
+  - ~CCDE
+  - Cisco Certified Network Associate
+  - Cisco Certified Network Professional
+  - Cisco Certified Internetwork Expert
+  - Cisco Certified Support Technician | ~CCST
 Fortinet:
   - Fortinet NSE
 PMI | Project Management Institute:
@@ -56,12 +96,16 @@ PeopleCert | Axelos:
 Scrum | Scrum.org | Scrum Alliance:
   - Professional Scrum Master | ~PSM | PSM I | PSM II
   - Certified ScrumMaster | Certified Scrum Master | ~CSM
-  - Professional Scrum Product Owner | ~PSPO
+  - Professional Scrum Product Owner | ~PSPO | PSPO I | PSPO II
+  - Professional Scrum with Kanban | ~PSK | PSK I
   - Certified Scrum Product Owner | ~CSPO
 Scaled Agile | Scaled Agile Inc. | SAFe:
   - SAFe Agilist | SAFe Practitioner | SAFe certification | SAFe-Zertifizierung | SAFe certified | SAFe Program Consultant
 ISTQB | International Software Testing Qualifications Board:
-  - ISTQB | ISTQB Foundation | ISTQB Certified Tester
+  - ISTQB | re:\bISTQB\b(?!\s*(?:CTAL|Advanced|Agile|Test Automation))|\bCTFL\b(?!-AT)
+  - ISTQB Advanced Level | re:\bISTQB (?:CTAL|Advanced)\b|\bCTAL\b(?!-)
+  - ISTQB Agile Tester | re:\bISTQB Agile\b|\bCTFL-AT\b
+  - ISTQB Test Automation Engineer | re:\bISTQB Test Automation\b|\bCTAL-TAE\b
 The Open Group:
   - 'TOGAF | re:\bTOGAF\b[^.\n]{0,60}(?:certif|zertifi)|(?:certif|zertifi)[^.\n]{0,80}\bTOGAF\b'
 ISC2 | (ISC)² | ISC²:
@@ -77,6 +121,19 @@ OffSec | Offensive Security:
   - ~OSCP
 CompTIA:
   - CompTIA Security+ | Security+
+  - CompTIA Network+ | Network+
+  - CompTIA A+
+  - CompTIA Cloud+ | Cloud+
+  - CompTIA Linux+ | Linux+
+  - CompTIA Server+ | Server+
+  - CompTIA Data+
+  - CompTIA PenTest+ | PenTest+
+  - CompTIA Cybersecurity Analyst | CompTIA CySA+ | CySA+
+  - CompTIA SecurityX | CompTIA CASP+ | CASP+
+  - CompTIA Project+
+  - CompTIA Cloud NetX | CompTIA CloudNetX
+  - CompTIA Tech+
+  - '*CompTIA certification | re:\bCompTIA[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
 ISO | International Organization for Standardization | ISO/IEC:
   - ISO 27001 Lead Auditor | ISO/IEC 27001 Lead Auditor
   - ISO 27001 Lead Implementer | ISO/IEC 27001 Lead Implementer
@@ -90,3 +147,19 @@ ACCA | Association of Chartered Certified Accountants:
   - ~ACCA
 GARP | Global Association of Risk Professionals:
   - Financial Risk Manager | ~FRM
+Oracle:
+  - Oracle Certified Professional Java SE | re:\bOracle Certified Professional,? Java\b|\bOCP[- ]Java\b
+  - Oracle Certified Associate Java SE | re:\bOracle Certified Associate,? Java\b|\bOCA[- ]Java\b
+  - Oracle Database SQL Certified Associate
+  - Oracle Database Administration Certified Professional | Oracle Certified Professional Database Administrator
+  - Oracle APEX Cloud Developer Certified Professional | Oracle APEX Cloud Developer Professional
+  - MySQL Database Administrator | Oracle Certified Professional MySQL
+  - '*Oracle certification | re:\bOracle[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
+NVIDIA | Nvidia:
+  - NVIDIA-Certified Associate | NVIDIA Certified Associate
+  - NVIDIA-Certified Professional | NVIDIA Certified Professional
+Anthropic:
+  - Claude Certified Architect
+  - Claude Certified Developer
+dbt Labs | dbt-labs | dbt:
+  - dbt Analytics Engineering | dbt Analytics Engineering Certification

@@ -117,3 +117,24 @@ def test_merged_and_hidden_names_stay_so_and_export_to_the_taxonomy(db, monkeypa
     other = _job(db, 'Azure Administrator Associate and ISO/IEC 27001 required.')
     certify(db)
     assert _names(db, other) == ['AZ-104'], 'a fresh database learns the edits from the file'
+
+
+def test_rules_know_the_certifications_of_the_exam_catalogue(db):
+    _, rules = load_rules(db)
+    vendors = lambda text: find(text, rules)  # noqa: E731
+    assert vendors('CompTIA Security+ or Network+, ideally CySA+') == {
+        'CompTIA Security+': 'CompTIA', 'CompTIA Network+': 'CompTIA', 'CompTIA Cybersecurity Analyst': 'CompTIA'}
+    assert vendors('CCNA, CCDE or a Cisco Certified Support Technician') == {
+        'CCNA': 'Cisco', 'CCDE': 'Cisco', 'Cisco Certified Support Technician': 'Cisco'}
+    assert vendors('SnowPro Advanced: Architect') == {'SnowPro Advanced Architect': 'Snowflake'}
+    assert vendors('SnowPro certification') == {'SnowPro Core': 'Snowflake'}
+    assert vendors('Azure Administrator Associate and GH-100') == {'Azure Administrator Associate': 'Microsoft', 'GH-100': 'Microsoft'}
+    assert vendors('Google Cloud Professional Cloud Security Engineer') == {'Google Cloud Professional Cloud Security Engineer': 'Google'}
+    assert vendors('Google Professional Cloud Architect') == {'Google Cloud Professional Cloud Architect': 'Google'}
+    assert vendors('Oracle Certified Professional, Java SE 17 Developer') == {'Oracle Certified Professional Java SE': 'Oracle'}
+    assert vendors('Oracle is our client, with Java and SQL') == {}
+    assert vendors('PSPO II and PSK I') == {'Professional Scrum Product Owner': 'Scrum', 'Professional Scrum with Kanban': 'Scrum'}
+    assert vendors('ISTQB CTAL or NVIDIA-Certified Associate') == {'ISTQB Advanced Level': 'ISTQB', 'NVIDIA-Certified Associate': 'NVIDIA'}
+    assert vendors('ISTQB Foundation and CTFL-AT') == {'ISTQB': 'ISTQB', 'ISTQB Agile Tester': 'ISTQB'}
+    assert vendors('dbt Analytics Engineering certification, Claude Certified Architect') == {
+        'dbt Analytics Engineering': 'dbt Labs', 'Claude Certified Architect': 'Anthropic'}
