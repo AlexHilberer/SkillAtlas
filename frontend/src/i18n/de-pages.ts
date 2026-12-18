@@ -11,20 +11,14 @@ export const DE_PAGES: Record<string, string> = {
     'Höhenlinien zeigen, wie viele Jobs in der Nähe sind. Pulsierende Orte haben diese Woche neue Jobs.',
   '{jobs} without a town on this map.': '{jobs} ohne Ort auf dieser Karte.', 'Last updated {time}': 'Zuletzt aktualisiert {time}',
   'Top 5 to apply to': 'Top 5 für deine Bewerbung',
-  'Jobs in the period, how often they post, salaries stated in the ads and the skills they ask for most':
-    'Jobs im Zeitraum, wie oft sie ausschreiben, in den Anzeigen genannte Gehälter und die Skills, die sie am häufigsten verlangen',
-  'Where you fit': 'Wo du passt', 'Companies with the most jobs you qualify or nearly qualify for, and their average score':
+    'Where you fit': 'Wo du passt', 'Companies with the most jobs you qualify or nearly qualify for, and their average score':
     'Firmen mit den meisten Jobs, für die du qualifiziert oder knapp dran bist, und ihr Durchschnittswert',
   'No job within reach yet. Add skills to your profile.': 'Noch kein Job in Reichweite. Füge deinem Profil Skills hinzu.',
   '{n} of {jobs} within reach': '{n} von {jobs} in Reichweite',
-  'Industries': 'Branchen', '{n} company': '{n} Firma', '{n} companies': '{n} Firmen', 'Jobs, companies and your fit per industry, with the companies that post most': 'Jobs, Firmen und deine Passung je Branche, mit den Firmen, die am meisten ausschreiben',
-  'What they ask for more than others': 'Was sie mehr verlangen als andere',
-  'Skills named clearly more often in the selected companies than in all other jobs': 'Skills, die die gewählten Firmen deutlich öfter nennen als alle anderen Jobs',
-  'The companies with the most jobs and the skills they name clearly more often than all other jobs. Select a company for more.':
-    'Die Firmen mit den meisten Jobs und die Skills, die sie deutlich öfter nennen als alle anderen Jobs. Wähle eine Firma für mehr.',
-  '{share} of their jobs, {others} of the others': '{share} ihrer Jobs, {others} der anderen', '{n}×': '{n}×', 'only here': 'nur hier',
-  'Asks for about what everyone asks for.': 'Verlangt etwa das, was alle verlangen.', 'All companies': 'Alle Firmen',
-  'Search a company': 'Firma suchen', 'Show all {n}': 'Alle {n} zeigen', 'Jobs per week, oldest left': 'Jobs pro Woche, älteste links', '{n} a week': '{n} pro Woche', 'last {date}': 'zuletzt {date}',
+  'What industries ask for more than others': 'Was Branchen mehr verlangen als andere',
+  'Skills an industry names clearly more often than all other jobs. Select an industry to compare it.': 'Skills, die eine Branche deutlich öfter nennt als alle anderen Jobs. Wähle eine Branche, um sie zu vergleichen.',
+  'The skills each company names most, how often it posts and the salaries stated in its ads': 'Die Skills, die jede Firma am häufigsten nennt, wie oft sie ausschreibt und die Gehälter in ihren Anzeigen',
+        '{share} of their jobs, {others} of the others': '{share} ihrer Jobs, {others} der anderen', 'Asks for about what everyone asks for.': 'Verlangt etwa das, was alle verlangen.',   'Search a company': 'Firma suchen', 'Show all {n}': 'Alle {n} zeigen', 'Jobs per week, oldest left': 'Jobs pro Woche, älteste links', '{n} a week': '{n} pro Woche', 'last {date}': 'zuletzt {date}',
   '{from} to {to} a year, from {ads}': '{from} bis {to} im Jahr, aus {ads}', 'No salary stated': 'Kein Gehalt genannt', 'No skills named': 'Keine Skills genannt',
   'No company matches.': 'Keine Firma passt.', 'Their jobs': 'Ihre Jobs',
   'Highest scores among the jobs of the last {days} days you qualify or nearly qualify for, weighted by your levels and focus skills':

@@ -10,7 +10,7 @@ from ..models import Company, CompanyOverride
 from ..postings import merge_companies
 from ..taxonomy import load
 from .common import ChartSelection, row_or_404, rows
-from .company_analysis import SHOWN, distinct, industries
+from .company_analysis import company_skills, industry_skills
 
 router = APIRouter(prefix='/api/companies')
 
@@ -48,18 +48,12 @@ def overview(f: ChartSelection = Depends(), db: Session = Depends(get_db)):
         WITH jobs AS (
             SELECT p.id, p.company_id, p.posted_on, p.salary_min, p.salary_max, ft.qualification, ft.score FROM fact_posting p
             LEFT JOIN dim_company c ON c.id = p.company_id LEFT JOIN fact_fit ft ON ft.posting_id = p.id
-            WHERE p.company_id IS NOT NULL AND {f.base} AND {f.picked('companies')}),
-        ranked AS (
-            SELECT j.company_id, s.name, row_number() OVER (PARTITION BY j.company_id ORDER BY count(*) DESC, s.name) AS rank
-            FROM jobs j JOIN bridge_posting_skill b ON b.posting_id = j.id JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
-            GROUP BY j.company_id, s.name)
+            WHERE p.company_id IS NOT NULL AND {f.base} AND {f.picked('companies')})
         SELECT c.id, c.name, c.industry, count(*) AS jobs, max(j.posted_on) AS last_posted,
                array_agg(j.posted_on) AS posted, min(j.salary_min) AS salary_min,
                max(coalesce(j.salary_max, j.salary_min)) AS salary_max, count(j.salary_min) AS salary_jobs,
                count(*) FILTER (WHERE j.qualification = 'qualified') AS qualified, count(*) FILTER (WHERE j.qualification = 'stretch') AS stretch,
-               count(*) FILTER (WHERE j.qualification = 'not_yet') AS not_yet, round(avg(j.score))::int AS score_avg,
-               (SELECT coalesce(array_agg(r.name ORDER BY r.rank), '{{}}') FROM ranked r
-                WHERE r.company_id = c.id AND r.rank <= 5) AS skills
+               count(*) FILTER (WHERE j.qualification = 'not_yet') AS not_yet, round(avg(j.score))::int AS score_avg
         FROM jobs j JOIN dim_company c ON c.id = j.company_id
         GROUP BY c.id, c.name, c.industry ORDER BY jobs DESC, c.name LIMIT 300""", **f.params)
     weeks = max(1, -(-days // 7))
@@ -69,9 +63,10 @@ def overview(f: ChartSelection = Depends(), db: Session = Depends(get_db)):
             counts[min(weeks - 1, (end - posted).days // 7)] += 1
         company['weeks'] = counts[::-1]  # oldest week first
         company['per_week'] = round(company['jobs'] / (days / 7), 1)
-    picked = f.params['s_companies']
-    shown = picked or [c['id'] for c in found[:SHOWN]]
-    return {'days': days, 'companies': found, 'industries': industries(db, f), 'distinct': distinct(db, f, shown, 10 if picked else 4)}
+    skills = company_skills(db, f, [c['id'] for c in found])
+    for company in found:
+        company['skills'] = skills[company['id']]
+    return {'days': days, 'companies': found, 'industry_skills': industry_skills(db, f)}
 
 
 @router.get('/{company_id}')

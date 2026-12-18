@@ -8,12 +8,11 @@ import { cssShare, day, industryName, percent, plural } from '../../format'
 import { locale, t } from '../../i18n'
 import { useSelection } from './selection'
 
-const FIRST = 20, FITTING = 10
+const FIRST = 8, FITTING = 10
 const euro = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, notation: 'compact' })
-const times = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 type Company = CompanyOverview['companies'][number]
 
-/** Where I fit, who posts more, and what sets each company apart. Selecting a company narrows its jobs and every other tab. */
+/** Where I fit, what each industry asks for, and what each company uses. Selecting a company narrows its jobs and every other tab. */
 export function CompaniesTab({ filter }: { filter: JobQuery & SelectionQuery }) {
   const s = useSelection()
   const query = useQuery({ queryKey: ['companies-overview', filter], queryFn: () => api.companyOverview(filter), placeholderData: keepPreviousData })
@@ -21,18 +20,14 @@ export function CompaniesTab({ filter }: { filter: JobQuery & SelectionQuery }) 
   return (
     <Loaded query={query}>{d => (
       <div className="grid gap-6 lg:grid-cols-6">
-        <Card title={t('Where you fit')} sub={t('Companies with the most jobs you qualify or nearly qualify for, and their average score')} className="lg:col-span-3" onBlank={() => s.clear('companies')}>
+        <Card title={t('Where you fit')} sub={t('Companies with the most jobs you qualify or nearly qualify for, and their average score')} className="lg:col-span-6" onBlank={() => s.clear('companies')}>
           <Fitting companies={d.companies} onPick={pick} isSelected={id => s.has('companies', id)} />
         </Card>
-        <Card title={t('Industries')} sub={t('Jobs, companies and your fit per industry, with the companies that post most')} className="lg:col-span-3" onBlank={() => s.clear('industries')}>
-          <Industries industries={d.industries} /><FitKey />
+        <Card title={t('What industries ask for more than others')} sub={t('Skills an industry names clearly more often than all other jobs. Select an industry to compare it.')} className="lg:col-span-6" onBlank={() => s.clear('industries')}>
+          <IndustrySkills industries={d.industry_skills} />
         </Card>
-        <Card title={t('What they ask for more than others')} sub={s.uses('companies') ? t('Skills named clearly more often in the selected companies than in all other jobs')
-          : t('The companies with the most jobs and the skills they name clearly more often than all other jobs. Select a company for more.')} className="lg:col-span-6">
-          <Distinct companies={d.companies} distinct={d.distinct} />
-        </Card>
-        <Card title={t('All companies')} sub={t('Jobs in the period, how often they post, salaries stated in the ads and the skills they ask for most')} className="lg:col-span-6" onBlank={() => s.clear('companies')}>
-          <AllCompanies companies={d.companies} onPick={pick} isSelected={id => s.has('companies', id)} />
+        <Card title={t('Companies')} sub={t('The skills each company names most, how often it posts and the salaries stated in its ads')} className="lg:col-span-6" onBlank={() => s.clear('companies')}>
+          <CompanyCards companies={d.companies} onPick={pick} isSelected={id => s.has('companies', id)} />
         </Card>
         {s.uses('companies') && <Card title={t('Their jobs')} className="lg:col-span-6"><JobTable key={JSON.stringify(filter)} filter={filter} /></Card>}
       </div>)}
@@ -48,85 +43,73 @@ function Fitting({ companies, onPick, isSelected }: { companies: Company[] } & P
   if (!ranked.length) return <p className="py-6 text-sm text-muted">{t('No job within reach yet. Add skills to your profile.')}</p>
   const most = Math.max(...ranked.map(c => c.jobs))
   return (
-    <ul>{ranked.map(c => (
-      <li key={c.id}><button className={row(isSelected(c.id))} aria-pressed={isSelected(c.id)} onClick={() => onPick(c)}>
-        <span className="flex items-baseline gap-3 text-sm"><span className="truncate">{c.name}</span>
-          <span className="ml-auto shrink-0 text-xs text-muted">{t('{n} of {jobs} within reach', { n: c.qualified + c.stretch, jobs: c.jobs })} · <span className="num text-ink">Ø {c.score_avg}</span></span></span>
-        <FitBar {...c} width={cssShare(c.jobs, most)} />
-      </button></li>))}
-      <li><FitKey /></li>
-    </ul>
+    <>
+      <ul className="grid gap-x-8 md:grid-cols-2">{ranked.map(c => (
+        <li key={c.id}><button className={row(isSelected(c.id))} aria-pressed={isSelected(c.id)} onClick={() => onPick(c)}>
+          <span className="flex items-baseline gap-3 text-sm"><span className="truncate">{c.name}</span>
+            <span className="ml-auto shrink-0 text-xs text-muted">{t('{n} of {jobs} within reach', { n: c.qualified + c.stretch, jobs: c.jobs })} · <span className="num text-ink">Ø {c.score_avg}</span></span></span>
+          <span className="mt-1.5 flex h-2 gap-px" style={{ width: cssShare(c.jobs, most) }} aria-hidden>
+            <i className="bg-you" style={{ flexGrow: c.qualified }} /><i className="bg-market" style={{ flexGrow: c.stretch }} /><i className="bg-unfit/70" style={{ flexGrow: c.not_yet }} />
+          </span>
+        </button></li>))}
+      </ul>
+      <p className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2"><Key className="bg-you" text={t('Qualified')} /><Key className="bg-market" text={t('Stretch')} /><Key className="bg-unfit/70" text={t('Not yet')} /></p>
+    </>
   )
 }
 
-const FitBar = ({ qualified, stretch, not_yet, width }: { qualified: number; stretch: number; not_yet: number; width: string }) => (
-  <span className="mt-1.5 flex h-2 gap-px" style={{ width }} aria-hidden>
-    <i className="bg-you" style={{ flexGrow: qualified }} /><i className="bg-market" style={{ flexGrow: stretch }} /><i className="bg-unfit/70" style={{ flexGrow: not_yet }} />
-  </span>)
-const FitKey = () => <p className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2"><Key className="bg-you" text={t('Qualified')} /><Key className="bg-market" text={t('Stretch')} /><Key className="bg-unfit/70" text={t('Not yet')} /></p>
 const Key = ({ className, text }: { className: string; text: string }) => <span className="flex items-center gap-1.5"><i className={`size-2.5 ${className}`} />{text}</span>
 
-function Industries({ industries }: { industries: CompanyOverview['industries'] }) {
+/** One skill as a bar of its share; a white mark shows the share elsewhere, when there is one. */
+function SkillRow({ k, others }: { k: CompanyOverview['companies'][number]['skills'][number]; others?: number }) {
   const s = useSelection()
-  const most = Math.max(1, ...industries.map(k => k.jobs))
+  const shares = others === undefined ? percent(k.jobs, k.jobs / k.share) : t('{share} of their jobs, {others} of the others', { share: percent(k.share * 1000, 1000), others: percent(others * 1000, 1000) })
   return (
-    <ul>{industries.map(k => {
-      const pick = { dim: 'industries' as const, value: k.industry, label: industryName(k.industry) }
-      return (
-        <li key={k.industry}><button className={row(s.has('industries', k.industry))} aria-pressed={s.has('industries', k.industry)} onClick={() => s.toggle(pick)}>
-          <span className="flex items-baseline gap-3 text-sm"><span className="truncate">{industryName(k.industry)}</span>
-            <span className="ml-auto shrink-0 text-xs text-muted">{plural(k.jobs, 'job')} · {t(k.companies === 1 ? '{n} company' : '{n} companies', { n: k.companies })}{k.score_avg !== null && <> · <span className="num text-ink">Ø {k.score_avg}</span></>}</span></span>
-          <FitBar {...k} width={cssShare(k.jobs, most)} />
-          {!!k.top?.length && <span className="sub mt-1 block truncate">{k.top.join(', ')}</span>}
-        </button></li>)
-    })}</ul>
+    <li><button className={row(s.has('skills', k.id))} aria-pressed={s.has('skills', k.id)} onClick={() => s.toggle({ dim: 'skills', value: k.id, label: k.name })} title={shares}>
+      <span className="flex items-baseline gap-2 text-sm"><span className="truncate">{k.name}</span>{k.known && <Icon name="check" className="size-3.5 shrink-0 self-center text-you-text" />}
+        {others === undefined && <span className="num ml-auto shrink-0 text-xs text-muted">{shares}</span>}</span>
+      <span className="relative mt-1.5 block h-1.5 bg-line" aria-hidden><span className="absolute inset-y-0 left-0 bg-market" style={{ width: `${100 * k.share}%` }} />
+        {others !== undefined && <span className="absolute -inset-y-0.5 w-0.5 bg-ink" style={{ left: `${100 * others}%` }} />}</span>
+      {others !== undefined && <span className="sub mt-1 block">{shares}</span>}
+    </button></li>
   )
 }
 
-function Distinct({ companies, distinct }: { companies: Company[]; distinct: CompanyOverview['distinct'] }) {
+function IndustrySkills({ industries }: { industries: CompanyOverview['industry_skills'] }) {
   const s = useSelection()
-  const names = new Map(companies.map(c => [String(c.id), c]))
-  const shown = Object.entries(distinct)
   return (
-    <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{shown.map(([id, skills]) => (
-      <section key={id} className="min-w-0">
-        <h3 className="truncate text-sm font-medium">{names.get(id)?.name ?? '–'}</h3>
-        <p className="sub">{names.get(id) ? `${plural(names.get(id)!.jobs, 'job')} · ${industryName(names.get(id)!.industry)}` : ''}</p>
-        {skills.length ? <ul className="mt-2">{skills.map(k => (
-          <li key={k.id}><button className={row(s.has('skills', k.id))} aria-pressed={s.has('skills', k.id)} onClick={() => s.toggle({ dim: 'skills', value: k.id, label: k.name })}
-                                 title={t('{share} of their jobs, {others} of the others', { share: percent(k.share * 1000, 1000), others: percent(k.others * 1000, 1000) })}>
-            <span className="flex items-baseline gap-2 text-sm"><span className="truncate">{k.name}</span>{k.known && <Icon name="check" className="size-3.5 shrink-0 self-center text-you-text" />}
-              <span className="num ml-auto shrink-0 text-xs text-ink">{k.lift ? t('{n}×', { n: times.format(k.lift) }) : t('only here')}</span></span>
-            <span className="relative mt-1.5 block h-1.5 bg-line" aria-hidden><span className="absolute inset-y-0 left-0 bg-market" style={{ width: `${100 * k.share}%` }} />
-              <span className="absolute -inset-y-0.5 w-0.5 bg-ink" style={{ left: `${100 * k.others}%` }} /></span>
-            <span className="sub mt-1 block">{t('{share} of their jobs, {others} of the others', { share: percent(k.share * 1000, 1000), others: percent(k.others * 1000, 1000) })}</span>
-          </button></li>))}</ul> : <p className="mt-2 text-sm text-muted">{t('Asks for about what everyone asks for.')}</p>}
+    <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{Object.entries(industries).map(([industry, d]) => (
+      <section key={industry} className="min-w-0">
+        <button className={`${row(s.has('industries', industry))} !py-1`} aria-pressed={s.has('industries', industry)} onClick={() => s.toggle({ dim: 'industries', value: industry, label: industryName(industry) })}>
+          <h3 className="truncate text-sm font-medium">{industryName(industry)}</h3><span className="sub">{plural(d.jobs, 'job')}</span>
+        </button>
+        {d.skills.length ? <ul className="mt-2">{d.skills.map(k => <SkillRow key={k.id} k={k} others={k.others} />)}</ul>
+          : <p className="mt-2 px-2 text-sm text-muted">{t('Asks for about what everyone asks for.')}</p>}
       </section>))}</div>
   )
 }
 
-function AllCompanies({ companies, onPick, isSelected }: { companies: Company[] } & Pickable) {
+function CompanyCards({ companies, onPick, isSelected }: { companies: Company[] } & Pickable) {
   const [text, setText] = useState('')
   const [all, setAll] = useState(false)
   const shown = companies.filter(c => c.name.toLowerCase().includes(text.trim().toLowerCase()))
+    .toSorted((a, b) => Number(isSelected(b.id)) - Number(isSelected(a.id)))
   const most = Math.max(1, ...companies.flatMap(c => c.weeks))
   return (
     <>
-      <input className="input mb-3 max-w-sm" value={text} onChange={e => setText(e.target.value)} placeholder={t('Search a company')} aria-label={t('Search a company')} />
-      {shown.length ? <ul className="divide-y divide-line">{(all ? shown : shown.slice(0, FIRST)).map(c => (
-        <li key={c.id}><button className={`grid w-full gap-x-6 gap-y-1.5 px-2 py-3 text-left sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.6fr)] ${isSelected(c.id) ? 'bg-surface-2 outline outline-1 outline-ink' : 'hover:bg-surface-2'}`}
-                               aria-pressed={isSelected(c.id)} onClick={() => onPick(c)}>
-          <span className="min-w-0"><b className="block truncate font-medium">{c.name}</b><span className="sub block truncate">{industryName(c.industry)}</span></span>
-          <span className="min-w-0 text-sm">
-            <span className="flex items-end gap-px" aria-hidden title={t('Jobs per week, oldest left')}>{c.weeks.map((n, i) => <i key={i} className="w-1.5 bg-market" style={{ height: `${3 + 17 * n / most}px`, opacity: n ? 1 : .25 }} />)}</span>
+      <input className="input mb-4 max-w-sm" value={text} onChange={e => setText(e.target.value)} placeholder={t('Search a company')} aria-label={t('Search a company')} />
+      {shown.length ? <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">{(all ? shown : shown.slice(0, FIRST)).map(c => (
+        <section key={c.id} className="min-w-0">
+          <button className={`${row(isSelected(c.id))} !py-1`} aria-pressed={isSelected(c.id)} onClick={() => onPick(c)}>
+            <h3 className="truncate text-sm font-medium">{c.name}</h3>
+            <span className="sub block truncate">{industryName(c.industry)}</span>
+            <span className="mt-1.5 flex items-end gap-px" aria-hidden title={t('Jobs per week, oldest left')}>{c.weeks.map((n, i) => <i key={i} className="w-1.5 bg-market" style={{ height: `${3 + 13 * n / most}px`, opacity: n ? 1 : .25 }} />)}</span>
             <span className="sub mt-1 block">{plural(c.jobs, 'job')} · {t('{n} a week', { n: c.per_week.toLocaleString(locale) })} · {t('last {date}', { date: day(c.last_posted) })}</span>
-          </span>
-          <span className="min-w-0 text-sm">
-            <span className="block">{c.salary_min ? t('{from} to {to} a year, from {ads}', { from: euro.format(c.salary_min), to: euro.format(c.salary_max!), ads: plural(c.salary_jobs, 'ad') }) : <span className="text-muted">{t('No salary stated')}</span>}</span>
-            <span className="sub mt-1 block truncate">{c.skills.join(', ') || t('No skills named')}</span>
-          </span>
-        </button></li>))}</ul> : <p className="py-6 text-sm text-muted">{t('No company matches.')}</p>}
-      {!all && shown.length > FIRST && <button className="btn-light mt-3" onClick={() => setAll(true)}>{t('Show all {n}', { n: shown.length })}</button>}
+            <span className="sub block">{c.salary_min ? t('{from} to {to} a year, from {ads}', { from: euro.format(c.salary_min), to: euro.format(c.salary_max!), ads: plural(c.salary_jobs, 'ad') }) : t('No salary stated')}</span>
+          </button>
+          {c.skills.length ? <ul className="mt-2">{c.skills.map(k => <SkillRow key={k.id} k={k} />)}</ul> : <p className="mt-2 px-2 text-sm text-muted">{t('No skills named')}</p>}
+        </section>))}</div> : <p className="py-6 text-sm text-muted">{t('No company matches.')}</p>}
+      {!all && shown.length > FIRST && <button className="btn-light mt-5" onClick={() => setAll(true)}>{t('Show all {n}', { n: shown.length })}</button>}
     </>
   )
 }

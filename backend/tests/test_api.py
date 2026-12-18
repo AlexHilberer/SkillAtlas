@@ -512,7 +512,7 @@ def test_companies_show_their_rhythm_salary_and_skills(client, db):
     assert list(found) == ['Acme', 'Other'] and data['days'] == 14
     assert (found['Acme']['jobs'], found['Acme']['weeks'], found['Acme']['per_week']) == (2, [1, 1], 1.0)
     assert (found['Acme']['salary_min'], found['Acme']['salary_max'], found['Acme']['salary_jobs']) == (55000, 75000, 2)
-    assert found['Acme']['skills'] == ['Python', 'SQL'] and found['Other']['salary_min'] is None
+    assert [k['name'] for k in found['Acme']['skills']] == ['Python', 'SQL'] and found['Other']['salary_min'] is None
     narrowed = client.get('/api/companies/overview', params={'days': 14, 's_skills': find_skill(db, 'Kafka').id}).json()
     assert [c['name'] for c in narrowed['companies']] == ['Other']
     picked = client.get('/api/companies/overview', params={'days': 14, 's_companies': acme.id}).json()
@@ -533,7 +533,7 @@ def test_a_missing_language_lowers_the_score(client, db):
     assert scores[french.id] == round(scores[plain.id] * 0.6)
 
 
-def test_companies_show_fit_industries_and_their_own_skills(client, db):
+def test_companies_show_fit_and_the_skills_of_industries_and_companies(client, db):
     from app.models import Company
     db.query(Posting).delete()
     # Acme posts only lately and always asks for Kafka; the others post evenly and rarely name it.
@@ -554,15 +554,14 @@ def test_companies_show_fit_industries_and_their_own_skills(client, db):
     found = {c['name']: c for c in data['companies']}
     assert (found['Acme']['stretch'], found['Acme']['qualified'] + found['Acme']['not_yet']) == (6, 0)
     assert (found['Other']['qualified'], found['Other']['stretch']) == (22, 1) and found['Other']['score_avg'] > found['Acme']['score_avg']
-    rows = {k['industry']: k for k in data['industries']}
-    assert {k: (r['jobs'], r['companies'], r['stretch'], r['top']) for k, r in rows.items()} == {
-        'Finance & Banking': (23, 1, 1, ['Other']), 'Retail': (6, 1, 6, ['Acme'])}
+    retail, finance = data['industry_skills']['Retail'], data['industry_skills']['Finance & Banking']
+    assert retail['jobs'] == 6 and [(k['name'], k['share'], round(k['others'], 3)) for k in retail['skills']] == [('Apache Kafka', 1.0, round(1 / 23, 3))]
+    assert finance['skills'] == [], 'Python is everywhere, so it sets no industry apart'
     picked = client.get('/api/companies/overview', params={'days': 90, 's_industries': ['Retail']}).json()
-    assert picked['industries'] == data['industries'], 'the card ignores its own selection'
+    assert list(picked['industry_skills']) == ['Retail'] and picked['industry_skills']['Retail'] == retail, 'the others stay all other jobs'
     assert [c['name'] for c in picked['companies']] == ['Acme']
-    [kafka] = data['distinct'][str(acme.id)]
-    assert (kafka['name'], kafka['share'], round(kafka['others'], 3), kafka['jobs']) == ('Apache Kafka', 1.0, round(1 / 23, 3), 6) and kafka['lift'] > 20
-    assert data['distinct'][str(other.id)] == [], 'Python is everywhere, so it sets no company apart'
+    assert {(k['name'], k['share'], k['jobs']) for k in found['Acme']['skills']} == {('Apache Kafka', 1.0, 6), ('Python', 1.0, 6)}
+    assert [k['name'] for k in found['Other']['skills']] == ['Python', 'Apache Kafka'], 'most frequent first'
 
 
 def test_a_level_set_by_hand_wins_over_the_rules(client, db):
