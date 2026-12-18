@@ -48,5 +48,5 @@ export const DE_CHARTS: Record<string, string> = {
   Rising: 'Steigend', Falling: 'Fallend', 'may be chance': 'kann Zufall sein', '{n} pt': '{n}\u00a0Pp.',
   '{a} of {b} jobs before, {c} of {d} in the last 4 weeks': '{a} von {b} Jobs davor, {c} von {d} in den letzten 4 Wochen',
   // Tools
-  'Job type': 'Jobart', 'Other tools': 'Andere Tools',
+  '{skill}: {n} of {total} jobs': '{skill}: {n} von {total} Jobs', 'Other tools': 'Andere Tools',
 }

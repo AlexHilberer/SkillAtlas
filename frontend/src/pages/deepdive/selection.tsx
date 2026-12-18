@@ -9,7 +9,7 @@ export type Dimension = 'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | '
 export type Pick = { dim: Dimension; value: string | number; label: string; group?: string }
 export type Period = { from: string; to: string; label: string }
 export const TAB_OF: Partial<Record<Dimension, Tab>> = {
-  skills: 'skills', fit: 'fit', industries: 'market', tasks: 'market', job_types: 'market', companies: 'companies', language_sets: 'conditions', levels: 'conditions', years: 'conditions', work: 'conditions', education: 'conditions',
+  skills: 'skills', fit: 'fit', industries: 'market', tasks: 'market', job_types: 'history', companies: 'companies', language_sets: 'conditions', levels: 'conditions', years: 'conditions', work: 'conditions', education: 'conditions',
 }
 
 type Selection = {

@@ -17,12 +17,7 @@ export const DE_PAGES: Record<string, string> = {
     'Firmen mit den meisten Jobs, für die du qualifiziert oder knapp dran bist, und ihr Durchschnittswert',
   'No job within reach yet. Add skills to your profile.': 'Noch kein Job in Reichweite. Füge deinem Profil Skills hinzu.',
   '{n} of {jobs} within reach': '{n} von {jobs} in Reichweite',
-  'Who is posting more': 'Wer mehr ausschreibt', 'Share of all jobs: the last 4 weeks against the 8 before. Ignores the period.':
-    'Anteil an allen Jobs: die letzten 4 Wochen gegen die 8 davor. Ignoriert den Zeitraum.',
-  '{before} of the jobs before, {now} in the last 4 weeks': '{before} der Jobs vorher, {now} in den letzten 4 Wochen',
-  'No company stands out.': 'Keine Firma fällt auf.', 'More than before': 'Mehr als vorher', 'Less than before': 'Weniger als vorher',
-  'Daily collection started in mid December, so earlier weeks miss ads that had already closed. Read this as a hint until about March 2027.':
-    'Die tägliche Sammlung läuft erst seit Mitte Dezember, frühere Wochen fehlen Anzeigen, die schon geschlossen waren. Lies das bis etwa März 2027 als Hinweis.',
+  'Industries': 'Branchen', '{n} company': '{n} Firma', '{n} companies': '{n} Firmen', 'Jobs, companies and your fit per industry, with the companies that post most': 'Jobs, Firmen und deine Passung je Branche, mit den Firmen, die am meisten ausschreiben',
   'What they ask for more than others': 'Was sie mehr verlangen als andere',
   'Skills named clearly more often in the selected companies than in all other jobs': 'Skills, die die gewählten Firmen deutlich öfter nennen als alle anderen Jobs',
   'The companies with the most jobs and the skills they name clearly more often than all other jobs. Select a company for more.':
@@ -65,10 +60,10 @@ export const DE_PAGES: Record<string, string> = {
   'General skills': 'Allgemeine Skills', 'What is expected beyond technology': 'Was über Technik hinaus erwartet wird',
   // Market
   'Platforms by industry': 'Plattformen nach Branche',
-  "Share of an industry's jobs that name the platform. Select a cell, a platform or an industry.":
-    'Anteil der Jobs einer Branche, die die Plattform nennen. Wähle eine Zelle, eine Plattform oder eine Branche.',
+  "How many jobs name each platform, and its share within each industry. Select a cell, a platform or an industry.":
+    'Wie viele Jobs jede Plattform nennen und ihr Anteil je Branche. Wähle eine Zelle, eine Plattform oder eine Branche.',
   'Tools to know': 'Tools, die du kennen solltest',
-  'The most requested tools per area. Select a job type to see what it needs.': 'Die gefragtesten Tools je Bereich. Wähle eine Jobart, um zu sehen, was sie braucht.',
+  'The most requested tools per area.': 'Die gefragtesten Tools je Bereich.',
   'Who is hiring': 'Wer einstellt', 'Share of jobs per industry': 'Anteil der Jobs je Branche', 'Typical tasks': 'Typische Aufgaben',
   'Share of jobs that describe the task': 'Anteil der Jobs, die die Aufgabe beschreiben', 'No tasks recognised in these jobs.': 'In diesen Jobs wurden keine Aufgaben erkannt.',
   // Skills

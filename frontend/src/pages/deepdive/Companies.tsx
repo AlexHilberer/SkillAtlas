@@ -24,8 +24,8 @@ export function CompaniesTab({ filter }: { filter: JobQuery & SelectionQuery }) 
         <Card title={t('Where you fit')} sub={t('Companies with the most jobs you qualify or nearly qualify for, and their average score')} className="lg:col-span-3" onBlank={() => s.clear('companies')}>
           <Fitting companies={d.companies} onPick={pick} isSelected={id => s.has('companies', id)} />
         </Card>
-        <Card title={t('Who is posting more')} sub={t('Share of all jobs: the last 4 weeks against the 8 before. Ignores the period.')} className="lg:col-span-3" onBlank={() => s.clear('companies')}>
-          <Growth growth={d.growth} onPick={pick} isSelected={id => s.has('companies', id)} />
+        <Card title={t('Industries')} sub={t('Jobs, companies and your fit per industry, with the companies that post most')} className="lg:col-span-3" onBlank={() => s.clear('industries')}>
+          <Industries industries={d.industries} /><FitKey />
         </Card>
         <Card title={t('What they ask for more than others')} sub={s.uses('companies') ? t('Skills named clearly more often in the selected companies than in all other jobs')
           : t('The companies with the most jobs and the skills they name clearly more often than all other jobs. Select a company for more.')} className="lg:col-span-6">
@@ -52,40 +52,34 @@ function Fitting({ companies, onPick, isSelected }: { companies: Company[] } & P
       <li key={c.id}><button className={row(isSelected(c.id))} aria-pressed={isSelected(c.id)} onClick={() => onPick(c)}>
         <span className="flex items-baseline gap-3 text-sm"><span className="truncate">{c.name}</span>
           <span className="ml-auto shrink-0 text-xs text-muted">{t('{n} of {jobs} within reach', { n: c.qualified + c.stretch, jobs: c.jobs })} · <span className="num text-ink">Ø {c.score_avg}</span></span></span>
-        <span className="mt-1.5 flex h-2 gap-px" style={{ width: cssShare(c.jobs, most) }} aria-hidden>
-          <i className="bg-you" style={{ flexGrow: c.qualified }} /><i className="bg-market" style={{ flexGrow: c.stretch }} /><i className="bg-unfit/70" style={{ flexGrow: c.not_yet }} />
-        </span>
+        <FitBar {...c} width={cssShare(c.jobs, most)} />
       </button></li>))}
-      <li className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2"><Key className="bg-you" text={t('Qualified')} /><Key className="bg-market" text={t('Stretch')} /><Key className="bg-unfit/70" text={t('Not yet')} /></li>
+      <li><FitKey /></li>
     </ul>
   )
 }
 
+const FitBar = ({ qualified, stretch, not_yet, width }: { qualified: number; stretch: number; not_yet: number; width: string }) => (
+  <span className="mt-1.5 flex h-2 gap-px" style={{ width }} aria-hidden>
+    <i className="bg-you" style={{ flexGrow: qualified }} /><i className="bg-market" style={{ flexGrow: stretch }} /><i className="bg-unfit/70" style={{ flexGrow: not_yet }} />
+  </span>)
+const FitKey = () => <p className="sub mt-3 flex flex-wrap gap-x-4 gap-y-1 px-2"><Key className="bg-you" text={t('Qualified')} /><Key className="bg-market" text={t('Stretch')} /><Key className="bg-unfit/70" text={t('Not yet')} /></p>
 const Key = ({ className, text }: { className: string; text: string }) => <span className="flex items-center gap-1.5"><i className={`size-2.5 ${className}`} />{text}</span>
 
-function Growth({ growth, onPick, isSelected }: { growth: CompanyOverview['growth'] } & Pickable) {
-  const most = Math.max(.01, ...[...growth.more, ...growth.less].flatMap(k => [k.before, k.now]))
-  const list = (title: string, items: CompanyOverview['growth']['more']) => (
-    <section><h3 className="text-sm font-medium">{title}</h3>
-      {items.length ? <ul className="mt-1">{items.map(k => (
-        <li key={k.id}><button className={row(isSelected(k.id))} aria-pressed={isSelected(k.id)} onClick={() => onPick(k)}
-                               title={t('{before} of the jobs before, {now} in the last 4 weeks', { before: percent(k.before * 1000, 1000), now: percent(k.now * 1000, 1000) })}>
-          <span className="flex items-baseline gap-2 text-sm"><span className="truncate">{k.name}</span>{!k.clear && <span className="shrink-0 text-xs text-faint">{t('may be chance')}</span>}
-            <span className="num ml-auto shrink-0 text-xs text-muted">{percent(k.before * 1000, 1000)} → <span className="text-ink">{percent(k.now * 1000, 1000)}</span></span></span>
-          <span className="relative mx-1.5 mt-1.5 block h-3" aria-hidden>
-            <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-            <span className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-market" style={{ left: `${100 * Math.min(k.before, k.now) / most}%`, width: `${100 * Math.abs(k.now - k.before) / most}%` }} />
-            <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-market-text bg-surface" style={{ left: `${100 * k.before / most}%` }} />
-            <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-market-text" style={{ left: `${100 * k.now / most}%` }} />
-          </span>
-        </button></li>))}</ul> : <p className="mt-2 text-sm text-muted">{t('No company stands out.')}</p>}
-    </section>)
+function Industries({ industries }: { industries: CompanyOverview['industries'] }) {
+  const s = useSelection()
+  const most = Math.max(1, ...industries.map(k => k.jobs))
   return (
-    <div className="grid gap-6">
-      {list(t('More than before'), growth.more)}
-      {list(t('Less than before'), growth.less)}
-      <p className="sub">{t('Daily collection started in mid December, so earlier weeks miss ads that had already closed. Read this as a hint until about March 2027.')}</p>
-    </div>
+    <ul>{industries.map(k => {
+      const pick = { dim: 'industries' as const, value: k.industry, label: industryName(k.industry) }
+      return (
+        <li key={k.industry}><button className={row(s.has('industries', k.industry))} aria-pressed={s.has('industries', k.industry)} onClick={() => s.toggle(pick)}>
+          <span className="flex items-baseline gap-3 text-sm"><span className="truncate">{industryName(k.industry)}</span>
+            <span className="ml-auto shrink-0 text-xs text-muted">{plural(k.jobs, 'job')} · {t(k.companies === 1 ? '{n} company' : '{n} companies', { n: k.companies })}{k.score_avg !== null && <> · <span className="num text-ink">Ø {k.score_avg}</span></>}</span></span>
+          <FitBar {...k} width={cssShare(k.jobs, most)} />
+          {!!k.top?.length && <span className="sub mt-1 block truncate">{k.top.join(', ')}</span>}
+        </button></li>)
+    })}</ul>
   )
 }
 

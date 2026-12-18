@@ -533,13 +533,13 @@ def test_a_missing_language_lowers_the_score(client, db):
     assert scores[french.id] == round(scores[plain.id] * 0.6)
 
 
-def test_companies_show_fit_growth_and_their_own_skills(client, db):
+def test_companies_show_fit_industries_and_their_own_skills(client, db):
     from app.models import Company
     db.query(Posting).delete()
     # Acme posts only lately and always asks for Kafka; the others post evenly and rarely name it.
     _many_jobs(db, [(None, 3, ['Kafka', 'Python'])] * 6 + [(None, 10 + 3 * n, ['Python']) for n in range(20)]
                + [(None, 2, ['Python'])] * 2 + [(None, 40, ['Kafka', 'Python'])])
-    acme, other = Company(name='Acme'), Company(name='Other')
+    acme, other = Company(name='Acme', industry='Retail'), Company(name='Other', industry='Finance & Banking')
     db.add_all([acme, other])
     db.flush()
     jobs = db.query(Posting).order_by(Posting.id).all()
@@ -554,9 +554,12 @@ def test_companies_show_fit_growth_and_their_own_skills(client, db):
     found = {c['name']: c for c in data['companies']}
     assert (found['Acme']['stretch'], found['Acme']['qualified'] + found['Acme']['not_yet']) == (6, 0)
     assert (found['Other']['qualified'], found['Other']['stretch']) == (22, 1) and found['Other']['score_avg'] > found['Acme']['score_avg']
-    assert [(k['name'], k['clear']) for k in data['growth']['more']] == [('Acme', True)]
-    assert [k['name'] for k in data['growth']['less']] == ['Other']
-    assert client.get('/api/companies/overview', params={'days': 7}).json()['growth'] == data['growth'], 'growth ignores the period'
+    rows = {k['industry']: k for k in data['industries']}
+    assert {k: (r['jobs'], r['companies'], r['stretch'], r['top']) for k, r in rows.items()} == {
+        'Finance & Banking': (23, 1, 1, ['Other']), 'Retail': (6, 1, 6, ['Acme'])}
+    picked = client.get('/api/companies/overview', params={'days': 90, 's_industries': ['Retail']}).json()
+    assert picked['industries'] == data['industries'], 'the card ignores its own selection'
+    assert [c['name'] for c in picked['companies']] == ['Acme']
     [kafka] = data['distinct'][str(acme.id)]
     assert (kafka['name'], kafka['share'], round(kafka['others'], 3), kafka['jobs']) == ('Apache Kafka', 1.0, round(1 / 23, 3), 6) and kafka['lift'] > 20
     assert data['distinct'][str(other.id)] == [], 'Python is everywhere, so it sets no company apart'

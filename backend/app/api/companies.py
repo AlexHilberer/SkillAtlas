@@ -10,7 +10,7 @@ from ..models import Company, CompanyOverride
 from ..postings import merge_companies
 from ..taxonomy import load
 from .common import ChartSelection, row_or_404, rows
-from .company_analysis import SHOWN, distinct, growth
+from .company_analysis import SHOWN, distinct, industries
 
 router = APIRouter(prefix='/api/companies')
 
@@ -71,7 +71,7 @@ def overview(f: ChartSelection = Depends(), db: Session = Depends(get_db)):
         company['per_week'] = round(company['jobs'] / (days / 7), 1)
     picked = f.params['s_companies']
     shown = picked or [c['id'] for c in found[:SHOWN]]
-    return {'days': days, 'companies': found, 'growth': growth(db, f), 'distinct': distinct(db, f, shown, 10 if picked else 4)}
+    return {'days': days, 'companies': found, 'industries': industries(db, f), 'distinct': distinct(db, f, shown, 10 if picked else 4)}
 
 
 @router.get('/{company_id}')

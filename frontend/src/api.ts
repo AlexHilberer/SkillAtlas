@@ -47,7 +47,7 @@ export type CompanyOverview = { days: number; companies: {
   id: number; name: string; industry: string | null; jobs: number; per_week: number; last_posted: string; weeks: number[]
   salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: string[]
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
-  growth: Record<'more' | 'less', { id: number; name: string; before: number; now: number; recent: number; earlier: number; clear: boolean }[]>
+  industries: { industry: string; jobs: number; companies: number; qualified: number; stretch: number; not_yet: number; score_avg: number | null; top: string[] | null }[]
   distinct: Record<string, { id: number; name: string; known: boolean; jobs: number; share: number; others: number; lift: number | null }[]> }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]

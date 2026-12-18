@@ -1,27 +1,24 @@
-"""Which companies are posting more, and which skills a company asks for clearly more often than the others."""
-from .common import ChartSelection, differs, rows
-from .history import EARLIER_WEEKS, RECENT_WEEKS
+"""Industries with my fit in them, and which skills a company asks for clearly more often than the others."""
+from .common import NOT_SET, ChartSelection, differs, rows
 
 JOBS = 'fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id'
-SHOWN, FEWEST_JOBS, FEWEST_NAMING = 6, 3, 3
+SHOWN, FEWEST_NAMING, INDUSTRIES = 6, 3, 10
 
 
-def growth(db, f: ChartSelection) -> dict:
-    """A company's share of all jobs, the last weeks against the weeks before. Ignores the period like the trends."""
-    where = f"{f.filter.any_time} AND {f.picked('companies')} AND p.posted_on > current_date - 7 * :weeks"
-    params = f.params | {'weeks': RECENT_WEEKS + EARLIER_WEEKS, 'recent': RECENT_WEEKS}
-    recent_since = 'p.posted_on > current_date - 7 * :recent'
-    [total] = rows(db, f"""SELECT count(*) FILTER (WHERE {recent_since}) AS recent, count(*) FILTER (WHERE NOT {recent_since}) AS earlier
-                           FROM {JOBS} WHERE {where}""", **params)
-    found = []
-    for r in rows(db, f"""SELECT c.id, c.name, count(*) FILTER (WHERE {recent_since}) AS recent, count(*) FILTER (WHERE NOT {recent_since}) AS earlier
-                          FROM {JOBS} WHERE p.company_id IS NOT NULL AND {where} GROUP BY c.id, c.name
-                          HAVING count(*) >= :fewest""", fewest=FEWEST_JOBS, **params):
-        before, now = r['earlier'] / (total['earlier'] or 1), r['recent'] / (total['recent'] or 1)
-        found.append(r | {'before': before, 'now': now, 'clear': differs(r['recent'], total['recent'], r['earlier'], total['earlier'])})
-    ranked = lambda rising: sorted((k for k in found if (k['now'] > k['before']) == rising and k['now'] != k['before']),  # noqa: E731
-                                   key=lambda k: (not k['clear'], -abs(k['now'] - k['before'])))[:SHOWN]
-    return {'more': ranked(True), 'less': ranked(False)}
+def industries(db, f: ChartSelection) -> list[dict]:
+    """Jobs, companies and my fit per industry, with its largest companies. Ignores its own industry selection."""
+    return rows(db, f"""
+        WITH jobs AS (
+            SELECT coalesce(c.industry, '{NOT_SET}') AS industry, c.id AS company_id, c.name AS company, ft.qualification, ft.score
+            FROM {JOBS} LEFT JOIN fact_fit ft ON ft.posting_id = p.id WHERE {f.base} AND {f.picked('industries')}),
+        ranked AS (
+            SELECT industry, company, row_number() OVER (PARTITION BY industry ORDER BY count(*) DESC, company) AS rank
+            FROM jobs WHERE company IS NOT NULL GROUP BY industry, company)
+        SELECT industry, count(*) AS jobs, count(DISTINCT company_id) AS companies,
+               count(*) FILTER (WHERE qualification = 'qualified') AS qualified, count(*) FILTER (WHERE qualification = 'stretch') AS stretch,
+               count(*) FILTER (WHERE qualification = 'not_yet') AS not_yet, round(avg(score))::int AS score_avg,
+               (SELECT array_agg(r.company ORDER BY r.rank) FROM ranked r WHERE r.industry = j.industry AND r.rank <= 3) AS top
+        FROM jobs j GROUP BY industry ORDER BY jobs DESC, industry LIMIT :most""", most=INDUSTRIES, **f.params)
 
 
 def distinct(db, f: ChartSelection, company_ids: list[int], per_company: int) -> dict[int, list[dict]]:
