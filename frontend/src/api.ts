@@ -26,7 +26,7 @@ export type Job = {
   required_coverage: number | null; similarity: number | null; cities: string[] | null; languages: Language[] | null
 }
 export type JobDetail = Job & {
-  text: string | null; responsibilities: string[]; seniority_source: string | null
+  text: string | null; responsibilities: string[]; seniority_source: string | null; certifications: string[]
   sources: { id: number; site: string; url: string; first_seen: string; last_seen: string; match_rule: string; score: number | null; splittable: boolean }[]
   skills: { id: number; name: string; kind: Kind; category: Category | null; importance: Importance; known: boolean }[]
 }
@@ -48,6 +48,9 @@ export type CompanyOverview = { days: number; companies: {
   salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: SkillShare[]
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
   industry_skills: Record<string, { jobs: number; skills: (SkillShare & { others: number })[] }> }
+export type CertificationList = { jobs: number; naming: number; certifications: {
+  id: number; name: string; vendor: string | null; jobs: number; companies: string[]
+  postings: { id: number; title: string; company: string | null; posted_on: string; score: number | null; qualification: Qualification | null }[] }[] }
 type SkillShare = { id: number; name: string; known: boolean; jobs: number; share: number }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
@@ -131,6 +134,7 @@ export const api = {
   overview: (q: JobQuery) => req<Overview>('GET', `/api/overview${qs(q)}`),
   history: (q: JobQuery & SelectionQuery & { years: number }) => req<History>('GET', `/api/history${qs(q)}`),
   filters: () => req<Filters>('GET', '/api/filters'),
+  certifications: (q: JobQuery & SelectionQuery) => req<CertificationList>('GET', `/api/certifications${qs(q)}`),
   companyOverview: (q: JobQuery & SelectionQuery) => req<CompanyOverview>('GET', `/api/companies/overview${qs(q)}`),
   deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   health: () => req<Health>('GET', '/api/status'),

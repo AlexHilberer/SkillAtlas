@@ -66,6 +66,8 @@ def job(job_id: int, db: Session = Depends(get_db)):
         'skills': rows(db, """SELECT s.id, s.name, s.kind, s.category, b.importance, u.skill_id IS NOT NULL AS known
                               FROM bridge_posting_skill b JOIN dim_skill s ON s.id = b.skill_id
                               LEFT JOIN profile_skill u ON u.skill_id = s.id WHERE b.posting_id = :id ORDER BY s.name""", id=job_id),
+        'certifications': [r['name'] for r in rows(db, """SELECT k.name FROM posting_certification pc JOIN certification k
+                           ON k.id = pc.certification_id WHERE pc.posting_id = :id ORDER BY k.name""", id=job_id)],
         'responsibilities': [r['name'] for r in rows(db, """SELECT r.name FROM posting_responsibility pr JOIN responsibility r
                              ON r.id = pr.responsibility_id WHERE pr.posting_id = :id ORDER BY pr.score DESC""", id=job_id)]}
 

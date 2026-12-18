@@ -593,3 +593,24 @@ def test_the_industry_can_be_changed_from_a_job(client, db):
     assert client.get(f'/api/jobs/{job.id}').json()['industry'] == industry
     client.put(f'/api/companies/{job.company_id}/industry', json={'industry': None})
     assert client.get(f'/api/jobs/{job.id}').json()['industry'] == 'Retail'
+
+
+def test_certifications_list_their_companies_and_jobs(client, db):
+    from app.models import Company
+    from app.pipeline.certify import certify
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python'])] * 3 + [(None, 2, ['SQL'])])
+    acme = Company(name='Acme', industry='Retail')
+    first, second, third, plain = db.query(Posting).order_by(Posting.id)
+    first.text, second.text, third.text, plain.text = 'PMP required', 'PMP or PRINCE2 is a plus', 'Ideally AZ-104', 'Python only'
+    first.company = second.company = acme
+    db.commit()
+    certify(db)
+    db.commit()
+    data = client.get('/api/certifications').json()
+    assert (data['jobs'], data['naming']) == (4, 3)
+    pmp = data['certifications'][0]
+    assert (pmp['name'], pmp['jobs'], pmp['companies'], {j['id'] for j in pmp['postings']}) == (
+        'Project Management Professional', 2, ['Acme'], {first.id, second.id})
+    assert [c['name'] for c in client.get('/api/certifications', params={'s_skills': [find_skill(db, 'SQL').id]}).json()['certifications']] == []
+    assert client.get(f'/api/jobs/{second.id}').json()['certifications'] == ['PRINCE2', 'Project Management Professional']

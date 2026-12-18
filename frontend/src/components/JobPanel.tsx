@@ -39,6 +39,7 @@ function Content({ j }: { j: JobDetail }) {
   const conditions: [string, string][] = [
     [t('Experience'), j.years_min ? j.years_max ? t('{from}–{to} years', { from: j.years_min, to: j.years_max }) : t('{n}+ years', { n: j.years_min }) : t('Not stated')],
     [t('Degree'), j.education ? t('{degree} or higher', { degree: EDUCATION[j.education] }) : t('Not stated')],
+    [t('Certifications'), j.certifications.join(', ') || t('Not stated')],
     [t('Contract'), [j.employment_type, j.workload].filter(Boolean).map(v => EMPLOYMENT[v!] ?? v).join(', ') || t('Not stated')],
     [t('Written in'), j.ad_language ? LANGUAGES[j.ad_language] ?? j.ad_language : t('Unknown')],
   ]

@@ -58,7 +58,7 @@ export const DE_COMPONENTS: Record<string, string> = {
   // ui
   'Could not load the data: {message}': 'Die Daten konnten nicht geladen werden: {message}', 'Try again': 'Erneut versuchen', Loading: 'Lädt',
   'None required': 'Keine gefordert', All: 'Alle',
-  Classification: 'Zuordnung', 'Industry of {company}': 'Branche von {company}', Automatic: 'Automatisch',
+  Certifications: 'Zertifikate', Classification: 'Zuordnung', 'Industry of {company}': 'Branche von {company}', Automatic: 'Automatisch',
   'Level set by you. ': 'Level von dir gesetzt. ', 'Level found {how}. ': 'Level {how} erkannt. ',
   'in the title': 'im Titel', 'from the years of experience': 'an den Berufsjahren', 'in the text': 'im Text', 'by the language model': 'vom Sprachmodell',
   'Your choice wins over the automatic one and stays after the next run. The industry applies to all jobs of the company.':

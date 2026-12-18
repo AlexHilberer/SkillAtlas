@@ -165,6 +165,13 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     if (!await page.getByRole('status').first().getByRole('button', { name: /^Remove / }).count()) problem('selecting a company shows no tag')
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: 'Their jobs' }).waitFor({ state: 'detached' })
+    const certificates = page.locator('section', { has: page.getByRole('heading', { name: 'Certifications named' }) })
+    await certificates.getByRole('button', { expanded: false }).first().click()
+    await certificates.getByRole('button', { expanded: true }).locator('xpath=../ul//button').first().click()
+    const panel = page.getByRole('dialog', { name: 'Job details' })
+    await panel.getByText('Certifications', { exact: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'detached' })
   })
   await step('chart selection', async () => {
     const tab = name => page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name }).click()
