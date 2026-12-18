@@ -13,10 +13,11 @@ from .skills import build_matcher, extract_skills
 from .terms import candidate_terms
 
 
-def extract(db) -> dict:
+def extract(db, ids: list[int] | None = None) -> dict:
     version = db.get(DictionaryState, 1).version
     matcher = build_matcher(db)
-    postings = db.scalars(select(Posting).where(Posting.text.is_not(None), or_(
+    only = Posting.id.in_(ids) if ids is not None else True
+    postings = db.scalars(select(Posting).where(Posting.text.is_not(None), only, or_(
         Posting.extracted_version.is_(None), Posting.extracted_version != version))).all()
     weekly: dict[tuple, int] = defaultdict(int)
     for posting in postings:
@@ -41,8 +42,10 @@ def extract(db) -> dict:
         db.execute(statement.on_conflict_do_update(
             index_elements=['term', 'week'], set_={'postings': TermWeek.postings + count}))
     db.flush()
-    require_ad_languages(db)
-    signals.sync_levels(db)
+    # One job (regrade) touches only its own rows, so it never locks the jobs a processing pass works on.
+    for posting_id in ids or [None]:
+        require_ad_languages(db, posting_id)
+        signals.sync_levels(db, posting_id)
     return {'extracted': len(postings)}
 
 

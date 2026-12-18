@@ -86,7 +86,7 @@ flowchart LR
 - **A dictionary that learns.** Statistics find unknown terms, a small LLM call judges them, and all stored ads are read again with the larger vocabulary.
 - **Honest statistics.** Differences between groups are tested, small samples are penalised with a Wilson bound, and missing values appear as "Not stated".
 - **Linked charts.** A click in any chart filters all the others, while the outline keeps the overall value visible.
-- **Privacy and least privilege.** Raw ads are deleted after 30 days, the database role owns a single schema, and only the job container gets the model key.
+- **Privacy and least privilege.** Raw ads are deleted after 30 days, the database role owns a single schema, and the model key reaches the API only for regrading a single job from the app.
 
 ## Documentation
 

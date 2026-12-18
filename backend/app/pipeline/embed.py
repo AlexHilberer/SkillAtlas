@@ -5,16 +5,17 @@ from sqlalchemy.dialects.postgresql import insert
 from ..foundry import embed
 from ..models import Posting, PostingResponsibility, Profile, ProfileSkill, Responsibility, Skill
 from .clean import parse_lines
-from .dedup import cosine
+from .vectors import cosine
 
 MAX_CHARS = 6000
 MAX_TASKS = 15
 SAME_TASK = 0.42
 
 
-def embed_new(db, settings) -> tuple[dict, int]:
+def embed_new(db, settings, ids: list[int] | None = None) -> tuple[dict, int]:
     """Returns (counts, tokens). All texts of a run share a few batched requests."""
-    postings = db.scalars(select(Posting).where(Posting.text.is_not(None), Posting.embedding.is_(None))).all()
+    only = Posting.id.in_(ids) if ids is not None else True
+    postings = db.scalars(select(Posting).where(Posting.text.is_not(None), Posting.embedding.is_(None), only)).all()
     jobs = []  # (text, function that receives the vector)
     jobs += [(f'{r.name}. {r.description}', lambda v, r=r: setattr(r, 'embedding', v))
              for r in db.scalars(select(Responsibility).where(Responsibility.embedding.is_(None)))]

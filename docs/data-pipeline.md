@@ -38,6 +38,8 @@ flowchart TB
 | learn | terms the dictionary does not know, certificate sentences once per job | `skill`, `skill_decision`, `silver_company.industry`, `certification` | [`discover.py`](../backend/app/pipeline/discover.py) |
 | purge | everything past its retention period | deletes | [`purge.py`](../backend/app/pipeline/purge.py) |
 
+A single job can also be sent through these steps again from the job panel ("Regrade", [`regrade.py`](../backend/app/regrade.py)): it is read with the current rules and, if a model is configured, embedded and judged again. Values set by hand stay.
+
 ## Incremental loading
 
 Every search covers the time since it last succeeded completely, plus six hours of overlap, at most 48 hours. Only `backfill` reaches further back. The state lives in `run_search`, one row per term, region and board. Each search term and each place choose their boards; a board searches a term at a place only if both chose it, for example LinkedIn only in Saarland and Luxembourg. jobs.lu filters only by its own regions, so it searches Luxembourg.

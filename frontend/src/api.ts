@@ -143,6 +143,7 @@ export const api = {
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
   setStatus: (id: number, action: 'retire' | 'reopen') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),
+  regrade: (id: number) => req<JobDetail & { regraded: { model: boolean; tokens: number } }>('POST', `/api/jobs/${id}/regrade`),
   setLevel: (id: number, seniority: string) => req<JobDetail>('PUT', `/api/jobs/${id}/level`, { seniority }),
   setIndustry: (companyId: number, industry: string | null) => req<{ industry: string | null }>('PUT', `/api/companies/${companyId}/industry`, { industry }),
   mergeJobs: (keep: number, drop: number) => req('POST', `/api/jobs/${keep}/merge/${drop}`),

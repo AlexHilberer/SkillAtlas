@@ -6,9 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from ..config import get_settings
 from ..db import get_db
 from ..models import BronzePosting, DuplicateCandidate, Posting
 from ..postings import merge_postings, split_source
+from ..regrade import regrade
 from .common import ChartSelection, JobFilter, row_or_404, rows
 from .profile import Seniority
 
@@ -83,6 +85,14 @@ def set_level(job_id: int, body: LevelBody, db: Session = Depends(get_db)):
     posting.seniority, posting.seniority_source, posting.seniority_suggested = body.seniority, 'manual', None
     db.commit()
     return job(job_id, db)
+
+
+@router.post('/jobs/{job_id}/regrade')
+def regrade_job(job_id: int, db: Session = Depends(get_db)):
+    row_or_404(db, Posting, job_id)
+    result = regrade(db, get_settings(), job_id)
+    db.commit()
+    return job(job_id, db) | {'regraded': result}
 
 
 @router.post('/jobs/{job_id}/retire')

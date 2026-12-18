@@ -47,7 +47,7 @@ The decisions that shape SkillAtlas, each with the reason and the price.
 | | |
 |---|---|
 | Decision | `frontend`, `backend` and a `jobs` container that runs once and exits. |
-| Why | Scraping libraries and pandas stay out of the API image (232 MB instead of 398 MB). Only `jobs` receives the model key. Between runs the job needs no memory. |
+| Why | Scraping libraries and pandas stay out of the API image (232 MB instead of 398 MB). The API holds the model key only to regrade a single job on request; every scheduled model call runs in `jobs`. Between runs the job needs no memory. |
 | Price | Two images from one Dockerfile, and the API must not import scraping code. |
 
 ### One schema with prefixes

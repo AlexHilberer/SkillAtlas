@@ -131,6 +131,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/pipeline/jobs_lu.py`, `stepstone_de.py`, `moovijob_lu.py`, `detail_queue.py` | Those boards in the pipeline (`OWN` in `scrape.py`; place per search, rows like JobSpy's) and the page queue they share with LinkedIn |
 | `backend/app/pipeline/` | Daily run: `scrape` lanes with `processing.py` passes (`clean` + `dedup` → `extract` → `certify` → `embed` → `discover`) next to them, then `purge`, driven by `run.py` |
 | `backend/app/pipeline/lane_log.py` | Prefixes every log line of a scrape lane, JobSpy's too, with board, search, try and window (`set_lane`, installed by `cli.py`) |
+| `backend/app/regrade.py`, `pipeline/vectors.py` | One job through the processing again (job panel); `cosine` lives apart from `dedup` so the API needs no rapidfuzz |
 | `backend/app/pipeline/skills.py`, `signals.py` | Rule-based extraction. No LLM call per posting |
 | `backend/app/pipeline/certify.py` | Named certifications: rules from `taxonomy/certifications.yaml` plus learned names in every job, the LLM once per job with a certificate sentence (`certif`/`zertifi`) |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the LLM judge them |
@@ -150,7 +151,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 - Layers: `bronze_*`, `silver_*`, and gold as a star schema of views (`fact_posting`, `fact_fit`, `dim_*`, `bridge_*`). Prefixes instead of schemas, because the project role of `central_postgres` owns one schema and cannot create others.
 - The backend image has no JobSpy, pandas or rapidfuzz. API modules must not import them.
-- Only the jobs container gets the model key.
+- The jobs container and the API get the model key; the API only for "Regrade".
+- Regrade (`POST /api/jobs/{id}/regrade`, `app/regrade.py`, button in the job panel) reads one job again: extraction, certifications, then with a model embedding, title verdict, level and certification sentences. Manual levels, industries and title decisions stay; without a model the model's results stay too. The title verdict applies to every job with that title. Pipeline steps take an optional `ids` filter for this.
 - `company_override` and review decisions always win over scraped or model values.
 - `fact_fit` is separate from `fact_posting`, so statistics don't compute fit scores.
 - Searches, a term (`search_role`) at a place (`search_location`), find ads and can be filtered by as `place / term` (`bronze_posting_search` records term and place, `dim_search` is every term at every place). They are not job categories.

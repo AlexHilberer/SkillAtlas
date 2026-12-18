@@ -73,18 +73,20 @@ def judge_companies(db, settings, usage: Tokens) -> dict:
     return counts
 
 
-def _settle_obvious_titles(db) -> None:
+def _settle_obvious_titles(db, title_keys: list[str] | None = None) -> None:
     open_titles = db.execute(select(Posting.title_key, func.max(Posting.title)).where(
-        Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key))).group_by(Posting.title_key)).all()
+        Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key)),
+        Posting.title_key.in_(title_keys) if title_keys is not None else True).group_by(Posting.title_key)).all()
     for key, title in open_titles:
         if signals.OFF_TOPIC_TITLES.search(title) and not signals.IT_WORDS.search(title):
             db.add(TitleDecision(title_key=key, title=title, on_topic=False, confidence=1, decided_by='rule'))
     db.flush()
 
 
-def _judge_titles(db, settings, usage: Tokens, counts: dict) -> None:
+def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[str] | None = None) -> None:
     titles = db.execute(select(Posting.title_key, func.max(Posting.title)).where(
-        Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key)))
+        Posting.job_type.in_(UNSURE_TYPES), Posting.title_key.not_in(select(TitleDecision.title_key)),
+        Posting.title_key.in_(title_keys) if title_keys is not None else True)
         .group_by(Posting.title_key).order_by(func.max(Posting.first_seen).desc()).limit(MAX_TITLES)).all()
     verdicts = ask(settings, usage, 'titles', TITLES, [{'id': i, 'title': title} for i, (_, title) in enumerate(titles)],
                    {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}})
@@ -100,9 +102,10 @@ def _judge_titles(db, settings, usage: Tokens, counts: dict) -> None:
     db.flush()
 
 
-def _judge_levels(db, settings, usage: Tokens, counts: dict) -> None:
+def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | None = None) -> None:
     postings = db.scalars(select(Posting).where(
         Posting.seniority.is_(None), Posting.seniority_source.is_(None), Posting.extracted_version.is_not(None),
+        Posting.id.in_(ids) if ids is not None else True,
         Posting.title_key.not_in(select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))))
         .order_by(Posting.first_seen.desc()).limit(MAX_LEVELS)).all()
     verdicts = ask(settings, usage, 'levels', LEVELS,

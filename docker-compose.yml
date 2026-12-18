@@ -29,6 +29,11 @@ services:
       OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       OIDC_ALLOWED_EMAILS: ${OIDC_ALLOWED_EMAILS:-}
+      # For "Regrade" in the job panel; without them a regrade uses the rules only.
+      MODEL_ENDPOINT: ${MODEL_ENDPOINT:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_NAME: ${MODEL_NAME:-gpt-6-luna}
+      MODEL_EMBEDDINGS_DEPLOYMENT: ${MODEL_EMBEDDINGS_DEPLOYMENT:-text-embedding-3-small}
     extra_hosts:
       - "auth.hilberer.dev:host-gateway"
 

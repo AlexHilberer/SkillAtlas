@@ -13,6 +13,7 @@ from ..taxonomy import find_place, industry_from_name, load
 from . import signals
 from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
 from .detail_queue import GIVE_UP_AFTER_DAYS
+from .vectors import cosine
 
 COMMIT_EVERY = 50
 
@@ -223,8 +224,3 @@ def _propose_translations(db) -> None:
                     posting_a=other.id, posting_b=new.id, text_similarity=similarity(new.minhash, other.minhash))
                     .on_conflict_do_nothing())
     db.flush()
-
-
-def cosine(a, b) -> float:
-    dot = sum(float(x) * float(y) for x, y in zip(a, b))
-    return dot / (sum(float(x) ** 2 for x in a) * sum(float(y) ** 2 for y in b)) ** 0.5

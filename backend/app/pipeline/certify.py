@@ -86,11 +86,12 @@ def _link(db, posting_id: int, name: str, vendor: str | None, origin: str, sourc
     return new_id is not None
 
 
-def certify(db) -> dict:
+def certify(db, ids: list[int] | None = None) -> dict:
     """Finds the certifications of every job checked with older rules. Rows in id order, like every bulk update of jobs."""
     version, rules = load_rules(db)
     postings = db.execute(select(Posting.id, Posting.text).where(
-        Posting.text.is_not(None), Posting.certifications_version.is_distinct_from(version)).order_by(Posting.id)).all()
+        Posting.text.is_not(None), Posting.certifications_version.is_distinct_from(version),
+        Posting.id.in_(ids) if ids is not None else True).order_by(Posting.id)).all()
     found = 0
     for start in range(0, len(postings), BATCH_ROWS):
         batch = postings[start:start + BATCH_ROWS]
@@ -110,13 +111,13 @@ def cue_sentences(text: str) -> str:
     return ' | '.join(sentences)[:SENTENCES]
 
 
-def ask_certifications(db, settings, usage) -> dict:
+def ask_certifications(db, settings, usage, ids: list[int] | None = None) -> dict:
     """The LLM reads the certificate sentences of each job once. A name the rules know links that certification."""
     from .judge import ask
     hidden = select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))
     postings = db.scalars(select(Posting).where(
         Posting.text.is_not(None), Posting.certifications_asked.is_(False), Posting.text.op('~*')('certif|zertifi'),
-        Posting.title_key.not_in(hidden)).order_by(Posting.first_seen.desc()).limit(MAX_ASKED)).all()
+        Posting.title_key.not_in(hidden), Posting.id.in_(ids) if ids is not None else True).order_by(Posting.first_seen.desc()).limit(MAX_ASKED)).all()
     if not postings:
         return {'certifications_asked': 0, 'certifications_learned': 0}
     names = {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'vendor'],

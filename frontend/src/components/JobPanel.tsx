@@ -30,6 +30,8 @@ function Content({ j }: { j: JobDetail }) {
     onSuccess: p => qc.setQueryData(['profile'], p),
     onSettled: () => { if (qc.isMutating({ mutationKey: ['add-skill'] }) === 1) void qc.invalidateQueries() },
   })
+  const regrade = useMutation({ mutationFn: () => api.regrade(j.id),
+    onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
   const split = useMutation({ mutationFn: api.split, onSuccess: () => qc.invalidateQueries() })
   const level = useMutation({ mutationFn: (value: string) => api.setLevel(j.id, value),
     onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
@@ -56,8 +58,11 @@ function Content({ j }: { j: JobDetail }) {
         {inactive
           ? <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />{t('Undo')}</button>
           : <button className="btn-light" disabled={status.isPending} title={t('Removes the job from your recommendations. It stays in the statistics.')} onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />{t('Mark as inactive')}</button>}
+        <button className="btn-light" disabled={regrade.isPending} title={t('Reads the ad again: rules, then the model. Values you set stay.')} onClick={() => regrade.mutate()}>
+          <Icon name="refresh" className={`size-3.5 ${regrade.isPending ? 'animate-spin' : ''}`} />{regrade.isPending ? t('Regrading…') : t('Regrade')}</button>
       </div>
-      <ErrorText error={status.error} />
+      {regrade.data && <p className="sub mt-2" role="status">{regrade.data.regraded.model ? t('Regraded with the rules and the model.') : t('Model not configured: regraded with the rules only.')}</p>}
+      <ErrorText error={status.error ?? regrade.error} />
 
       <section className="card mt-6">
         <div className="flex items-center gap-6"><Score score={j.score} size="lg" /><div><QualificationBadge value={j.qualification} />

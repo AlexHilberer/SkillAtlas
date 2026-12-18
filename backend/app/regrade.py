@@ -1,0 +1,45 @@
+"""Sends one job through the processing again: rules, then the model if it is configured. Values set by hand stay."""
+from sqlalchemy import delete
+
+from .models import Posting, PostingCertification, PostingResponsibility, TitleDecision
+from .pipeline import signals
+from .pipeline.certify import ask_certifications, certify
+from .pipeline.embed import embed_new
+from .pipeline.extract import extract
+from .pipeline.judge import Tokens, _judge_levels, _judge_titles, _settle_obvious_titles
+
+KEPT_LEVELS, MODEL_LEVELS = ('title', 'manual'), ('llm', 'suggested')
+
+
+def regrade(db, settings, posting_id: int) -> dict:
+    """Without a model, what the model decided stays, because nothing could replace it."""
+    with_model = settings.models_enabled
+    posting = db.get(Posting, posting_id)
+    title_keys = [posting.title_key]  # extract detaches the posting
+    posting.extracted_version = posting.certifications_version = None
+    if posting.seniority_source not in KEPT_LEVELS + (() if with_model else MODEL_LEVELS):
+        posting.seniority = posting.seniority_source = posting.seniority_suggested = None
+    posting.job_type = signals.job_type(posting.title)
+    # The verdict belongs to the title, so it is decided again for every job with this title.
+    db.execute(delete(TitleDecision).where(TitleDecision.title_key == posting.title_key,
+                                           TitleDecision.decided_by.in_(('rule', 'llm') if with_model else ('rule',))))
+    if with_model:
+        posting.embedding, posting.certifications_asked = None, False
+        db.execute(delete(PostingCertification).where(PostingCertification.posting_id == posting_id, PostingCertification.source == 'llm'))
+        db.execute(delete(PostingResponsibility).where(PostingResponsibility.posting_id == posting_id))
+    db.flush()
+    ids = [posting_id]
+    extract(db, ids)
+    certify(db, ids)
+    _settle_obvious_titles(db, title_keys)
+    db.commit()  # no row stays locked while the model answers
+    tokens = 0
+    if with_model:
+        _, tokens = embed_new(db, settings, ids)
+        usage, counts = Tokens(), {'titles_off_topic': 0, 'titles_to_review': 0, 'levels_inferred': 0, 'levels_to_review': 0}
+        _judge_titles(db, settings, usage, counts, title_keys)
+        _judge_levels(db, settings, usage, counts, ids)
+        ask_certifications(db, settings, usage, ids)
+        tokens += usage.spent
+    db.flush()
+    return {'model': with_model, 'tokens': tokens}

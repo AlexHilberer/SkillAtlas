@@ -146,6 +146,8 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await panel.getByRole('button', { name: 'Mark as inactive' }).click()
     await panel.getByRole('button', { name: 'Undo' }).click()
     await panel.getByRole('button', { name: 'Mark as inactive' }).waitFor()
+    await panel.getByRole('button', { name: 'Regrade' }).click()
+    await panel.getByRole('status').filter({ hasText: /^(Regraded|Model not configured)/ }).waitFor({ timeout: 60000 })
     await page.keyboard.press('Escape')
     await panel.waitFor({ state: 'detached' })
   })
