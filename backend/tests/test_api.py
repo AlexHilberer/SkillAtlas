@@ -517,3 +517,17 @@ def test_companies_show_their_rhythm_salary_and_skills(client, db):
     assert [c['name'] for c in narrowed['companies']] == ['Other']
     picked = client.get('/api/companies/overview', params={'days': 14, 's_companies': acme.id}).json()
     assert len(picked['companies']) == 2, 'the tab ignores its own selection'
+
+
+def test_a_missing_language_lowers_the_score(client, db):
+    from app.models import PostingLanguage
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'SQL']), (None, 2, ['Python', 'SQL'])])
+    for name in ('Python', 'SQL'):
+        client.post('/api/profile/skills', json={'name': name})
+    client.put('/api/profile', json={'languages': {'de': 'C2'}, 'years_experience': None})
+    french, plain = db.query(Posting).order_by(Posting.id)
+    db.add(PostingLanguage(posting_id=french.id, language='fr', level='C1', importance='required'))
+    db.commit()
+    scores = {j['id']: j['score'] for j in client.get('/api/jobs').json()['jobs']}
+    assert scores[french.id] == round(scores[plain.id] * 0.6)
