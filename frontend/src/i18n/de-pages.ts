@@ -11,8 +11,24 @@ export const DE_PAGES: Record<string, string> = {
     'Höhenlinien zeigen, wie viele Jobs in der Nähe sind. Pulsierende Orte haben diese Woche neue Jobs.',
   '{jobs} without a town on this map.': '{jobs} ohne Ort auf dieser Karte.', 'Last updated {time}': 'Zuletzt aktualisiert {time}',
   'Top 5 to apply to': 'Top 5 für deine Bewerbung',
-  'Jobs in the period, how often they post, salaries stated in the ads and the skills they ask for most. Select companies to see their jobs.':
-    'Jobs im Zeitraum, wie oft sie ausschreiben, in den Anzeigen genannte Gehälter und die Skills, die sie am häufigsten verlangen. Wähle Firmen aus, um ihre Jobs zu sehen.',
+  'Jobs in the period, how often they post, salaries stated in the ads and the skills they ask for most':
+    'Jobs im Zeitraum, wie oft sie ausschreiben, in den Anzeigen genannte Gehälter und die Skills, die sie am häufigsten verlangen',
+  'Where you fit': 'Wo du passt', 'Companies with the most jobs you qualify or nearly qualify for, and their average score':
+    'Firmen mit den meisten Jobs, für die du qualifiziert oder knapp dran bist, und ihr Durchschnittswert',
+  'No job within reach yet. Add skills to your profile.': 'Noch kein Job in Reichweite. Füge deinem Profil Skills hinzu.',
+  '{n} of {jobs} within reach': '{n} von {jobs} in Reichweite',
+  'Who is posting more': 'Wer mehr ausschreibt', 'Share of all jobs: the last 4 weeks against the 8 before. Ignores the period.':
+    'Anteil an allen Jobs: die letzten 4 Wochen gegen die 8 davor. Ignoriert den Zeitraum.',
+  '{before} of the jobs before, {now} in the last 4 weeks': '{before} der Jobs vorher, {now} in den letzten 4 Wochen',
+  'No company stands out.': 'Keine Firma fällt auf.', 'More than before': 'Mehr als vorher', 'Less than before': 'Weniger als vorher',
+  'Daily collection started in mid December, so earlier weeks miss ads that had already closed. Read this as a hint until about March 2027.':
+    'Die tägliche Sammlung läuft erst seit Mitte Dezember, frühere Wochen fehlen Anzeigen, die schon geschlossen waren. Lies das bis etwa März 2027 als Hinweis.',
+  'What they ask for more than others': 'Was sie mehr verlangen als andere',
+  'Skills named clearly more often in the selected companies than in all other jobs': 'Skills, die die gewählten Firmen deutlich öfter nennen als alle anderen Jobs',
+  'The companies with the most jobs and the skills they name clearly more often than all other jobs. Select a company for more.':
+    'Die Firmen mit den meisten Jobs und die Skills, die sie deutlich öfter nennen als alle anderen Jobs. Wähle eine Firma für mehr.',
+  '{share} of their jobs, {others} of the others': '{share} ihrer Jobs, {others} der anderen', '{n}×': '{n}×', 'only here': 'nur hier',
+  'Asks for about what everyone asks for.': 'Verlangt etwa das, was alle verlangen.', 'All companies': 'Alle Firmen',
   'Search a company': 'Firma suchen', 'Show all {n}': 'Alle {n} zeigen', 'Jobs per week, oldest left': 'Jobs pro Woche, älteste links', '{n} a week': '{n} pro Woche', 'last {date}': 'zuletzt {date}',
   '{from} to {to} a year, from {ads}': '{from} bis {to} im Jahr, aus {ads}', 'No salary stated': 'Kein Gehalt genannt', 'No skills named': 'Keine Skills genannt',
   'No company matches.': 'Keine Firma passt.', 'Their jobs': 'Ihre Jobs',

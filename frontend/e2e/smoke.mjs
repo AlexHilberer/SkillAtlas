@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 
 const [base = 'http://localhost:8020', shots] = process.argv.slice(2)
 const TABS = { Skills: 'Junior against senior', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Required languages',
-               History: 'Rising and falling skills', Companies: 'Companies', Jobs: 'All jobs' }
+               History: 'Rising and falling skills', Companies: 'Where you fit', Jobs: 'All jobs' }
 /** Visible elements past the right edge of the window, except inside lists that scroll sideways on purpose. */
 const sticksOut = () => [...document.querySelectorAll('body *')].filter(e => {
   const box = e.getBoundingClientRect()
@@ -158,7 +158,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
   })
   await step('companies', async () => {
     await page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name: 'Companies', exact: true }).click()
-    const company = page.locator('section', { has: page.getByRole('heading', { name: 'Companies', exact: true }) }).getByRole('button', { pressed: false }).first()
+    const company = page.locator('section', { has: page.getByRole('heading', { name: 'Where you fit' }) }).getByRole('button', { pressed: false }).first()
     await company.click()
     await page.getByRole('heading', { name: 'Their jobs' }).waitFor()
     if (!await page.getByRole('status').first().getByRole('button', { name: /^Remove / }).count()) problem('selecting a company shows no tag')

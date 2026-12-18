@@ -45,7 +45,10 @@ type Compared<T> = T & { base: number }
 export type SelectionQuery = { [k in `s_${'skills' | 'industries' | 'tasks' | 'fit' | 'levels' | 'years' | 'work' | 'education' | 'language_sets' | 'job_types' | 'companies' | 'cities'}`]?: (string | number)[] } & { s_from?: string; s_to?: string }
 export type CompanyOverview = { days: number; companies: {
   id: number; name: string; industry: string | null; jobs: number; per_week: number; last_posted: string; weeks: number[]
-  salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: string[] }[] }
+  salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: string[]
+  qualified: number; stretch: number; not_yet: number; score_avg: number }[]
+  growth: Record<'more' | 'less', { id: number; name: string; before: number; now: number; recent: number; earlier: number; clear: boolean }[]>
+  distinct: Record<string, { id: number; name: string; known: boolean; jobs: number; share: number; others: number; lift: number | null }[]> }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
   gaps: { id: number; name: string; required: number; unlocks: number }[]; platform_industry: { platform: number; industry: string; jobs: number }[]
