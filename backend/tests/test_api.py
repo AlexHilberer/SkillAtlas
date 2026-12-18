@@ -602,7 +602,7 @@ def test_certifications_list_their_companies_and_jobs(client, db):
     _many_jobs(db, [(None, 1, ['Python'])] * 3 + [(None, 2, ['SQL'])])
     acme = Company(name='Acme', industry='Retail')
     first, second, third, plain = db.query(Posting).order_by(Posting.id)
-    first.text, second.text, third.text, plain.text = 'PMP required', 'PMP or PRINCE2 is a plus', 'Ideally AZ-104', 'Python only'
+    first.text, second.text, third.text, plain.text = 'PMP required', 'PMP or PRINCE2 is a plus', 'Ideally AZ-104 or PMP', 'Python only'
     first.company = second.company = acme
     db.commit()
     certify(db)
@@ -610,7 +610,8 @@ def test_certifications_list_their_companies_and_jobs(client, db):
     data = client.get('/api/certifications').json()
     assert (data['jobs'], data['naming']) == (4, 3)
     pmp = data['certifications'][0]
-    assert (pmp['name'], pmp['jobs'], pmp['companies'], {j['id'] for j in pmp['postings']}) == (
-        'Project Management Professional', 2, ['Acme'], {first.id, second.id})
+    assert (pmp['name'], pmp['jobs']) == ('Project Management Professional', 3)
+    assert [(c['name'], c['jobs']) for c in pmp['companies']] == [('Acme', 2), (None, 1)]
+    assert {j['id'] for j in pmp['companies'][0]['postings']} == {first.id, second.id}
     assert [c['name'] for c in client.get('/api/certifications', params={'s_skills': [find_skill(db, 'SQL').id]}).json()['certifications']] == []
     assert client.get(f'/api/jobs/{second.id}').json()['certifications'] == ['PRINCE2', 'Project Management Professional']

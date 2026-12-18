@@ -49,8 +49,9 @@ export type CompanyOverview = { days: number; companies: {
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
   industry_skills: Record<string, { jobs: number; skills: (SkillShare & { others: number })[] }> }
 export type CertificationList = { jobs: number; naming: number; certifications: {
-  id: number; name: string; vendor: string | null; jobs: number; companies: string[]
-  postings: { id: number; title: string; company: string | null; posted_on: string; score: number | null; qualification: Qualification | null }[] }[] }
+  id: number; name: string; vendor: string | null; jobs: number
+  companies: { id: number | null; name: string | null; jobs: number
+    postings: { id: number; title: string; posted_on: string; score: number | null; qualification: Qualification | null }[] }[] }[] }
 type SkillShare = { id: number; name: string; known: boolean; jobs: number; share: number }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]

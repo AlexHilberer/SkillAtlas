@@ -15,8 +15,8 @@ export const DE_PAGES: Record<string, string> = {
     'Firmen mit den meisten Jobs, für die du qualifiziert oder knapp dran bist, und ihr Durchschnittswert',
   'No job within reach yet. Add skills to your profile.': 'Noch kein Job in Reichweite. Füge deinem Profil Skills hinzu.',
   '{n} of {jobs} within reach': '{n} von {jobs} in Reichweite',
-  'Certifications named': 'Genannte Zertifikate', 'Named in the ad, as a requirement or an advantage. Select one to see its jobs.':
-    'In der Anzeige genannt, als Anforderung oder Vorteil. Wähle eines, um seine Jobs zu sehen.',
+  'Certifications named': 'Genannte Zertifikate', 'The most named certifications, as a requirement or an advantage. Open one to see the companies, a company to see its jobs.':
+    'Die meistgenannten Zertifikate, als Anforderung oder Vorteil. Öffne eines für die Firmen, eine Firma für ihre Jobs.',
   'No certification named in these jobs.': 'Diese Jobs nennen kein Zertifikat.', '{n} of {total} jobs name a certification': '{n} von {total} Jobs nennen ein Zertifikat',
   'The {n} newest are shown.': 'Die {n} neuesten werden gezeigt.',
   'What industries ask for more than others': 'Was Branchen mehr verlangen als andere',
