@@ -33,7 +33,7 @@ flowchart TB
 | pages | `bronze_detail_queue` | `bronze_posting`, `bronze_detail_queue` | [`detail_queue.py`](../backend/app/pipeline/detail_queue.py), [`jobs_lu.py`](../backend/app/pipeline/jobs_lu.py) |
 | silver | unprocessed bronze ads | `silver_posting`, `silver_posting_source`, `silver_company`, `city` | [`clean.py`](../backend/app/pipeline/clean.py), [`dedup.py`](../backend/app/pipeline/dedup.py) |
 | extract | texts that are new or were read with an older dictionary | `posting_skill`, `posting_language`, columns of `silver_posting` | [`skills.py`](../backend/app/pipeline/skills.py), [`signals.py`](../backend/app/pipeline/signals.py) |
-| certify | texts checked with older rules | `posting_certification`, `certification` | [`certify.py`](../backend/app/pipeline/certify.py) |
+| certify | texts checked with older rules (vendors are first tidied to the taxonomy's spelling) | `posting_certification`, `certification` | [`certify.py`](../backend/app/pipeline/certify.py) |
 | embed | texts without a vector | `silver_posting.embedding`, `posting_responsibility` | [`embed.py`](../backend/app/pipeline/embed.py) |
 | learn | terms the dictionary does not know, certificate sentences once per job | `skill`, `skill_decision`, `silver_company.industry`, `certification` | [`discover.py`](../backend/app/pipeline/discover.py) |
 | purge | everything past its retention period | deletes | [`purge.py`](../backend/app/pipeline/purge.py) |

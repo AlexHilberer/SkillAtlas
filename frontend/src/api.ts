@@ -48,10 +48,11 @@ export type CompanyOverview = { days: number; companies: {
   salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: SkillShare[]
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
   industry_skills: Record<string, { jobs: number; skills: (SkillShare & { others: number })[] }> }
-export type CertificationList = { jobs: number; naming: number; certifications: {
-  id: number; name: string; vendor: string | null; jobs: number
-  companies: { id: number | null; name: string | null; jobs: number
-    postings: { id: number; title: string; posted_on: string; score: number | null; qualification: Qualification | null }[] }[] }[] }
+export type CertificationList = { jobs: number; naming: number
+  vendors: { name: string | null; jobs: number; certifications: {
+    id: number; name: string; origin: 'seed' | 'llm'; vendor_manual: boolean; is_general: boolean; jobs: number
+    postings: { id: number; title: string; company: string | null; posted_on: string; score: number | null; qualification: Qualification | null }[] }[] }[]
+  choices: { id: number; name: string; vendor: string | null }[] }
 type SkillShare = { id: number; name: string; known: boolean; jobs: number; share: number }
 export type DeepDive = {
   total: number; base_total: number; network_skills: number; skills: SkillDemand[]; general: SkillDemand[]; links: Compared<{ a: number; b: number; jobs: number }>[]
@@ -145,6 +146,10 @@ export const api = {
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
   setStatus: (id: number, action: 'retire' | 'reopen') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),
   regrade: (id: number) => req<JobDetail & { regraded: { model: boolean; tokens: number } }>('POST', `/api/jobs/${id}/regrade`),
+  setCertificationVendor: (id: number, vendor: string | null) => req('PUT', `/api/certifications/${id}/vendor`, { vendor }),
+  renameCertificationVendor: (current: string | null, vendor: string | null) => req('PUT', '/api/certifications/vendors', { current, vendor }),
+  mergeCertification: (id: number, into: number) => req('POST', `/api/certifications/${id}/merge/${into}`),
+  hideCertification: (id: number) => req('POST', `/api/certifications/${id}/hide`),
   setLevel: (id: number, seniority: string) => req<JobDetail>('PUT', `/api/jobs/${id}/level`, { seniority }),
   setIndustry: (companyId: number, industry: string | null) => req<{ industry: string | null }>('PUT', `/api/companies/${companyId}/industry`, { industry }),
   mergeJobs: (keep: number, drop: number) => req('POST', `/api/jobs/${keep}/merge/${drop}`),

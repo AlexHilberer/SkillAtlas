@@ -250,6 +250,9 @@ class Certification(Base):
     name: Mapped[str] = mapped_column(Text, unique=True)
     vendor: Mapped[str | None] = mapped_column(Text)
     origin: Mapped[str] = mapped_column(Text)  # seed | llm
+    vendor_manual: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    merged_into: Mapped[int | None] = mapped_column(ForeignKey('certification.id', ondelete='SET NULL'))
+    hidden: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
 
 
 class PostingCertification(Base):

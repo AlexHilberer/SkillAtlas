@@ -15,8 +15,14 @@ export const DE_PAGES: Record<string, string> = {
     'Firmen mit den meisten Jobs, für die du qualifiziert oder knapp dran bist, und ihr Durchschnittswert',
   'No job within reach yet. Add skills to your profile.': 'Noch kein Job in Reichweite. Füge deinem Profil Skills hinzu.',
   '{n} of {jobs} within reach': '{n} von {jobs} in Reichweite',
-  'Certifications named': 'Genannte Zertifikate', 'The most named certifications, as a requirement or an advantage. Open one to see the companies, a company to see its jobs.':
-    'Die meistgenannten Zertifikate, als Anforderung oder Vorteil. Öffne eines für die Firmen, eine Firma für ihre Jobs.',
+  'Certifications named': 'Genannte Zertifikate', 'Named as a requirement or an advantage, by provider. Open a provider for its certificates, a certificate for its jobs. The pencil corrects them.':
+    'Als Anforderung oder Vorteil genannt, nach Anbieter. Öffne einen Anbieter für seine Zertifikate, ein Zertifikat für seine Jobs. Der Stift korrigiert sie.',
+  '{n} certificate': '{n} Zertifikat', '{n} certificates': '{n} Zertifikate', 'Provider unknown': 'Anbieter unbekannt', Provider: 'Anbieter',
+  'Rename provider': 'Anbieter umbenennen', 'Correct certificate': 'Zertifikat korrigieren', '(general)': '(allgemein)', learned: 'gelernt',
+  'Choosing an existing provider merges both. Applies to all its certificates and stays after the next run.':
+    'Ein vorhandener Anbieter führt beide zusammen. Gilt für alle seine Zertifikate und bleibt nach dem nächsten Lauf.',
+  'Same as': 'Dasselbe wie', 'Choose a certificate': 'Zertifikat wählen', Cancel: 'Abbrechen', 'Not a certificate': 'Kein Zertifikat',
+  'Corrections stay after the next run and also apply to ads found later.': 'Korrekturen bleiben nach dem nächsten Lauf und gelten auch für später gefundene Anzeigen.',
   'No certification named in these jobs.': 'Diese Jobs nennen kein Zertifikat.', '{n} of {total} jobs name a certification': '{n} von {total} Jobs nennen ein Zertifikat',
   'The {n} newest are shown.': 'Die {n} neuesten werden gezeigt.',
   'What industries ask for more than others': 'Was Branchen mehr verlangen als andere',

@@ -67,3 +67,53 @@ def test_the_llm_learns_names_once_per_job(db, monkeypatch):
     certify(db)
     assert _names(db, later) == ['Zorblax Wizard'] and _names(db, plain) == []
     assert _names(db, asked) == ['Certified Kubernetes Administrator', 'Scrum', 'Zorblax Wizard'], 'rules keep what the LLM linked'
+
+
+def test_vendors_follow_the_taxonomy_spelling(db):
+    from app.pipeline.certify import canonical_vendor, load_taxonomy
+    spellings = load_taxonomy(db).spellings
+    assert canonical_vendor(db, 'Project Management Institute (PMI)', spellings) == 'PMI'
+    assert canonical_vendor(db, 'International Organization for Standardization (ISO)', spellings) == 'ISO'
+    assert canonical_vendor(db, 'google cloud', spellings) == 'Google'
+    assert canonical_vendor(db, 'Zorblax Guild', spellings) == 'Zorblax Guild', 'an unknown vendor becomes a new one'
+    assert canonical_vendor(db, 'Not specified', spellings) is None
+
+
+def test_certify_tidies_vendors_but_keeps_those_set_by_hand(db):
+    db.add_all([Certification(name='PMI Agile Certified Practitioner', vendor='Project Management Institute (PMI)', origin='llm'),
+                Certification(name='PRINCE2', vendor='Somebody', origin='seed'),
+                Certification(name='CISSP', vendor='My Choice', origin='seed', vendor_manual=True)])
+    db.flush()
+    certify(db)
+    vendors = dict(db.execute(select(Certification.name, Certification.vendor)).all())
+    assert (vendors['PMI Agile Certified Practitioner'], vendors['PRINCE2'], vendors['CISSP']) == ('PMI', 'PeopleCert', 'My Choice')
+
+
+def test_merged_and_hidden_names_stay_so_and_export_to_the_taxonomy(db, monkeypatch, tmp_path):
+    import shutil
+
+    import yaml
+
+    from app.pipeline import certify as module
+    from app.pipeline.certify import export
+    azure = Certification(name='Azure Administrator Associate', vendor='Microsoft', origin='llm')
+    standard = Certification(name='ISO/IEC 27001', vendor='ISO', origin='llm')
+    db.add_all([azure, standard])
+    job = _job(db, 'AZ-104 or Azure Administrator Associate, ISO/IEC 27001 and PMP.')
+    certify(db)
+    az104 = db.scalar(select(Certification).where(Certification.name == 'AZ-104'))
+    azure.merged_into, standard.hidden = az104.id, True
+    db.flush()
+    certify(db)
+    assert _names(db, job) == ['AZ-104', 'Project Management Professional']
+    exported = yaml.safe_load(export(db))
+    assert exported == {'Microsoft': ['AZ-104 | Azure Administrator Associate'], '_hidden': ['ISO/IEC 27001']}
+
+    shutil.copy(get_settings().taxonomy_dir / 'certifications.yaml', tmp_path)
+    (tmp_path / 'certifications_learned.yaml').write_text(export(db), encoding='utf-8')
+    monkeypatch.setattr(module, 'get_settings', lambda: get_settings().model_copy(update={'taxonomy_dir': tmp_path}))
+    db.query(PostingCertification).delete()
+    db.query(Certification).delete()
+    other = _job(db, 'Azure Administrator Associate and ISO/IEC 27001 required.')
+    certify(db)
+    assert _names(db, other) == ['AZ-104'], 'a fresh database learns the edits from the file'

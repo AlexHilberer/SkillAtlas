@@ -55,6 +55,11 @@ def main(args: list[str]) -> int:
     if args == ['migrate']:
         migrate()
         return 0
+    if args == ['export-certifications']:
+        from .pipeline.certify import export
+        with session_scope() as db:
+            print(export(db), end='')
+        return 0
     if len(args) == 2 and args[0] == 'import-profile':
         from .profile_import import import_profile
         migrate()

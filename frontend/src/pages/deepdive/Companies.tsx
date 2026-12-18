@@ -27,7 +27,7 @@ export function CompaniesTab({ filter }: { filter: JobQuery & SelectionQuery }) 
         <Card title={t('What industries ask for more than others')} sub={t('Skills an industry names clearly more often than all other jobs. Select an industry to compare it.')} className="lg:col-span-6" onBlank={() => s.clear('industries')}>
           <IndustrySkills industries={d.industry_skills} />
         </Card>
-        <Card title={t('Certifications named')} sub={t('The most named certifications, as a requirement or an advantage. Open one to see the companies, a company to see its jobs.')} className="lg:col-span-6">
+        <Card title={t('Certifications named')} sub={t('Named as a requirement or an advantage, by provider. Open a provider for its certificates, a certificate for its jobs. The pencil corrects them.')} className="lg:col-span-6">
           <Certifications filter={filter} />
         </Card>
         <Card title={t('Companies')} sub={t('The skills each company names most, how often it posts and the salaries stated in its ads')} className="lg:col-span-6" onBlank={() => s.clear('companies')}>

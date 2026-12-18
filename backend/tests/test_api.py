@@ -595,23 +595,34 @@ def test_the_industry_can_be_changed_from_a_job(client, db):
     assert client.get(f'/api/jobs/{job.id}').json()['industry'] == 'Retail'
 
 
-def test_certifications_list_their_companies_and_jobs(client, db):
-    from app.models import Company
+def test_certifications_group_by_vendor_and_can_be_corrected(client, db):
+    from app.models import Certification, Company
     from app.pipeline.certify import certify
     db.query(Posting).delete()
     _many_jobs(db, [(None, 1, ['Python'])] * 3 + [(None, 2, ['SQL'])])
-    acme = Company(name='Acme', industry='Retail')
     first, second, third, plain = db.query(Posting).order_by(Posting.id)
-    first.text, second.text, third.text, plain.text = 'PMP required', 'PMP or PRINCE2 is a plus', 'Ideally AZ-104 or PMP', 'Python only'
-    first.company = second.company = acme
+    first.text, second.text, third.text, plain.text = 'PMP required', 'PMP or PRINCE2 is a plus', 'AZ-104 or AZ-305 or any Azure certification', 'Python only'
+    first.company = Company(name='Acme', industry='Retail')
     db.commit()
     certify(db)
     db.commit()
     data = client.get('/api/certifications').json()
     assert (data['jobs'], data['naming']) == (4, 3)
-    pmp = data['certifications'][0]
-    assert (pmp['name'], pmp['jobs']) == ('Project Management Professional', 3)
-    assert [(c['name'], c['jobs']) for c in pmp['companies']] == [('Acme', 2), (None, 1)]
-    assert {j['id'] for j in pmp['companies'][0]['postings']} == {first.id, second.id}
-    assert [c['name'] for c in client.get('/api/certifications', params={'s_skills': [find_skill(db, 'SQL').id]}).json()['certifications']] == []
+    assert [(v['name'], v['jobs']) for v in data['vendors']] == [('PMI', 2), ('Microsoft', 1), ('PeopleCert', 1)]
+    assert [c['name'] for c in data['vendors'][1]['certifications']] == ['AZ-104', 'AZ-305'], 'the general one drops next to named ones'
+    assert {j['company'] for j in data['vendors'][0]['certifications'][0]['postings']} == {'Acme', None}
+    assert client.get('/api/certifications', params={'s_skills': [find_skill(db, 'SQL').id]}).json()['vendors'] == []
     assert client.get(f'/api/jobs/{second.id}').json()['certifications'] == ['PRINCE2', 'Project Management Professional']
+
+    ids = {c['name']: c['id'] for c in data['choices']}
+    assert client.put('/api/certifications/vendors', json={'current': 'PeopleCert', 'vendor': 'PMI'}).status_code == 200
+    assert client.post(f"/api/certifications/{ids['AZ-305']}/merge/{ids['AZ-104']}").status_code == 200
+    assert client.post(f"/api/certifications/{ids['Project Management Professional']}/hide").status_code == 200
+    db.expire_all()
+    certify(db)
+    db.commit()
+    data = client.get('/api/certifications').json()
+    assert [(v['name'], [(c['name'], c['jobs']) for c in v['certifications']]) for v in data['vendors']] == [
+        ('Microsoft', [('AZ-104', 1)]), ('PMI', [('PRINCE2', 1)])], 'edits survive the next check'
+    assert db.scalar(select(Certification.vendor_manual).where(Certification.name == 'PRINCE2'))
+    assert client.post(f"/api/certifications/{ids['AZ-104']}/merge/{ids['AZ-104']}").status_code == 400

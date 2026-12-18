@@ -1,7 +1,8 @@
 # Named certifications per vendor: "Name | alias | re:pattern", split at " | " so that patterns can hold "|". ~ marks an alias matched with exact case.
 # A name with a re: pattern is found only by its patterns. {code} takes the matched text as the name. * marks an unnamed one ("AWS certification"), dropped when the job names a
-# certification of the same vendor. Certifications the LLM learns are stored in the database, not here.
-AWS:
+# certification of the same vendor. A vendor key lists its spellings, the first is its name.
+# Learned and edited certifications live in the database; `cli export-certifications` writes them to certifications_learned.yaml.
+AWS | Amazon Web Services | Amazon:
   - AWS Certified Solutions Architect | AWS Solutions Architect Associate | AWS Solutions Architect Professional
   - AWS Certified Developer
   - AWS Certified SysOps Administrator | AWS SysOps Administrator
@@ -12,10 +13,10 @@ AWS:
   - AWS Certified Cloud Practitioner | AWS Cloud Practitioner
   - AWS Certified Security
   - '*AWS certification | re:\bAWS[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
-Microsoft:
+Microsoft | Azure | Microsoft Azure:
   - '{code} | re:(?<![\w-])(?-i:AZ|DP|PL|AI|MS|SC|MB|DA)-\d{3}(?![\d])'
   - '*Microsoft certification | re:\b(?:Azure|Microsoft)[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
-Google:
+Google | Google Cloud | GCP:
   - Google Cloud Professional Data Engineer
   - Google Cloud Professional Cloud Architect
   - Google Cloud Professional Machine Learning Engineer
@@ -30,13 +31,13 @@ SAP:
   - '*SAP certification | re:\bSAP[- ](?:certifications?|certified|zertifizierung(?:en)?|zertifikate?)\b'
 Salesforce:
   - '*Salesforce certification | re:\bSalesforce[- ](?:certifications?|certified|zertifizierung(?:en)?)\b'
-CNCF:
+CNCF | Cloud Native Computing Foundation | Linux Foundation:
   - Certified Kubernetes Administrator | ~CKA
   - Certified Kubernetes Application Developer | ~CKAD
   - Certified Kubernetes Security Specialist | ~CKS
 HashiCorp:
   - Terraform Associate | HashiCorp Certified Terraform Associate
-Red Hat:
+Red Hat | RedHat:
   - Red Hat Certified Engineer | ~RHCE
   - Red Hat Certified System Administrator | ~RHCSA
 Cisco:
@@ -45,47 +46,47 @@ Cisco:
   - ~CCIE
 Fortinet:
   - Fortinet NSE
-PMI:
+PMI | Project Management Institute:
   - Project Management Professional | ~PMP
-IPMA:
+IPMA | International Project Management Association:
   - IPMA | IPMA Level
-PeopleCert:
+PeopleCert | Axelos:
   - PRINCE2 | PRINCE2 Agile | PRINCE 2
   - ITIL Foundation | ITIL 4 Foundation | ITIL v4 Foundation | ITIL certification | ITIL-Zertifizierung | ITIL-zertifiziert | ITIL certified
-Scrum:
+Scrum | Scrum.org | Scrum Alliance:
   - Professional Scrum Master | ~PSM | PSM I | PSM II
   - Certified ScrumMaster | Certified Scrum Master | ~CSM
   - Professional Scrum Product Owner | ~PSPO
   - Certified Scrum Product Owner | ~CSPO
-Scaled Agile:
+Scaled Agile | Scaled Agile Inc. | SAFe:
   - SAFe Agilist | SAFe Practitioner | SAFe certification | SAFe-Zertifizierung | SAFe certified | SAFe Program Consultant
-ISTQB:
+ISTQB | International Software Testing Qualifications Board:
   - ISTQB | ISTQB Foundation | ISTQB Certified Tester
 The Open Group:
   - 'TOGAF | re:\bTOGAF\b[^.\n]{0,60}(?:certif|zertifi)|(?:certif|zertifi)[^.\n]{0,80}\bTOGAF\b'
-ISC2:
+ISC2 | (ISC)² | ISC²:
   - ~CISSP
   - ~CCSP
-ISACA:
+ISACA | Information Systems Audit and Control Association:
   - ~CISM
   - ~CISA
   - ~CRISC
-EC-Council:
+EC-Council | EC Council:
   - Certified Ethical Hacker | ~CEH
-OffSec:
+OffSec | Offensive Security:
   - ~OSCP
 CompTIA:
   - CompTIA Security+ | Security+
-ISO:
+ISO | International Organization for Standardization | ISO/IEC:
   - ISO 27001 Lead Auditor | ISO/IEC 27001 Lead Auditor
   - ISO 27001 Lead Implementer | ISO/IEC 27001 Lead Implementer
-DAMA:
+DAMA | DAMA International:
   - ~CDMP | Certified Data Management Professional
-CFA Institute:
+CFA Institute | CFA:
   - Chartered Financial Analyst | ~CFA
-AICPA:
+AICPA | American Institute of Certified Public Accountants:
   - Certified Public Accountant | ~CPA
-ACCA:
+ACCA | Association of Chartered Certified Accountants:
   - ~ACCA
-GARP:
+GARP | Global Association of Risk Professionals:
   - Financial Risk Manager | ~FRM
