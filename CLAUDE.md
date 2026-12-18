@@ -137,6 +137,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/review.py`, `review_hints.py` | Review tab: cases with a recommendation (plain rules, reason code the frontend words), links to the ads, evidence endpoints `/api/decisions/{term}/examples` and `/api/titles/{key}/jobs` |
 | `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
+| `backend/app/db.py` | Engine and sessions; `retry_on_outage`, `recover`, `wait_for_db` wait out a database outage (ten checks, a minute apart) in the lanes, the processing passes and the run steps |
 | `backend/app/foundry.py` | The only code that calls the model |
 | `backend/alembic/` | Migrations. `0003` and `0006` hold the current star schema views, `0022` the search views |
 | `taxonomy/` | Seed skills with categories, tasks, industries, cue words, town coordinates. `~` marks an ambiguous alias. `build_geo.py` recreates region map, world map and coordinates from the authorities' data |

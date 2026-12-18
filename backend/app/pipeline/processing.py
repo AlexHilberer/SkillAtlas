@@ -4,7 +4,7 @@ import threading
 import time
 from contextlib import closing
 
-from ..db import SessionLocal
+from ..db import SessionLocal, retry_on_outage
 from ..models import DictionaryState, Run
 from .dedup import build_silver, resolve_with_embeddings
 from .discover import discover
@@ -69,9 +69,13 @@ class Processor:
             if self.settings.models_enabled:
                 steps += [('embed', embedding_step), ('learn', learning_step)]
             for name, action in steps:
-                try:
+                def attempt() -> dict:
                     result = action()
                     db.commit()
+                    return result
+
+                try:
+                    result = retry_on_outage(db, attempt)
                     self._add(result)
                     log.info('%s: %s', name, result)
                 except Exception as e:  # the other steps and later passes must still run

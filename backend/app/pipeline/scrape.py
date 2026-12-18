@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from ..db import SessionLocal
+from ..db import SessionLocal, is_outage, recover
 from ..models import BronzePosting, DetailQueue, PostingSearch, RunSearch, SearchLocation, SearchRole
 from .browser import use_chrome_for_linkedin
 from . import jobs_lu, moovijob_lu, stepstone_de
@@ -77,72 +77,82 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
     bad_streak = failures_in_a_row = blocked_pages = tried_pages = 0
     pages_loaded = False
     while not stop.is_set():
-        if site in QUEUED and not turns and not pages_loaded:
-            enqueue_missing(db, site)
-            turns.extend(Turn(site, kind='page', entry=entry, posting=posting) for entry, posting in pending(db, site))
-            totals['details_waiting'], pages_loaded = len(turns), True
-        if not turns:
-            break
-        turn = turns.pop(0)
-        _sleep_until(ready_at, stop)
-        if stop.is_set():
-            break
-        if turn.kind == 'page':
-            set_lane(site, f'page {turn.posting.source_id}', f'try {turn.attempt + 1}/{MAX_TRIES}')
-            fetch_one = fetch_one or QUEUED[site]()
-            outcome = read_page(db, turn.entry, turn.posting, fetch_one)
-            work.set()
-            tried_pages += 1
-            if tried_pages % LOG_EVERY == 0:
-                log.info('%s pages: %d read, %d fetched, %d waiting', site, tried_pages, totals['details'], totals['details_waiting'])
-            blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
-            pause = settings.linkedin_detail_pause_seconds if site == 'linkedin' else 0  # our own clients keep their own pace
-            wait = _block_wait(settings, blocked_pages) if blocked_pages else pause * random.uniform(0.75, 1.25)
-            ready_at = time.monotonic() + wait
-            if outcome == 'done':
-                totals['details'] += 1
-                totals['details_waiting'] -= 1
-            elif outcome == 'blocked' and turn.attempt + 1 < MAX_TRIES:
-                log.warning('blocked, %d pages blocked in a row, next try in %.0f s', blocked_pages, wait)
-                turn.attempt += 1
-                turns.insert(0, turn)
-            elif outcome == 'blocked':
-                log.warning('%s page %s stays queued, still blocked after %d tries', site, turn.posting.source_id, MAX_TRIES)
-            continue
-        if turn.search is None:
-            turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,
-                                    started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
-                                    hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
-        search = turn.search
-        set_lane(site, turn.role.term, turn.location.name, f'try {turn.attempt + 1}/{MAX_TRIES}',
-                 f'from row {search.rows}' if search.rows else None, f'{search.hours_old} h back')
-        if failures_in_a_row >= 2:
-            search.status, search.error = 'skipped', f'{site} failed twice in a row'
-        else:
-            rows_before = search.rows
-            _search(db, settings, search, turn.role, turn.location)
-            if search.rows > rows_before:
-                turn.attempt = 0
-            bad_streak = 0 if search.status == 'ok' else bad_streak + 1
-            if site == 'linkedin':
-                wait = _block_wait(settings, bad_streak) if bad_streak else settings.search_pause_seconds * random.uniform(0.75, 1.25)
-            else:  # the fast boards only slow down after a search that went wrong
-                wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak, MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25) if bad_streak else 0
-            ready_at = time.monotonic() + wait
-            if search.status != 'ok' and turn.attempt + 1 < MAX_TRIES:
-                log.warning('%s, %d rows, %d new so far, %d bad searches in a row, next try in %.0f s: %s', search.status,
-                            search.rows, search.new_rows, bad_streak, wait, search.error)
-                turn.attempt += 1
-                turns.insert(0, turn)
+        turn = None  # set once a turn is taken, so that an outage can put it back
+        try:
+            if site in QUEUED and not turns and not pages_loaded:
+                enqueue_missing(db, site)
+                turns.extend(Turn(site, kind='page', entry=entry, posting=posting) for entry, posting in pending(db, site))
+                totals['details_waiting'], pages_loaded = len(turns), True
+            if not turns:
+                break
+            turn = turns.pop(0)
+            _sleep_until(ready_at, stop)
+            if stop.is_set():
+                break
+            if turn.kind == 'page':
+                set_lane(site, f'page {turn.posting.source_id}', f'try {turn.attempt + 1}/{MAX_TRIES}')
+                fetch_one = fetch_one or QUEUED[site]()
+                outcome = read_page(db, turn.entry, turn.posting, fetch_one)
+                work.set()
+                tried_pages += 1
+                if tried_pages % LOG_EVERY == 0:
+                    log.info('%s pages: %d read, %d fetched, %d waiting', site, tried_pages, totals['details'], totals['details_waiting'])
+                blocked_pages = blocked_pages + 1 if outcome == 'blocked' else 0
+                pause = settings.linkedin_detail_pause_seconds if site == 'linkedin' else 0  # our own clients keep their own pace
+                wait = _block_wait(settings, blocked_pages) if blocked_pages else pause * random.uniform(0.75, 1.25)
+                ready_at = time.monotonic() + wait
+                if outcome == 'done':
+                    totals['details'] += 1
+                    totals['details_waiting'] -= 1
+                elif outcome == 'blocked' and turn.attempt + 1 < MAX_TRIES:
+                    log.warning('blocked, %d pages blocked in a row, next try in %.0f s', blocked_pages, wait)
+                    turn.attempt += 1
+                    turns.insert(0, turn)
+                elif outcome == 'blocked':
+                    log.warning('%s page %s stays queued, still blocked after %d tries', site, turn.posting.source_id, MAX_TRIES)
                 continue
-            failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
-        db.add(search)
-        db.commit()
-        work.set()
-        totals['scraped'] += search.rows
-        totals['new_sources'] += search.new_rows
-        (log.info if search.status == 'ok' else log.warning)('%s, %d rows, %d new%s', search.status, search.rows, search.new_rows,
-                                                             f': {search.error}' if search.error else '')
+            if turn.search is None:
+                turn.search = RunSearch(run_id=run_id, search_role_id=turn.role.id, search_location_id=turn.location.id, site=site,
+                                        started_at=datetime.now(timezone.utc), rows=0, new_rows=0,
+                                        hours_old=backfill_days * 24 if backfill_days else _window_hours(db, turn.role.id, turn.location.id, site))
+            search = turn.search
+            set_lane(site, turn.role.term, turn.location.name, f'try {turn.attempt + 1}/{MAX_TRIES}',
+                     f'from row {search.rows}' if search.rows else None, f'{search.hours_old} h back')
+            if failures_in_a_row >= 2:
+                search.status, search.error = 'skipped', f'{site} failed twice in a row'
+            else:
+                rows_before = search.rows
+                _search(db, settings, search, turn.role, turn.location)
+                if search.rows > rows_before:
+                    turn.attempt = 0
+                bad_streak = 0 if search.status == 'ok' else bad_streak + 1
+                if site == 'linkedin':
+                    wait = _block_wait(settings, bad_streak) if bad_streak else settings.search_pause_seconds * random.uniform(0.75, 1.25)
+                else:  # the fast boards only slow down after a search that went wrong
+                    wait = settings.search_pause_seconds / 10 * 2 ** min(bad_streak, MAX_BACKOFF_STEPS) * random.uniform(0.75, 1.25) if bad_streak else 0
+                ready_at = time.monotonic() + wait
+                if search.status != 'ok' and turn.attempt + 1 < MAX_TRIES:
+                    log.warning('%s, %d rows, %d new so far, %d bad searches in a row, next try in %.0f s: %s', search.status,
+                                search.rows, search.new_rows, bad_streak, wait, search.error)
+                    turn.attempt += 1
+                    turns.insert(0, turn)
+                    continue
+                failures_in_a_row = failures_in_a_row + 1 if search.status == 'failed' else 0
+            db.add(search)
+            db.commit()
+            work.set()
+            totals['scraped'] += search.rows
+            totals['new_sources'] += search.new_rows
+            (log.info if search.status == 'ok' else log.warning)('%s, %d rows, %d new%s', search.status, search.rows, search.new_rows,
+                                                                 f': {search.error}' if search.error else '')
+        except Exception as e:
+            if not is_outage(e):
+                raise
+            log.warning('database connection lost, waiting for it: %s', str(e.orig).strip()[:200])
+            recover(db)
+            if turn is not None:  # the rolled-back work is done again, a search from its first page
+                turn.search, turn.attempt = None, 0
+                turns.insert(0, turn)
     return totals
 
 

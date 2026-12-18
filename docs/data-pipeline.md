@@ -135,6 +135,7 @@ Before the terms, separate calls sort out jobs outside the field and missing lev
 - A failing step does not stop the later ones, above all not the deletion of raw data.
 - The result of a run is `ok`, `partial` or `failed`, with counts, tokens and the error. The exit code tells the scheduler.
 - A PostgreSQL advisory lock prevents two runs at the same time.
+- **A database outage is waited out.** When the connection breaks or the server restarts (crash recovery), the run looks once a minute, up to ten times, whether the database answers again (`db.wait_for_db`). A lane then does its current search or page again, a processing pass or run step starts over, and only after ten minutes without an answer does the step fail. The lock connection dies with the database and the lock with it, so a second run could start meanwhile.
 - Writes are idempotent (`ON CONFLICT`), so a repeated run creates no duplicates.
 
 ## Cost

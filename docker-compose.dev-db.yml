@@ -6,6 +6,7 @@ services:
     image: pgvector/pgvector:pg18
     container_name: skillatlas-dev-db
     restart: unless-stopped
+    init: true  # Postgres as PID 1 takes every orphaned process for a crash and restarts
     environment:
       POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:-skillatlas}
       APP_PASSWORD: ${DEV_DB_PASSWORD:-skillatlas}

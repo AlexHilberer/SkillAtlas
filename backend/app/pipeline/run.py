@@ -3,9 +3,10 @@ import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError
 
 from .. import taxonomy
-from ..db import SessionLocal, engine
+from ..db import SessionLocal, engine, retry_on_outage
 from ..models import Run, RunSearch
 from .processing import Processor
 from .purge import purge
@@ -17,7 +18,8 @@ LOCK_ID = 715001
 
 def run_daily(settings, with_scrape: bool = True, backfill_days: int | None = None, sites: tuple[str, ...] | None = None) -> str:
     """Returns the status: ok, partial (some searches failed), failed, or locked (another run is active)."""
-    with engine().connect() as lock:
+    lock = engine().connect()
+    try:
         if not lock.scalar(text('SELECT pg_try_advisory_xact_lock(:id)'), {'id': LOCK_ID}):
             log.warning('another run is active')
             return 'locked'
@@ -26,6 +28,11 @@ def run_daily(settings, with_scrape: bool = True, backfill_days: int | None = No
             return _run(db, settings, with_scrape, backfill_days, sites)
         finally:
             db.close()
+    finally:
+        try:
+            lock.close()
+        except DBAPIError:  # the connection died with the database, and the lock with it
+            log.warning('the lock connection was lost')
 
 
 def _run(db, settings, with_scrape: bool, backfill_days: int | None, sites: tuple[str, ...] | None) -> str:
@@ -36,11 +43,15 @@ def _run(db, settings, with_scrape: bool, backfill_days: int | None, sites: tupl
     db.commit()
     errors = []
 
-    def step(name: str, action) -> None:
-        try:
+    def step(name: str, action, retry: bool = True) -> None:
+        def attempt() -> dict:
             result = action()
             run.counts = {**run.counts, **result}
             db.commit()
+            return result
+
+        try:
+            result = retry_on_outage(db, attempt) if retry else attempt()
             log.info('%s: %s', name, result)
         except Exception as e:  # later steps, above all the purge, must still run
             log.exception('step %s failed', name)
@@ -57,20 +68,27 @@ def _run(db, settings, with_scrape: bool, backfill_days: int | None, sites: tupl
             processor.finish()
 
     if with_scrape:
-        step('scrape', scrape_step)
+        step('scrape', scrape_step, retry=False)  # the lanes wait out an outage themselves
     else:
         processor.run_pass()
-    run.counts = {**run.counts, **processor.counts}
+
+    def add_counts() -> None:
+        run.counts = {**run.counts, **processor.counts}
+        db.commit()
+
     errors += processor.errors
-    db.commit()
+    retry_on_outage(db, add_counts)
     step('purge', lambda: purge(db, settings))
 
-    searches = db.scalars(select(RunSearch.status).where(RunSearch.run_id == run.id)).all()
-    if errors or (searches and 'ok' not in searches and 'partial' not in searches):
-        run.status = 'failed'
-    else:
-        run.status = 'ok' if all(s == 'ok' for s in searches) else 'partial'
-    run.error = '\n'.join(errors) or None
-    run.finished_at = datetime.now(timezone.utc)
-    db.commit()
-    return run.status
+    def finish() -> str:
+        searches = db.scalars(select(RunSearch.status).where(RunSearch.run_id == run.id)).all()
+        if errors or (searches and 'ok' not in searches and 'partial' not in searches):
+            run.status = 'failed'
+        else:
+            run.status = 'ok' if all(s == 'ok' for s in searches) else 'partial'
+        run.error = '\n'.join(errors) or None
+        run.finished_at = datetime.now(timezone.utc)
+        db.commit()
+        return run.status
+
+    return retry_on_outage(db, finish)
