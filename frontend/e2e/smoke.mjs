@@ -142,6 +142,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await panel.getByRole('heading', { name: 'Full description' }).waitFor()
     if (!/^https?:/.test(await panel.getByRole('link', { name: /^Open on/ }).first().getAttribute('href'))) problem('no link to the original ad')
     await check('panel-job')
+    if (await panel.locator('label', { hasText: /^Level/ }).locator('option').count() < 5) problem('the level of a job cannot be changed')
     await panel.getByRole('button', { name: 'Mark as inactive' }).click()
     await panel.getByRole('button', { name: 'Undo' }).click()
     await panel.getByRole('button', { name: 'Mark as inactive' }).waitFor()

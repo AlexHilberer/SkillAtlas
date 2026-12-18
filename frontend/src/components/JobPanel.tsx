@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type JobDetail } from '../api'
-import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, siteName } from '../format'
+import { day, EDUCATION, EMPLOYMENT, facts, gapText, industryName, LANGUAGES, plural, SENIORITY, siteName } from '../format'
 import { t } from '../i18n'
 import { Drawer } from './Drawer'
 import { Icon } from './Icon'
 import { PostingText } from './PostingText'
 import { Score } from './Score'
 import { SourceLinks } from './SourceLinks'
-import { ErrorText, LanguageList, Loaded, QualificationBadge } from './ui'
+import { ErrorText, LanguageList, Loaded, QualificationBadge, Select } from './ui'
+
+const LEVEL_SOURCE: Record<string, string> = { title: t('in the title'), years: t('from the years of experience'), text: t('in the text'), llm: t('by the language model') }
 
 export function JobPanel({ id, onClose }: { id: number; onClose: () => void }) {
   const query = useQuery({ queryKey: ['job', id], queryFn: () => api.job(id) })
@@ -29,6 +31,10 @@ function Content({ j }: { j: JobDetail }) {
     onSettled: () => { if (qc.isMutating({ mutationKey: ['add-skill'] }) === 1) void qc.invalidateQueries() },
   })
   const split = useMutation({ mutationFn: api.split, onSuccess: () => qc.invalidateQueries() })
+  const level = useMutation({ mutationFn: (value: string) => api.setLevel(j.id, value),
+    onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
+  const industry = useMutation({ mutationFn: (value: string | null) => api.setIndustry(j.company_id!, value), onSuccess: () => qc.invalidateQueries() })
+  const industries = useQuery({ queryKey: ['companies', '', undefined], queryFn: () => api.companies({}) }).data?.industries ?? []
   const inactive = j.status === 'retired'
   const conditions: [string, string][] = [
     [t('Experience'), j.years_min ? j.years_max ? t('{from}–{to} years', { from: j.years_min, to: j.years_max }) : t('{n}+ years', { n: j.years_min }) : t('Not stated')],
@@ -68,6 +74,17 @@ function Content({ j }: { j: JobDetail }) {
       </section>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-3"><div><dt className="sub">{t('Languages')}</dt><dd className="mt-0.5"><LanguageList languages={j.languages} /></dd></div>{conditions.map(([k, v]) => <div key={k}><dt className="sub">{k}</dt><dd className="mt-0.5">{v}</dd></div>)}</dl>
+      <section className="mt-6 border-t border-line pt-5"><h3 className="sub mb-2">{t('Classification')}</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select label={t('Level')} value={j.seniority ?? undefined} all={j.seniority ? null : t('Not set')} options={Object.entries(SENIORITY)}
+                  onChange={v => v && level.mutate(v)} />
+          {j.company_id && <Select label={t('Industry of {company}', { company: j.company ?? '' })} value={j.industry ?? undefined} all={t('Automatic')}
+                                   options={industries.map(i => [i, industryName(i)])} onChange={v => industry.mutate(v ?? null)} />}
+        </div>
+        <p className="sub mt-2">{j.seniority_source === 'manual' ? t('Level set by you. ') : j.seniority_source ? t('Level found {how}. ', { how: LEVEL_SOURCE[j.seniority_source] ?? j.seniority_source }) : ''}
+          {t('Your choice wins over the automatic one and stays after the next run. The industry applies to all jobs of the company.')}</p>
+        <ErrorText error={level.error ?? industry.error} />
+      </section>
       {!!j.responsibilities.length && <div className="mt-5"><h3 className="sub mb-2">{t('Typical tasks')}</h3><ul className="flex flex-wrap gap-1.5">{j.responsibilities.map(r => <li key={r} className="chip">{r}</li>)}</ul></div>}
 
       <section className="mt-8 border-t border-line pt-6"><h3 className="title mb-3">{t('Full description')}</h3>

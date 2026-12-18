@@ -3,12 +3,14 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import BronzePosting, DuplicateCandidate, Posting
 from ..postings import merge_postings, split_source
 from .common import ChartSelection, JobFilter, row_or_404, rows
+from .profile import Seniority
 
 router = APIRouter(prefix='/api')
 COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
@@ -57,7 +59,7 @@ def job(job_id: int, db: Session = Depends(get_db)):
     posting = row_or_404(db, Posting, job_id)
     detail = rows(db, f'SELECT {COLUMNS} {SOURCE} WHERE p.id = :id', id=job_id)[0]
     return detail | {
-        'text': posting.text,
+        'text': posting.text, 'seniority_source': posting.seniority_source,
         'sources': rows(db, """SELECT b.id, b.site, b.url, b.first_seen, b.last_seen, s.match_rule, s.score,
                                       b.payload IS NOT NULL AS splittable FROM silver_posting_source s
                                JOIN bronze_posting b ON b.id = s.bronze_id WHERE s.posting_id = :id ORDER BY b.id""", id=job_id),
@@ -66,6 +68,19 @@ def job(job_id: int, db: Session = Depends(get_db)):
                               LEFT JOIN profile_skill u ON u.skill_id = s.id WHERE b.posting_id = :id ORDER BY s.name""", id=job_id),
         'responsibilities': [r['name'] for r in rows(db, """SELECT r.name FROM posting_responsibility pr JOIN responsibility r
                              ON r.id = pr.responsibility_id WHERE pr.posting_id = :id ORDER BY pr.score DESC""", id=job_id)]}
+
+
+class LevelBody(BaseModel):
+    seniority: Seniority
+
+
+@router.put('/jobs/{job_id}/level')
+def set_level(job_id: int, body: LevelBody, db: Session = Depends(get_db)):
+    """A level set by hand is never overwritten by the rules or the model."""
+    posting = row_or_404(db, Posting, job_id)
+    posting.seniority, posting.seniority_source, posting.seniority_suggested = body.seniority, 'manual', None
+    db.commit()
+    return job(job_id, db)
 
 
 @router.post('/jobs/{job_id}/retire')

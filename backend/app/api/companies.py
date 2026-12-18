@@ -103,6 +103,23 @@ def save(company_id: int, body: Override, db: Session = Depends(get_db)):
     return company(company_id, db)
 
 
+class IndustryBody(BaseModel):
+    industry: str | None
+
+
+@router.put('/{company_id}/industry')
+def set_industry(company_id: int, body: IndustryBody, db: Session = Depends(get_db)):
+    """Only the industry, for the job panel. None falls back to the scraped one."""
+    row_or_404(db, Company, company_id)
+    if body.industry and body.industry not in load('industries'):
+        raise HTTPException(422, f'unknown industry: {body.industry}')
+    override = db.get(CompanyOverride, company_id) or CompanyOverride(company_id=company_id)
+    override.industry = body.industry
+    db.add(override)
+    db.commit()
+    return {'industry': body.industry}
+
+
 @router.post('/{keep_id}/merge/{drop_id}')
 def merge(keep_id: int, drop_id: int, db: Session = Depends(get_db)):
     if keep_id == drop_id:

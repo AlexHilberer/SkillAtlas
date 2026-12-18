@@ -26,7 +26,7 @@ export type Job = {
   required_coverage: number | null; similarity: number | null; cities: string[] | null; languages: Language[] | null
 }
 export type JobDetail = Job & {
-  text: string | null; responsibilities: string[]
+  text: string | null; responsibilities: string[]; seniority_source: string | null
   sources: { id: number; site: string; url: string; first_seen: string; last_seen: string; match_rule: string; score: number | null; splittable: boolean }[]
   skills: { id: number; name: string; kind: Kind; category: Category | null; importance: Importance; known: boolean }[]
 }
@@ -139,6 +139,8 @@ export const api = {
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
   setStatus: (id: number, action: 'retire' | 'reopen') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),
+  setLevel: (id: number, seniority: string) => req<JobDetail>('PUT', `/api/jobs/${id}/level`, { seniority }),
+  setIndustry: (companyId: number, industry: string | null) => req<{ industry: string | null }>('PUT', `/api/companies/${companyId}/industry`, { industry }),
   mergeJobs: (keep: number, drop: number) => req('POST', `/api/jobs/${keep}/merge/${drop}`),
   different: (a: number, b: number) => req('POST', `/api/duplicates/${a}/${b}/different`),
   split: (id: number) => req('POST', `/api/sources/${id}/split`),

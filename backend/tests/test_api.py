@@ -560,3 +560,34 @@ def test_companies_show_fit_growth_and_their_own_skills(client, db):
     [kafka] = data['distinct'][str(acme.id)]
     assert (kafka['name'], kafka['share'], round(kafka['others'], 3), kafka['jobs']) == ('Apache Kafka', 1.0, round(1 / 23, 3), 6) and kafka['lift'] > 20
     assert data['distinct'][str(other.id)] == [], 'Python is everywhere, so it sets no company apart'
+
+
+def test_a_level_set_by_hand_wins_over_the_rules(client, db):
+    from app.models import Company
+    from app.pipeline.signals import sync_levels
+    db.query(Posting).delete()
+    _many_jobs(db, [('junior', 1, ['Python'])])
+    job = db.query(Posting).one()
+    job.years_min, job.seniority_source, job.company = 8, 'text', Company(name='Acme', industry='Retail')
+    db.commit()
+    assert client.put(f'/api/jobs/{job.id}/level', json={'seniority': 'mid'}).json()['seniority_source'] == 'manual'
+    assert client.put(f'/api/jobs/{job.id}/level', json={'seniority': 'boss'}).status_code == 422
+    sync_levels(db)
+    db.commit()
+    assert client.get(f'/api/jobs/{job.id}').json()['seniority'] == 'mid'
+    assert client.get('/api/jobs', params={'s_levels': ['mid']}).json()['total'] == 1
+
+
+def test_the_industry_can_be_changed_from_a_job(client, db):
+    from app.models import Company
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python'])])
+    job = db.query(Posting).one()
+    job.company = Company(name='Acme', industry='Retail')
+    db.commit()
+    industry = 'Finance & Banking'
+    assert client.put(f'/api/companies/{job.company_id}/industry', json={'industry': 'Nonsense'}).status_code == 422
+    client.put(f'/api/companies/{job.company_id}/industry', json={'industry': industry})
+    assert client.get(f'/api/jobs/{job.id}').json()['industry'] == industry
+    client.put(f'/api/companies/{job.company_id}/industry', json={'industry': None})
+    assert client.get(f'/api/jobs/{job.id}').json()['industry'] == 'Retail'
