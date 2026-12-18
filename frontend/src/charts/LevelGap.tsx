@@ -38,7 +38,7 @@ export function LevelGap({ gap }: { gap: DeepDive['level_gap'] }) {
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">{groups.map(([title, hint, rows]) => (
         <section key={title}>
           <h3 className="text-sm font-medium">{t(title)}</h3><p className="sub">{t(hint)}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-faint"><Dot />{t('junior')}<Dot senior />{t('senior')}<span>{t('· share of jobs naming the skill')}</span></p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-faint"><Dot />{t('junior')}<Dot senior />{t('senior')}<span className="ml-1.5">{t('share of jobs naming the skill')}</span></p>
           {rows.length ? <ul className="mt-2">{rows.map(k => {
             const selected = s.has('skills', k.id), unsure = !k.clear && Math.abs(k.low - k.high) >= TENDENCY, x = (v: number) => `${100 * v / most}%`
             return (

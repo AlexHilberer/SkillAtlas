@@ -64,7 +64,7 @@ body { @apply bg-page text-ink antialiased; font-feature-settings: "tnum"; }
   .num { @apply font-mono font-medium tracking-tight; }
   .btn { @apply inline-flex items-center justify-center gap-2 bg-market-text px-4 py-2 font-mono text-xs font-semibold text-page hover:bg-ink disabled:opacity-40; }
   .btn-light { @apply inline-flex items-center justify-center gap-2 border border-line bg-surface-2 px-3.5 py-2 font-mono text-xs text-ink hover:border-faint disabled:opacity-40; }
-  .input { @apply h-9 max-w-full border border-line bg-surface-2 px-2.5 font-sans text-sm text-ink placeholder:text-faint hover:border-faint; }
+  .input { @apply h-9 max-w-full border border-line bg-surface-2 px-2.5 font-sans text-base text-ink md:text-sm placeholder:text-faint hover:border-faint; }
   textarea.input { @apply h-auto py-2; }
   .link { @apply text-market-text hover:underline; }
   .badge { @apply inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[11px]; }
