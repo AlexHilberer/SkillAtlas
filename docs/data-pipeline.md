@@ -18,9 +18,11 @@ flowchart TB
     B --> CL["<b>clean + deduplicate</b><br/>MinHash, fuzzy title, city"]
     CL --> SI[("<b>Silver</b><br/>one row per real job")]
     SI --> EX["<b>extract</b><br/>skills, level, languages, degree ...<br/>rules and dictionary"]
-    EX --> EM["<b>embed</b><br/>similar meaning, typical tasks"]
+    EX --> CE["<b>certify</b><br/>named certifications,<br/>rules and learned names"]
+    CE --> EM["<b>embed</b><br/>similar meaning, typical tasks"]
     EM --> LE["<b>learn</b><br/>what rules leave open,<br/>small single-task LLM calls"]
     LE -- "dictionary grew:<br/>extract again" --> EX
+    LE -- "new certification:<br/>certify again" --> CE
     SI --> GO[("<b>Gold</b><br/>star schema of views")]
     LE --> P["<b>purge</b><br/>raw data after 30 days"]
 ```
@@ -31,8 +33,9 @@ flowchart TB
 | pages | `bronze_detail_queue` | `bronze_posting`, `bronze_detail_queue` | [`detail_queue.py`](../backend/app/pipeline/detail_queue.py), [`jobs_lu.py`](../backend/app/pipeline/jobs_lu.py) |
 | silver | unprocessed bronze ads | `silver_posting`, `silver_posting_source`, `silver_company`, `city` | [`clean.py`](../backend/app/pipeline/clean.py), [`dedup.py`](../backend/app/pipeline/dedup.py) |
 | extract | texts that are new or were read with an older dictionary | `posting_skill`, `posting_language`, columns of `silver_posting` | [`skills.py`](../backend/app/pipeline/skills.py), [`signals.py`](../backend/app/pipeline/signals.py) |
+| certify | texts checked with older rules | `posting_certification`, `certification` | [`certify.py`](../backend/app/pipeline/certify.py) |
 | embed | texts without a vector | `silver_posting.embedding`, `posting_responsibility` | [`embed.py`](../backend/app/pipeline/embed.py) |
-| learn | terms the dictionary does not know | `skill`, `skill_decision`, `silver_company.industry` | [`discover.py`](../backend/app/pipeline/discover.py) |
+| learn | terms the dictionary does not know, certificate sentences once per job | `skill`, `skill_decision`, `silver_company.industry`, `certification` | [`discover.py`](../backend/app/pipeline/discover.py) |
 | purge | everything past its retention period | deletes | [`purge.py`](../backend/app/pipeline/purge.py) |
 
 ## Incremental loading

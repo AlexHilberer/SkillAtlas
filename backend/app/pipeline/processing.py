@@ -6,6 +6,7 @@ from contextlib import closing
 
 from ..db import SessionLocal, retry_on_outage
 from ..models import DictionaryState, Run
+from .certify import ask_certifications, certify
 from .dedup import build_silver, resolve_with_embeddings
 from .discover import discover
 from .embed import embed_new
@@ -59,13 +60,16 @@ class Processor:
                 before = db.get(DictionaryState, 1).version
                 try:
                     counts = judge_jobs(db, self.settings, usage) | discover(db, self.settings, usage) | judge_companies(db, self.settings, usage)
+                    counts |= ask_certifications(db, self.settings, usage)
                 finally:
                     run.llm_tokens += usage.spent
                 if db.get(DictionaryState, 1).version != before:
                     extract(db)
+                if counts['certifications_learned']:
+                    certify(db)
                 return counts
 
-            steps = [('silver', lambda: build_silver(db)), ('extract', lambda: extract(db))]
+            steps = [('silver', lambda: build_silver(db)), ('extract', lambda: extract(db)), ('certify', lambda: certify(db))]
             if self.settings.models_enabled:
                 steps += [('embed', embedding_step), ('learn', learning_step)]
             for name, action in steps:

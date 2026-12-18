@@ -24,6 +24,7 @@ def migrate() -> None:
     from alembic.config import Config
 
     from . import taxonomy
+    from .pipeline.certify import certify
     from .pipeline.signals import sync_job_types, sync_levels
     with engine().connect() as lock:
         lock.execute(text('SELECT pg_advisory_xact_lock(:id)'), {'id': MIGRATION_LOCK_ID})
@@ -33,6 +34,7 @@ def migrate() -> None:
             sync_job_types(db)
             sync_levels(db)
             taxonomy.sync_company_industries(db)
+            certify(db)
 
 
 def main(args: list[str]) -> int:

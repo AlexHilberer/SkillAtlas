@@ -202,6 +202,8 @@ class Posting(Base):
     extracted_version: Mapped[int | None] = mapped_column(Integer)  # dictionary version, NULL = extract again
     retired_at: Mapped[datetime | None] = timestamp()  # set by hand, scrapes never change it
     terms_counted: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    certifications_version: Mapped[str | None] = mapped_column(Text)  # rules the certifications were found with, NULL = again
+    certifications_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     company: Mapped[Company | None] = relationship()
 
     @classmethod
@@ -240,6 +242,21 @@ class PostingSkill(Base):
     skill_id: Mapped[int] = fk('skill.id', primary_key=True, index=True)
     importance: Mapped[str] = mapped_column(Text)  # required | preferred | unspecified
     dictionary_version: Mapped[int] = mapped_column(Integer)
+
+
+class Certification(Base):
+    __tablename__ = 'certification'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text, unique=True)
+    vendor: Mapped[str | None] = mapped_column(Text)
+    origin: Mapped[str] = mapped_column(Text)  # seed | llm
+
+
+class PostingCertification(Base):
+    __tablename__ = 'posting_certification'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    certification_id: Mapped[int] = fk('certification.id', primary_key=True, index=True)
+    source: Mapped[str] = mapped_column(Text)  # rule | llm
 
 
 class PostingLanguage(Base):

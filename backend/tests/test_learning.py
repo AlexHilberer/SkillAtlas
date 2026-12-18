@@ -38,7 +38,8 @@ def fake(monkeypatch):
                                 'category': 'bi', 'confidence': state.confidence},
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
-            'levels': lambda i: {'level': 'lead', 'confidence': sure}}[task]
+            'levels': lambda i: {'level': 'lead', 'confidence': sure},
+            'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))

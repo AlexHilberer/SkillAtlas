@@ -138,6 +138,8 @@ erDiagram
     skill ||--o{ posting_skill : ""
     skill ||--o{ skill_alias : "spellings"
     silver_posting ||--o{ posting_language : "CEFR level"
+    silver_posting ||--o{ posting_certification : "rule or llm"
+    certification ||--o{ posting_certification : ""
     silver_posting ||--o{ posting_city : ""
     city ||--o{ posting_city : ""
     silver_posting ||--o{ posting_responsibility : "typical tasks"
@@ -151,6 +153,7 @@ erDiagram
 - **Vectors** are stored next to the job (`vector(512)`, pgvector). There is no vector index: exact comparison is fast enough for this size and has no recall loss.
 - **The LinkedIn queue** `bronze_detail_queue` holds one row per ad whose page must still be read, with `pending`, `done` or `gave_up` and the number of attempts. It survives a crashed or blocked run.
 - **Outside IT.** `title_decision` holds one verdict per normalised title (`on_topic`, `decided_by` rule, llm or manual, `status` applied or pending). `fact_posting` leaves out jobs whose title is decided outside IT; silver keeps them, so dedup still recognises reposts.
+- **Certifications.** `certification` holds every named certification with its vendor, from [`certifications.yaml`](../taxonomy/certifications.yaml) (`seed`) or learned by the LLM (`llm`). `posting_certification` links a job to the ones it names; naming is enough, they don't count as requirements and don't change the fit score. `silver_posting.certifications_version` records the rules a job was checked with, `certifications_asked` that the LLM has read its certificate sentences.
 - **Search settings.** `search_role.sites` and `search_location.sites` name the boards for a term and a place.
 - **Job status** comes from sightings. Job boards do not report when a job closes, so a job is `offline` 30 days after it was last seen, and a repost after that is a new job. The app does not show this guess. It shows only `retired`, which the user sets by hand as "inactive".
 
