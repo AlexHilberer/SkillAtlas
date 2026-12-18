@@ -43,3 +43,5 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

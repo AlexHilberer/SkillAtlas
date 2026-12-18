@@ -1,4 +1,4 @@
-"""Microsoft Foundry over the OpenAI-compatible v1 API: embeddings and one strict-JSON answer."""
+"""Microsoft Foundry or the LiteLLM gateway over the OpenAI-compatible v1 API: embeddings and one strict-JSON answer."""
 import json
 
 from .http import request
@@ -8,7 +8,7 @@ BATCH = 200
 
 
 def _post(settings, path: str, body: dict) -> dict:
-    _, _, res = request('POST', f'{settings.model_endpoint.rstrip("/")}/openai/v1/{path}', body=body, retries=4,
+    _, _, res = request('POST', f'{settings.model_endpoint.rstrip("/")}{settings.model_api_path}/{path}', body=body, retries=4,
                         headers={'Content-Type': 'application/json', 'api-key': settings.model_api_key})
     return res
 

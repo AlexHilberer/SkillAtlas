@@ -11,8 +11,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=REPO_ROOT / '.env', extra='ignore')
 
     database_url: str
-    model_endpoint: str = ''        # Foundry resource, e.g. https://<resource>.services.ai.azure.com
+    model_endpoint: str = ''        # Foundry resource, e.g. https://<resource>.services.ai.azure.com, or the LiteLLM gateway
     model_api_key: str = ''
+    model_api_path: str = '/openai/v1'   # Foundry; '/v1' behind the LiteLLM gateway
     model_name: str = 'gpt-6-luna'
     model_embeddings_deployment: str = 'text-embedding-3-small'
     results_per_search: int = 50
