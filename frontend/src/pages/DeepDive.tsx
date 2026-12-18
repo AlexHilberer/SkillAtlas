@@ -7,6 +7,7 @@ import { SelectionBar } from '../components/SelectionBar'
 import { ErrorText, Loaded } from '../components/ui'
 import { t } from '../i18n'
 import { onlyFilters } from '../navigation'
+import { CompaniesTab } from './deepdive/Companies'
 import { ConditionsTab } from './deepdive/Conditions'
 import { FitTab } from './deepdive/Fit'
 import { HistoryTab } from './deepdive/History'
@@ -41,6 +42,7 @@ export function DeepDivePage() {
         {Charts && <Loaded query={query}>{d => d.base_total ? <div className="grid gap-6 lg:grid-cols-6"><Charts d={d} /></div>
           : <div className="card py-12 text-center text-sm text-muted">{t('No job matches these filters. Remove one or choose a longer period.')}</div>}</Loaded>}
         {tab === 'history' && <HistoryTab filter={filter} />}
+        {tab === 'companies' && <CompaniesTab filter={params} />}
         {tab === 'jobs' && <JobTable key={JSON.stringify(params)} filter={params} />}
       </div>
     </div>

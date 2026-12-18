@@ -1,4 +1,6 @@
 """Companies with the values entered by hand on top of scraped ones."""
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -7,7 +9,7 @@ from ..db import get_db
 from ..models import Company, CompanyOverride
 from ..postings import merge_companies
 from ..taxonomy import load
-from .common import row_or_404, rows
+from .common import ChartSelection, row_or_404, rows
 
 router = APIRouter(prefix='/api/companies')
 
@@ -34,6 +36,37 @@ def companies(q: str = '', industry: str | None = None, db: Session = Depends(ge
         GROUP BY c.id, c.name, c.industry, c.industry_source, c.size, c.revenue, c.website, c.address, c.description, c.notes
         ORDER BY jobs DESC, c.name LIMIT 300""", q=f'%{q}%', industry=industry)
     return {'companies': found, 'industries': list(load('industries'))}
+
+
+@router.get('/overview')
+def overview(f: ChartSelection = Depends(), db: Session = Depends(get_db)):
+    """Who posts in the filtered jobs: how many, how often, at what salary and with which skills."""
+    end = f.params['s_to'] if f.has_span else date.today()
+    days = (end - f.params['s_from']).days + 1 if f.has_span else f.filter.days
+    found = rows(db, f"""
+        WITH jobs AS (
+            SELECT p.id, p.company_id, p.posted_on, p.salary_min, p.salary_max FROM fact_posting p
+            LEFT JOIN dim_company c ON c.id = p.company_id
+            WHERE p.company_id IS NOT NULL AND {f.base} AND {f.picked('companies')}),
+        ranked AS (
+            SELECT j.company_id, s.name, row_number() OVER (PARTITION BY j.company_id ORDER BY count(*) DESC, s.name) AS rank
+            FROM jobs j JOIN bridge_posting_skill b ON b.posting_id = j.id JOIN dim_skill s ON s.id = b.skill_id AND s.kind <> 'soft'
+            GROUP BY j.company_id, s.name)
+        SELECT c.id, c.name, c.industry, count(*) AS jobs, max(j.posted_on) AS last_posted,
+               array_agg(j.posted_on) AS posted, min(j.salary_min) AS salary_min,
+               max(coalesce(j.salary_max, j.salary_min)) AS salary_max, count(j.salary_min) AS salary_jobs,
+               (SELECT coalesce(array_agg(r.name ORDER BY r.rank), '{{}}') FROM ranked r
+                WHERE r.company_id = c.id AND r.rank <= 5) AS skills
+        FROM jobs j JOIN dim_company c ON c.id = j.company_id
+        GROUP BY c.id, c.name, c.industry ORDER BY jobs DESC, c.name LIMIT 300""", **f.params)
+    weeks = max(1, -(-days // 7))
+    for company in found:
+        counts = [0] * weeks
+        for posted in company.pop('posted'):
+            counts[min(weeks - 1, (end - posted).days // 7)] += 1
+        company['weeks'] = counts[::-1]  # oldest week first
+        company['per_week'] = round(company['jobs'] / (days / 7), 1)
+    return {'days': days, 'companies': found}
 
 
 @router.get('/{company_id}')

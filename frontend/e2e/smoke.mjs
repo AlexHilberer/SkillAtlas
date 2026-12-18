@@ -6,7 +6,14 @@ import { chromium } from 'playwright-core'
 
 const [base = 'http://localhost:8020', shots] = process.argv.slice(2)
 const TABS = { Skills: 'Junior against senior', 'My fit': 'What to learn next', Market: 'Platforms by industry', Conditions: 'Required languages',
-               History: 'Rising and falling skills', Jobs: 'All jobs' }
+               History: 'Rising and falling skills', Companies: 'Companies', Jobs: 'All jobs' }
+/** Visible elements past the right edge of the window, except inside lists that scroll sideways on purpose. */
+const sticksOut = () => [...document.querySelectorAll('body *')].filter(e => {
+  const box = e.getBoundingClientRect()
+  if (box.right <= innerWidth + 1 || !box.width || !box.height || e.closest('svg, canvas, dialog:not([open])')) return false
+  for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(p).overflowX)) return false
+  return ![...e.children].some(c => c.getBoundingClientRect().right > innerWidth + 1)
+}).slice(0, 3).map(e => `<${e.tagName.toLowerCase()} class="${String(e.className).slice(0, 60)}">${(e.textContent ?? '').trim().slice(0, 40)}`)
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, channel: process.env.CHROME ? undefined : 'chrome' })
 const problems = []
 const context = async (options, lang = 'en') => {
@@ -30,6 +37,7 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(1600)
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problem(`${name} scrolls sideways`)
+    for (const e of await page.evaluate(sticksOut)) problem(`${name}: ${e} sticks out on the right`)
     if (shots) await page.screenshot({ path: `${shots}/${device}-${name}.png`, fullPage: !name.startsWith('panel') })
   }
   const step = async (name, action) => { try { await action() } catch (e) { problem(`${name}: ${e.message.split('\n')[0]} (${e.stack?.match(/smoke\.mjs:\d+/)?.[0] ?? 'no line'})`) } }
@@ -148,6 +156,15 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
       await check(`tab-${tab.toLowerCase().replace(' ', '-')}`)
     }
   })
+  await step('companies', async () => {
+    await page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name: 'Companies', exact: true }).click()
+    const company = page.locator('section', { has: page.getByRole('heading', { name: 'Companies', exact: true }) }).getByRole('button', { pressed: false }).first()
+    await company.click()
+    await page.getByRole('heading', { name: 'Their jobs' }).waitFor()
+    if (!await page.getByRole('status').first().getByRole('button', { name: /^Remove / }).count()) problem('selecting a company shows no tag')
+    await page.keyboard.press('Escape')
+    await page.getByRole('heading', { name: 'Their jobs' }).waitFor({ state: 'detached' })
+  })
   await step('chart selection', async () => {
     const tab = name => page.getByRole('navigation', { name: 'Deep dive' }).getByRole('link', { name }).click()
     const bar = page.getByRole('status').first(), tags = bar.getByRole('button', { name: /^Remove / })
@@ -245,6 +262,13 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     for (const tab of ['My profile', 'Companies', 'Searches', 'Review']) {
       await page.getByRole('tab', { name: tab }).click()
       await check(`panel-${tab.toLowerCase().replace(' ', '-')}`)
+      if (tab === 'My profile') {
+        const star = page.getByRole('button', { name: /^Focus on / }).first(), was = await star.getAttribute('aria-pressed')
+        await star.click()
+        await page.waitForFunction(([e, w]) => e.getAttribute('aria-pressed') !== w, [await star.elementHandle(), was])
+        await star.click()
+        await page.waitForFunction(([e, w]) => e.getAttribute('aria-pressed') === w, [await star.elementHandle(), was])
+      }
       if (tab !== 'Searches') continue
       const box = page.getByRole('checkbox', { name: /: Glassdoor$/ }).first(), was = await box.isChecked()
       await box.click()
@@ -266,12 +290,13 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     german.setDefaultTimeout(9000)
     german.on('console', m => m.text().startsWith('Missing German text') && problem(m.text()))
     german.on('pageerror', e => problem(`${german.url()} ${e.message}`))
-    for (const path of ['/', ...['skills', 'fit', 'market', 'conditions', 'history', 'jobs'].map(tab => `/deep-dive/${tab}`),
+    for (const path of ['/', ...['skills', 'fit', 'market', 'conditions', 'history', 'companies', 'jobs'].map(tab => `/deep-dive/${tab}`),
                         ...['profile', 'companies', 'searches', 'review'].map(tab => `/?settings=${tab}`)]) {
       await german.goto(base + path)
       await german.waitForLoadState('networkidle')
       await german.waitForTimeout(800)
       if (await german.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problem(`${path} in German scrolls sideways`)
+      for (const e of await german.evaluate(sticksOut)) problem(`${path} in German: ${e} sticks out on the right`)
       // The browser drops a width like "12 %" from German number formatting, so such a bar stays empty.
       const empty = await german.evaluate(() => [...document.querySelectorAll('[class*="transition-[width]"]')].filter(e => !e.style.width).length)
       if (empty) problem(`${path} in German has ${empty} bars without a width`)

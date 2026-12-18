@@ -8,7 +8,7 @@ import { Icon } from './Icon'
 /** `onBlank` runs on a click beside everything that can be clicked. */
 export function Card({ title, sub, children, className = '', actions, open = false, onBlank }: { title?: string; sub?: ReactNode; children: ReactNode; className?: string; actions?: ReactNode; open?: boolean; onBlank?: () => void }) {
   return (
-    <section className={`${open ? 'open' : 'card'} ${className}`} onClick={onBlank && (e => { if (!(e.target as Element).closest('button, a, canvas, [role=button], [data-pick], g.cursor-pointer')) onBlank() })}>
+    <section className={`${open ? 'open' : 'card'} ${className}`} onClick={onBlank && (e => { if (!(e.target as Element).closest('button, a, input, canvas, [role=button], [data-pick], g.cursor-pointer')) onBlank() })}>
       {title && <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="title">{title}</h2>{sub && <p className="sub mt-1">{sub}</p>}</div>{actions}</div>}
       <div className={title ? 'mt-4' : ''}>{children}</div>
     </section>

@@ -493,3 +493,27 @@ def test_top_five_ranks_by_score_among_qualified_and_stretch(client, db):
     jobs = {j['id']: j for j in client.get('/api/jobs').json()['jobs']}
     assert (jobs[full.id]['qualification'], jobs[half.id]['qualification'], jobs[none.id]['qualification']) == ('stretch', 'stretch', 'not_yet')
     assert [j['id'] for j in client.get('/api/recommendations').json()] == [full.id, half.id], 'a better stretch beats a worse one, not yet stays out'
+
+
+def test_companies_show_their_rhythm_salary_and_skills(client, db):
+    from app.models import Company
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'SQL']), (None, 9, ['Python']), (None, 2, ['Kafka'])])
+    acme, other = Company(name='Acme', industry='IT & Software'), Company(name='Other')
+    db.add_all([acme, other])
+    db.flush()
+    first, second, third = db.query(Posting).order_by(Posting.id)
+    first.company_id = second.company_id = acme.id
+    third.company_id = other.id
+    first.salary_min, first.salary_max, second.salary_min = 60000, 75000, 55000
+    db.commit()
+    data = client.get('/api/companies/overview', params={'days': 14}).json()
+    found = {c['name']: c for c in data['companies']}
+    assert list(found) == ['Acme', 'Other'] and data['days'] == 14
+    assert (found['Acme']['jobs'], found['Acme']['weeks'], found['Acme']['per_week']) == (2, [1, 1], 1.0)
+    assert (found['Acme']['salary_min'], found['Acme']['salary_max'], found['Acme']['salary_jobs']) == (55000, 75000, 2)
+    assert found['Acme']['skills'] == ['Python', 'SQL'] and found['Other']['salary_min'] is None
+    narrowed = client.get('/api/companies/overview', params={'days': 14, 's_skills': find_skill(db, 'Kafka').id}).json()
+    assert [c['name'] for c in narrowed['companies']] == ['Other']
+    picked = client.get('/api/companies/overview', params={'days': 14, 's_companies': acme.id}).json()
+    assert len(picked['companies']) == 2, 'the tab ignores its own selection'
