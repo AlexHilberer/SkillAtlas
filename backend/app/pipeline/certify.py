@@ -5,19 +5,21 @@ import re
 from dataclasses import dataclass
 
 import yaml
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ..config import get_settings
-from ..models import Certification, Posting, PostingCertification, TitleDecision
+from ..models import Certification, Posting, PostingCertification, SkillAlias, TitleDecision
 
 CUE = re.compile(r'certif|zertifi', re.I)
 MAX_ASKED, SENTENCES = 100, 800
+UNKNOWN = {'not specified', 'unknown', 'n/a', 'none'}
 BATCH_ROWS = 200
 INSTRUCTIONS = """List the named professional certifications each job asks for or names as an advantage, from its sentences.
 Use the usual official name, such as "AWS Certified Solutions Architect" or "PRINCE2", and the vendor or body behind it.
 Leave out: training or certifications the employer offers without a name, criminal records, school or university
-certificates, diplomas, and certifications of the employer itself such as ISO 9001. Answer an empty list if none is named."""
+certificates, diplomas, and certifications of the employer itself such as ISO 9001. Leave the vendor empty if it is unclear.
+Answer an empty list if none is named."""
 
 
 @dataclass
@@ -54,10 +56,13 @@ def load_rules(db) -> tuple[str, list[Rule]]:
             else:
                 patterns = aliases if any(a.startswith('re:') for a in aliases) else [name, *aliases]
                 rules.append(Rule(_pattern(patterns), name.lstrip('~'), vendor, is_unnamed))
-    learned = db.execute(select(Certification.id, Certification.name, Certification.vendor)
-                         .where(Certification.origin == 'llm').order_by(Certification.id)).all()
+    # A learned name that is also a skill, such as ITIL or Scrum, mostly means the method, so only the LLM links it.
+    is_skill = select(SkillAlias.key).where(SkillAlias.key == func.lower(Certification.name)).exists()
+    learned = db.execute(select(Certification.name, Certification.vendor)
+                         .where(Certification.origin == 'llm', ~is_skill).order_by(Certification.id)).all()
     rules += [Rule(_pattern([r.name]), r.name, r.vendor) for r in learned]
-    return f'{hashlib.sha256(raw).hexdigest()[:12]}-{learned[-1].id if learned else 0}', rules
+    names = '\n'.join(r.name for r in learned).encode()
+    return hashlib.sha256(raw + names).hexdigest()[:16], rules
 
 
 def find(text: str, rules: list[Rule]) -> dict[str, str | None]:
@@ -72,9 +77,10 @@ def find(text: str, rules: list[Rule]) -> dict[str, str | None]:
 
 def _link(db, posting_id: int, name: str, vendor: str | None, origin: str, source: str) -> bool:
     """Links the certification, stored first if it is new. Whether it was new."""
-    new_id = db.scalar(insert(Certification).values(name=name, vendor=vendor, origin=origin)
-                       .on_conflict_do_nothing(index_elements=['name']).returning(Certification.id))
-    certification_id = new_id or db.scalar(select(Certification.id).where(Certification.name == name))
+    known = db.scalar(select(Certification.id).where(func.lower(Certification.name) == name.lower()))
+    new_id = None if known else db.scalar(insert(Certification).values(name=name, vendor=vendor, origin=origin)
+                                          .on_conflict_do_nothing(index_elements=['name']).returning(Certification.id))
+    certification_id = known or new_id or db.scalar(select(Certification.id).where(Certification.name == name))
     db.execute(insert(PostingCertification).values(posting_id=posting_id, certification_id=certification_id, source=source)
                .on_conflict_do_nothing())
     return new_id is not None
@@ -129,7 +135,8 @@ def ask_certifications(db, settings, usage) -> dict:
                 for known_name, vendor in known.items():
                     _link(db, posting.id, known_name, vendor, 'seed', 'llm')
             elif name:
-                learned += _link(db, posting.id, name, named['vendor'].strip() or None, 'llm', 'llm')
+                vendor = named['vendor'].strip()
+                learned += _link(db, posting.id, name, None if vendor.lower() in UNKNOWN else vendor or None, 'llm', 'llm')
     for posting in postings:
         posting.certifications_asked = True
     db.flush()

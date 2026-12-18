@@ -51,17 +51,19 @@ def test_the_llm_learns_names_once_per_job(db, monkeypatch):
         [(task, items)] = json.loads(content).items()
         calls.append(items)
         return {task: [{'id': i['id'], 'names': [{'name': 'Zorblax Wizard', 'vendor': 'Zorblax'},
-                                                  {'name': 'Certified Kubernetes Administrator (CKA)', 'vendor': 'CNCF'}]} for i in items]}, 100
+                                                  {'name': 'Certified Kubernetes Administrator (CKA)', 'vendor': 'CNCF'},
+                                                  {'name': 'Scrum', 'vendor': 'Not specified'}, {'name': 'zorblax wizard', 'vendor': ''}]} for i in items]}, 100
     monkeypatch.setattr(foundry, 'structured', structured)
     asked = _job(db, 'Intro.\n* A Zorblax certification (Wizard level) is a plus.\nWe offer a great team.')
-    plain = _job(db, 'Python and SQL.')
+    plain = _job(db, 'Python and SQL in a Scrum team.')
     later = _job(db, 'Zorblax Wizard welcome.')
     settings = get_settings()
     result = ask_certifications(db, settings, Tokens())
-    assert result == {'certifications_asked': 1, 'certifications_learned': 1}
+    assert result == {'certifications_asked': 1, 'certifications_learned': 2}, 'Scrum is new, the lower case Zorblax is not'
     assert [i['sentences'] for i in calls[0]] == ['A Zorblax certification (Wizard level) is a plus.']
-    assert _names(db, asked) == ['Certified Kubernetes Administrator', 'Zorblax Wizard'], 'a known name links the known one'
+    assert _names(db, asked) == ['Certified Kubernetes Administrator', 'Scrum', 'Zorblax Wizard'], 'a known name links the known one'
+    assert db.scalar(select(Certification.vendor).where(Certification.name == 'Scrum')) is None
     assert ask_certifications(db, settings, Tokens())['certifications_asked'] == 0, 'asked once'
     certify(db)
     assert _names(db, later) == ['Zorblax Wizard'] and _names(db, plain) == []
-    assert _names(db, asked) == ['Certified Kubernetes Administrator', 'Zorblax Wizard'], 'rules keep what the LLM linked'
+    assert _names(db, asked) == ['Certified Kubernetes Administrator', 'Scrum', 'Zorblax Wizard'], 'rules keep what the LLM linked'
