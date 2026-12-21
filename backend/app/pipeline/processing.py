@@ -7,7 +7,7 @@ from contextlib import closing
 from ..db import SessionLocal, retry_on_outage
 from ..models import DictionaryState, Run
 from .certify import ask_certifications, certify
-from .dedup import build_silver, resolve_with_embeddings
+from .dedup import build_silver, merge_same_title, resolve_with_embeddings
 from .discover import discover
 from .embed import embed_new
 from .extract import extract
@@ -69,7 +69,7 @@ class Processor:
                     certify(db)
                 return counts
 
-            steps = [('silver', lambda: build_silver(db)), ('extract', lambda: extract(db)), ('certify', lambda: certify(db))]
+            steps = [('silver', lambda: build_silver(db) | merge_same_title(db)), ('extract', lambda: extract(db)), ('certify', lambda: certify(db))]
             if self.settings.models_enabled:
                 steps += [('embed', embedding_step), ('learn', learning_step)]
             for name, action in steps:

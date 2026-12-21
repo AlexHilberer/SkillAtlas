@@ -73,6 +73,8 @@ flowchart TB
 - **Text similarity** is the share of equal values in two MinHash signatures (128 permutations over three-word shingles). The signature is stored with the job, so the comparison still works after the text is deleted.
 - **Title similarity** is a token-sort ratio after removing gender suffixes, city names and punctuation.
 - **If a text is missing**, the same title in the same city is required.
+- **Same company and same normalised title** is one job (rule `title_company`), also from another board or in another town, as long as the texts are in one language and, for two different known towns, similar. A daily sweep (`merge_same_title`) merges such jobs that were stored apart. Similar but not equal titles (Junior and Senior, Dutch and Danish market) are different jobs and stay apart.
+- **The later ad wins.** When an ad of a known job is newer, its title, text and date replace the stored ones and the job is read again, so the job always shows the latest version. Older ads change nothing but the sightings.
 - **Translations** of one job have little text in common. Pairs in different languages with a cosine of at least 0.7 become candidates, and merge from 0.85 if the title is the same.
 - **Every decision is stored** in `silver_posting_source` with its rule and score. A wrong merge can be split in the app, and the pair is remembered as different.
 

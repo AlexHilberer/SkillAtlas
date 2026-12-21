@@ -3,8 +3,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import func, select
 
-from app.models import BronzePosting, City, DuplicateCandidate, Posting, PostingCity, PostingLanguage, PostingSource
-from app.pipeline.dedup import build_silver, resolve_with_embeddings
+from app.models import (BronzePosting, City, DuplicateCandidate, Posting, PostingCity, PostingDismissal, PostingLanguage,
+                        PostingSource)
+from app.pipeline.dedup import build_silver, merge_same_title, resolve_with_embeddings
 from app.pipeline.extract import extract
 from app.pipeline.scrape import store
 from app.postings import merge_postings, split_source
@@ -109,7 +110,8 @@ def test_a_merge_that_removes_the_pairs_of_a_dropped_job_does_not_stop_the_pass(
     other_german = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
     other_english = 'You look after customers in the field, plan appointments and write offers for them. ' * 12
     assert jobs(db, ('indeed', payload()), ('indeed', payload(2, description=ENGLISH)),
-                ('indeed', payload(3, description=other_german)), ('indeed', payload(4, description=other_english))) == 4
+                ('indeed', payload(3, title='Sales Engineer (m/w/d)', description=other_german)),
+                ('indeed', payload(4, title='Sales Engineer (m/w/d)', description=other_english))) == 4
     extract(db)
     for posting in db.scalars(select(Posting)):
         posting.embedding = [1.0] + [0.0] * 511
@@ -191,3 +193,91 @@ def test_splitting_off_the_ad_that_supplied_the_text_takes_its_language_along(db
         PostingLanguage.posting_id == db.get(PostingSource, ad.id).posting_id, PostingLanguage.level >= 'B2', PostingLanguage.importance == 'required'))}
     assert 'de' in spoken(german), 'the German text itself asks for English, so only the English job loses German'
     assert 'en' in spoken(english) and 'de' not in spoken(english)
+
+
+def reworded():
+    return GERMAN.replace('* Modellierung nach Data Vault 2.0', '* ' + ' '.join(f'Wort{i}' for i in range(45)))
+
+
+def test_same_title_at_the_same_company_is_one_job_even_in_another_town(db):
+    assert jobs(db, ('indeed', payload()),
+                ('linkedin', payload(2, site='linkedin', location='Luxembourg, L0L, Luxembourg', description=reworded()))) == 1
+    assert db.scalar(select(PostingSource.match_rule).where(PostingSource.match_rule != 'new')) == 'title_company'
+
+
+def test_same_title_with_a_clearly_different_text_in_another_town_stays_separate(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, location='Luxembourg, L0L, Luxembourg', description=ENGLISH))) == 2
+
+
+def test_same_title_without_a_town_is_one_job_whatever_the_text(db):
+    other = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
+    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Germany', description=other))) == 1
+
+
+def test_same_title_in_another_language_waits_for_the_check_by_meaning(db):
+    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Germany', description=ENGLISH))) == 2
+
+
+def test_a_similar_but_not_equal_title_is_not_enough(db):
+    assert jobs(db, ('indeed', payload(title='Senior Data Engineer (m/w/d)')),
+                ('indeed', payload(2, title='Senior Data Engineer - Cloud (m/w/d)', location='Germany', description=ENGLISH))) == 2
+
+
+def test_the_later_ad_gives_the_text_and_the_date(db):
+    jobs(db, ('indeed', payload(date_posted='2026-01-01')))
+    posting = db.scalar(select(Posting))
+    posting.extracted_version = 1
+    db.commit()
+    assert jobs(db, ('linkedin', payload(2, site='linkedin', location='Luxembourg, L0L, Luxembourg', date_posted='2026-01-05', description=reworded()))) == 1
+    db.refresh(posting)
+    assert 'Wort44' in posting.text and posting.date_posted.isoformat() == '2026-01-05'
+    assert posting.extracted_version is None, 'the new text is read again'
+
+
+def test_an_older_ad_does_not_replace_the_later_one(db):
+    jobs(db, ('indeed', payload(date_posted='2026-01-05')))
+    assert jobs(db, ('linkedin', payload(2, site='linkedin', location='Luxembourg, L0L, Luxembourg', date_posted='2026-01-01', description=reworded()))) == 1
+    posting = db.scalar(select(Posting))
+    assert 'Wort44' not in posting.text and posting.date_posted.isoformat() == '2026-01-05'
+
+
+def test_jobs_stored_apart_are_merged_once_the_town_is_unknown(db):
+    other = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, location='Luxembourg, L0L, Luxembourg', description=other))) == 2
+    extract(db)
+    second = db.scalars(select(Posting).order_by(Posting.id)).all()[1]
+    db.execute(PostingCity.__table__.delete().where(PostingCity.posting_id == second.id))
+    db.commit()
+    assert merge_same_title(db) == {'merged_by_title': 1}
+    assert db.scalar(select(func.count()).select_from(Posting)) == 1
+
+
+def test_a_pair_marked_as_different_is_not_merged_again(db):
+    other = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, location='Luxembourg, L0L, Luxembourg', description=other))) == 2
+    extract(db)
+    first, second = db.scalars(select(Posting).order_by(Posting.id)).all()
+    db.execute(PostingCity.__table__.delete().where(PostingCity.posting_id == second.id))
+    db.add(DuplicateCandidate(posting_a=first.id, posting_b=second.id, text_similarity=0.1, status='different'))
+    db.commit()
+    assert merge_same_title(db) == {'merged_by_title': 0}
+
+
+def test_a_merge_keeps_the_mark_as_uninteresting(db):
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, location='Luxembourg, L0L, Luxembourg', description=ENGLISH))) == 2
+    first, second = db.scalars(select(Posting).order_by(Posting.id)).all()
+    db.add(PostingDismissal(posting_id=second.id))
+    db.commit()
+    merge_postings(db, keep=first, drop=second, rule='manual')
+    assert db.scalar(select(func.count()).select_from(PostingDismissal)) == 1
+
+
+def test_a_repost_of_an_uninteresting_job_is_uninteresting_too(db):
+    jobs(db, ('indeed', payload()))
+    posting = db.scalar(select(Posting))
+    db.add(PostingDismissal(posting_id=posting.id))
+    posting.last_seen = datetime.now(timezone.utc) - timedelta(days=40)
+    db.commit()
+    assert jobs(db, ('indeed', payload(2, description=reworded()))) == 2
+    newest = db.scalars(select(Posting).order_by(Posting.id.desc())).first()
+    assert db.get(PostingDismissal, newest.id) is not None

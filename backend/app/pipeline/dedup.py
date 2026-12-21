@@ -3,15 +3,15 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from rapidfuzz import fuzz
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from ..models import (BronzePosting, City, Company, CompanyAlias, DuplicateCandidate, Posting, PostingCity,
-                      PostingSource)
-from ..postings import merge_postings
+                      PostingDismissal, PostingSource)
+from ..postings import adopt_ad, is_newer_ad, merge_postings
 from ..taxonomy import find_place, industry_from_name, load
 from . import signals
-from .clean import PERMUTATIONS, clean_text, company_key, detect_languages, minhash, parse_location, title_key
+from .clean import PERMUTATIONS, UNKNOWN_CITY, clean_text, company_key, detect_languages, minhash, parse_location, title_key
 from .detail_queue import GIVE_UP_AFTER_DAYS
 from .vectors import cosine
 
@@ -79,8 +79,13 @@ def _attach(db, bronze: BronzePosting) -> bool:
             rule = 'text' if score >= SAME_TEXT and fuzz.token_sort_ratio(key, other.title_key) >= SAME_TITLE else None
         else:
             rule = 'title_city' if key == other.title_key and same_city else None
+        if rule is None and _same_offer(db, key, _known_places(db, [city.id] if city else []), signature, other, score,
+                                        bool(set(bronze.languages or []) & _ad_languages(db, other))):
+            rule = 'title_company'
         if rule:
             db.add(PostingSource(bronze_id=bronze.id, posting_id=other.id, match_rule=rule, score=score))
+            if is_newer_ad(other, payload):
+                adopt_ad(other, payload)
             _refresh(db, other, bronze)
             return True
         if score >= MAYBE_SAME_TEXT and same_city and fuzz.token_sort_ratio(key, other.title_key) >= SAME_TITLE:
@@ -102,11 +107,64 @@ def _attach(db, bronze: BronzePosting) -> bool:
     db.add(posting)
     db.flush()
     db.add(PostingSource(bronze_id=bronze.id, posting_id=posting.id, match_rule='new', score=None))
+    if company and db.scalar(select(PostingDismissal.posting_id).join(Posting, Posting.id == PostingDismissal.posting_id)
+                             .where(Posting.company_id == company.id, Posting.title_key == key).limit(1)):
+        db.add(PostingDismissal(posting_id=posting.id))  # the same job again, after the first was closed
     if city:
         db.add(PostingCity(posting_id=posting.id, city_id=city.id))
     db.add_all(DuplicateCandidate(posting_a=other_id, posting_b=posting.id, text_similarity=score)
                for other_id, score in maybe)
     return False
+
+
+def _known_places(db, city_ids) -> set[int]:
+    """The towns among these that name a place, without the placeholder for a bare country."""
+    return set(db.scalars(select(City.id).where(City.id.in_(list(city_ids)), City.name != UNKNOWN_CITY))) if city_ids else set()
+
+
+def _ad_languages(db, posting: Posting) -> set[str]:
+    """The languages its ads are written in, known before the job itself was read."""
+    found = db.scalars(select(BronzePosting.languages).join(PostingSource, PostingSource.bronze_id == BronzePosting.id)
+                       .where(PostingSource.posting_id == posting.id))
+    return {language for languages in found for language in languages or []} | ({posting.language} if posting.language else set())
+
+
+def _same_offer(db, key: str, places: set[int], signature, other: Posting, score: float, same_language: bool) -> bool:
+    """Same company and title is one job. Another language waits for the check by meaning, a likely pair in one town for the
+    candidates, and two different towns need similar texts."""
+    if key != other.title_key:
+        return False
+    if not (signature and other.minhash):
+        return True
+    if not same_language:
+        return False
+    theirs = _known_places(db, db.scalars(select(PostingCity.city_id).where(PostingCity.posting_id == other.id)))
+    if places and theirs and places & theirs:
+        return score < MAYBE_SAME_TEXT
+    return not places or not theirs or score >= MAYBE_SAME_TEXT
+
+
+def merge_same_title(db) -> dict:
+    """Jobs of one company with the same title that were stored apart, for example because the boards named another town."""
+    merged = 0
+    groups = db.execute(select(Posting.company_id, Posting.title_key).where(Posting.is_open(), Posting.company_id.is_not(None))
+                        .group_by(Posting.company_id, Posting.title_key).having(func.count() > 1)).all()
+    for company_id, key in groups:
+        jobs = db.scalars(select(Posting).where(Posting.is_open(), Posting.company_id == company_id, Posting.title_key == key)
+                          .order_by(Posting.id)).all()
+        keep = jobs[0]
+        for other in jobs[1:]:
+            if any(pair is not None and pair.status == 'different'
+                   for pair in (db.get(DuplicateCandidate, (keep.id, other.id)), db.get(DuplicateCandidate, (other.id, keep.id)))):
+                continue
+            places = _known_places(db, db.scalars(select(PostingCity.city_id).where(PostingCity.posting_id == keep.id)))
+            if _same_offer(db, key, places, keep.minhash, other, similarity(keep.minhash, other.minhash),
+                           bool(_ad_languages(db, keep) & _ad_languages(db, other))):
+                merge_postings(db, keep=db.get(Posting, keep.id), drop=db.get(Posting, other.id), rule='title_company',
+                               score=similarity(keep.minhash, other.minhash))
+                merged += 1
+        db.flush()
+    return {'merged_by_title': merged}
 
 
 def _same_text_at_other_companies(db, company, city, key: str, signature) -> list[tuple[int, float]]:
@@ -121,6 +179,8 @@ def _same_text_at_other_companies(db, company, city, key: str, signature) -> lis
 
 def _refresh(db, posting: Posting, bronze: BronzePosting) -> None:
     """A new sighting: newer date, possibly another city, and the text again if it was already deleted."""
+    if posting.date_posted and bronze.payload.get('date_posted') and bronze.payload['date_posted'] > posting.date_posted.isoformat():
+        adopt_ad(posting, bronze.payload)  # reposted with a later date
     posting.last_seen = max(posting.last_seen, bronze.last_seen)
     posting.first_seen = min(posting.first_seen, bronze.first_seen)
     if posting.text is None and bronze.payload.get('description'):

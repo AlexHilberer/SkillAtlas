@@ -1,10 +1,33 @@
 """Merging and splitting jobs and companies, used by the pipeline and the web app."""
+from datetime import date
+
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 
 from .models import (BronzePosting, Company, CompanyAlias, CompanyOverride, DuplicateCandidate, Posting, PostingCity,
-                     PostingLanguage, PostingSource)
+                     PostingDismissal, PostingLanguage, PostingSource)
 from .pipeline.clean import clean_text, minhash, parse_location, title_key
+
+
+def is_newer_ad(posting: Posting, payload: dict) -> bool:
+    """A job on another board counts as the later version if it was posted on or after the day the job says. Without dates the later sighting wins."""
+    posted = payload.get('date_posted')
+    if posted is None:
+        return posting.date_posted is None
+    return posting.date_posted is None or date.fromisoformat(posted) >= posting.date_posted
+
+
+def adopt_ad(posting: Posting, payload: dict) -> bool:
+    """The latest version of an ad gives title, text and date. True if the text changed, so that the job is read again."""
+    if not payload.get('description'):
+        return False
+    changed = clean_text(payload['description']) != posting.text or payload['title'].strip() != posting.title
+    if changed:
+        _fill_from(posting, payload)
+        posting.certifications_version = None
+    if payload.get('date_posted'):
+        posting.date_posted = date.fromisoformat(payload['date_posted'])
+    return changed
 
 
 def merge_postings(db, keep: Posting, drop: Posting, rule: str, score: float | None = None) -> None:
@@ -12,6 +35,12 @@ def merge_postings(db, keep: Posting, drop: Posting, rule: str, score: float | N
                .values(posting_id=keep.id, match_rule=rule, score=score))
     cities = select(keep.id, PostingCity.city_id).where(PostingCity.posting_id == drop.id)
     db.execute(insert(PostingCity).from_select(['posting_id', 'city_id'], cities).on_conflict_do_nothing())
+    if rule != 'manual' and drop.text and (drop.date_posted or drop.first_seen.date()) > (keep.date_posted or keep.first_seen.date()):
+        keep.title, keep.title_key, keep.text, keep.minhash, keep.date_posted = drop.title, drop.title_key, drop.text, drop.minhash, drop.date_posted
+        keep.extracted_version, keep.embedding, keep.certifications_version = None, None, None
+    if db.get(PostingDismissal, drop.id) is not None and db.get(PostingDismissal, keep.id) is None:
+        db.add(PostingDismissal(posting_id=keep.id))
+        db.flush()
     keep.first_seen = min(keep.first_seen, drop.first_seen)
     keep.last_seen = max(keep.last_seen, drop.last_seen)
     if keep.text is None and drop.text:
