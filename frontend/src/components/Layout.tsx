@@ -28,25 +28,25 @@ export function Layout() {
   }, [])
   useEffect(() => storeFilters(search), [search])
   const keep = (old: Search) => onlyFilters(old)
-  const tab = 'border-b border-transparent py-1 font-mono text-xs text-muted hover:text-ink'
+  const tab = 'border-b border-transparent py-1 font-mono text-[11px] text-muted hover:text-ink sm:text-xs'
   const active = { className: '!border-market-text !text-ink' }
   return (
     <div className="min-h-screen">
       <div ref={top} className="sticky top-0 z-30">
       <header className="border-b border-line bg-page/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[92rem] items-center gap-3 px-4 py-3 sm:gap-5 md:gap-8 md:px-8">
-          <Link to="/" search={keep} className="num text-[15px] !font-semibold">SKILL<span className="text-market-text">ATLAS</span></Link>
-          <nav aria-label={t('Main')} className="flex gap-3 sm:gap-4 md:gap-6">
+        <div className="mx-auto flex max-w-[92rem] items-center gap-2 px-3 py-3 sm:gap-5 sm:px-4 md:gap-8 md:px-8">
+          <Link to="/" search={keep} className="num text-[13px] !font-semibold sm:text-[15px]">SKILL<span className="text-market-text">ATLAS</span></Link>
+          <nav aria-label={t('Main')} className="flex min-w-0 gap-2.5 sm:gap-4 md:gap-6">
             <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>{t('Overview')}</Link>
             <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Deep dive')}</Link>
           </nav>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             <div className="flex font-mono text-xs sm:mr-1" role="group" aria-label={t('Language')}>{(['de', 'en'] as const).map(l => (
-              <button key={l} aria-pressed={lang === l} className={`px-1 py-2 sm:px-1.5 ${lang === l ? 'text-ink' : 'text-faint hover:text-muted'}`} onClick={() => lang !== l && setLang(l)}>{l.toUpperCase()}</button>))}</div>
-            <button className="relative p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={open ? t('Settings, {n} to review', { n: open }) : t('Settings')} title={t('Profile, companies, searches and review')}
+              <button key={l} aria-pressed={lang === l} className={`px-0.5 py-2 sm:px-1.5 ${lang === l ? 'text-ink' : 'text-faint hover:text-muted'}`} onClick={() => lang !== l && setLang(l)}>{l.toUpperCase()}</button>))}</div>
+            <button className="relative p-1.5 text-muted sm:p-2 hover:bg-surface-2 hover:text-ink" aria-label={open ? t('Settings, {n} to review', { n: open }) : t('Settings')} title={t('Profile, companies, searches and review')}
                     onClick={() => change({ settings: 'profile' })}><Icon name="settings" className="size-5" />
               {open > 0 && <span className="absolute right-0 top-0 bg-market-text px-1 font-mono text-[10px] font-bold text-page">{open}</span>}</button>
-            {me?.enabled && <button className="p-2 text-muted hover:bg-surface-2 hover:text-ink" aria-label={t('Log out')} title={t('Log out')}
+            {me?.enabled && <button className="p-1.5 text-muted sm:p-2 hover:bg-surface-2 hover:text-ink" aria-label={t('Log out')} title={t('Log out')}
                                     onClick={() => void api.logout().then(() => qc.setQueryData(['me'], null))}><Icon name="logout" className="size-5" /></button>}
           </div>
         </div>

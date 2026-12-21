@@ -324,6 +324,18 @@ await Promise.all(Object.entries({ desktop: { width: 1440, height: 900 }, phone:
     await german.close()
   })
 }))
+// With sign-in switched on the header also holds the log-out button, which must not widen the page on small phones.
+for (const width of [320, 360, 390]) {
+  for (const lang of ['en', 'de']) {
+    const page = await (await context({ viewport: { width, height: 740 } }, lang)).newPage()
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { enabled: true, user: { email: 'me@example.org' } } }))
+    await page.goto(base + '/')
+    await page.locator('button[title="Log out"], button[title="Abmelden"]').waitFor()
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) problems.push(`the header with sign-in scrolls sideways at ${width} px in ${lang}`)
+    for (const e of await page.evaluate(sticksOut)) problems.push(`header with sign-in at ${width} px in ${lang}: ${e} sticks out on the right`)
+    await page.close()
+  }
+}
 await browser.close()
 console.log(problems.length ? problems.join('\n') : 'all pages fine')
 process.exit(problems.length ? 1 : 0)
