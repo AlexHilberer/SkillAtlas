@@ -8,16 +8,17 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import BronzePosting, DuplicateCandidate, Posting
+from ..models import BronzePosting, DuplicateCandidate, Posting, PostingDismissal
 from ..postings import merge_postings, split_source
 from ..regrade import regrade
 from .common import ChartSelection, JobFilter, row_or_404, rows
 from .profile import Seniority
 
 router = APIRouter(prefix='/api')
-COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
+DISMISSED = 'EXISTS (SELECT 1 FROM posting_dismissal d WHERE d.posting_id = p.id)'
+COLUMNS = f"""p.id, p.title, p.company_id, c.name AS company, c.industry, p.seniority, p.years_min, p.years_max,
     p.education, p.employment_type, p.workload, p.working_model,
-    p.language AS ad_language, p.posted_on, p.first_seen, p.last_seen, p.status,
+    p.language AS ad_language, p.posted_on, p.first_seen, p.last_seen, p.status, {DISMISSED} AS dismissed,
     f.score, f.qualification, f.level_fit, f.gaps, f.matched, f.missing, f.required_coverage, f.similarity,
     (SELECT array_agg(DISTINCT b.site) FROM silver_posting_source s JOIN bronze_posting b ON b.id = s.bronze_id
      WHERE s.posting_id = p.id) AS sites,
@@ -27,15 +28,15 @@ COLUMNS = """p.id, p.title, p.company_id, c.name AS company, c.industry, p.senio
                      ORDER BY l.importance DESC, l.language) FROM posting_language l WHERE l.posting_id = p.id) AS languages"""
 SOURCE = """FROM fact_posting p LEFT JOIN dim_company c ON c.id = p.company_id LEFT JOIN fact_fit f ON f.posting_id = p.id"""
 # Jobs at my level first, then by category, so an internship never outranks a job that suits my experience.
-ORDER = {'fit': "f.qualification = 'unclear', f.level_fit IS DISTINCT FROM 'fits', array_position(ARRAY['qualified', 'stretch', 'not_yet', 'unclear'], f.qualification), f.score DESC",
-         'score': 'f.score DESC NULLS LAST', 'posted': 'p.posted_on DESC', 'title': 'lower(p.title)',
+ORDER = {'fit': f"{DISMISSED}, f.qualification = 'unclear', f.level_fit IS DISTINCT FROM 'fits', array_position(ARRAY['qualified', 'stretch', 'not_yet', 'unclear'], f.qualification), f.score DESC",
+         'score': f'{DISMISSED}, f.score DESC NULLS LAST', 'posted': 'p.posted_on DESC', 'title': 'lower(p.title)',
          'company': 'lower(c.name) NULLS LAST'}
 
 
 @router.get('/recommendations')
 def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20), db: Session = Depends(get_db)):
-    """Highest scores among jobs I qualify or nearly qualify for and did not mark as inactive."""
-    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status <> 'retired' AND f.qualification IN ('qualified', 'stretch') AND {f.where} "
+    """Highest scores among jobs I qualify or nearly qualify for and did not mark as inactive or uninteresting."""
+    return rows(db, f"SELECT {COLUMNS} {SOURCE} WHERE p.status <> 'retired' AND NOT {DISMISSED} AND f.qualification IN ('qualified', 'stretch') AND {f.where} "
                     f"ORDER BY f.score DESC, p.id DESC LIMIT :limit", limit=limit, **f.params)
 
 
@@ -99,6 +100,26 @@ def regrade_job(job_id: int, db: Session = Depends(get_db)):
 def retire(job_id: int, db: Session = Depends(get_db)):
     row_or_404(db, Posting, job_id).retired_at = datetime.now(timezone.utc)
     db.commit()
+    return job(job_id, db)
+
+
+@router.post('/jobs/{job_id}/dismiss')
+def dismiss(job_id: int, db: Session = Depends(get_db)):
+    """Uninteresting for me: never recommended again, while the job stays in the statistics."""
+    row_or_404(db, Posting, job_id)
+    if db.get(PostingDismissal, job_id) is None:
+        db.add(PostingDismissal(posting_id=job_id))
+        db.commit()
+    return job(job_id, db)
+
+
+@router.post('/jobs/{job_id}/undismiss')
+def undismiss(job_id: int, db: Session = Depends(get_db)):
+    row_or_404(db, Posting, job_id)
+    dismissal = db.get(PostingDismissal, job_id)
+    if dismissal is not None:
+        db.delete(dismissal)
+        db.commit()
     return job(job_id, db)
 
 

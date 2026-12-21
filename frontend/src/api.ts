@@ -21,7 +21,7 @@ export type Job = {
   seniority: string | null; years_min: number | null; years_max: number | null; education: string | null
   employment_type: string | null; workload: string | null; working_model: string | null
   ad_language: string | null
-  posted_on: string; first_seen: string; last_seen: string; status: Status; sites: string[]
+  posted_on: string; first_seen: string; last_seen: string; status: Status; dismissed: boolean; sites: string[]
   score: number | null; qualification: Qualification | null; level_fit: 'fits' | 'over' | 'under' | null; gaps: string[] | null; matched: string[] | null; missing: string[] | null
   required_coverage: number | null; similarity: number | null; cities: string[] | null; languages: Language[] | null
 }
@@ -144,7 +144,7 @@ export const api = {
   recommendations: (q: JobQuery) => req<Job[]>('GET', `/api/recommendations${qs(q)}`),
   jobs: (q: JobList) => req<{ total: number; jobs: Job[] }>('GET', `/api/jobs${qs(q)}`),
   job: (id: number) => req<JobDetail>('GET', `/api/jobs/${id}`),
-  setStatus: (id: number, action: 'retire' | 'reopen') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),
+  setStatus: (id: number, action: 'retire' | 'reopen' | 'dismiss' | 'undismiss') => req<JobDetail>('POST', `/api/jobs/${id}/${action}`),
   regrade: (id: number) => req<JobDetail & { regraded: { model: boolean; tokens: number } }>('POST', `/api/jobs/${id}/regrade`),
   setCertificationVendor: (id: number, vendor: string | null) => req('PUT', `/api/certifications/${id}/vendor`, { vendor }),
   renameCertificationVendor: (current: string | null, vendor: string | null) => req('PUT', '/api/certifications/vendors', { current, vendor }),

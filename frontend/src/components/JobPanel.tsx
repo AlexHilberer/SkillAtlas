@@ -18,7 +18,7 @@ export function JobPanel({ id, onClose }: { id: number; onClose: () => void }) {
 
 function Content({ j }: { j: JobDetail }) {
   const qc = useQueryClient()
-  const status = useMutation({ mutationFn: (action: 'retire' | 'reopen') => api.setStatus(j.id, action),
+  const status = useMutation({ mutationFn: (action: 'retire' | 'reopen' | 'dismiss' | 'undismiss') => api.setStatus(j.id, action),
     onSuccess: d => { qc.setQueryData(['job', j.id], d); void qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'job' }) } })
   const known = (name: string, value: boolean) => qc.setQueryData<JobDetail>(['job', j.id], d => d && { ...d, skills: d.skills.map(s => s.name === name ? { ...s, known: value } : s) })
   // The chip turns green at once; scores and charts reload once, after the last of several quick adds.
@@ -51,13 +51,16 @@ function Content({ j }: { j: JobDetail }) {
         <p className="text-sm text-muted">{j.company ?? t('Company not named')} · {industryName(j.industry)}</p>
         <h2 className="mt-1 num text-2xl leading-tight md:text-3xl">{j.title}</h2>
         <p className="mt-2 text-sm">{facts(j)}</p>
-        <p className="mt-1 text-sm text-muted">{t('Posted {date}', { date: day(j.posted_on) })}{inactive && <> · <span className="text-unfit-text">{t('Inactive')}</span></>}</p>
+        <p className="mt-1 text-sm text-muted">{t('Posted {date}', { date: day(j.posted_on) })}{inactive && <> · <span className="text-unfit-text">{t('Inactive')}</span></>}{j.dismissed && <> · <span>{t('Not interested')}</span></>}</p>
       </header>
       <div className="mt-5 flex flex-wrap gap-2">
         <SourceLinks sources={j.sources} />
         {inactive
           ? <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('reopen')}><Icon name="undo" className="size-3.5" />{t('Undo')}</button>
           : <button className="btn-light" disabled={status.isPending} title={t('Removes the job from your recommendations. It stays in the statistics.')} onClick={() => status.mutate('retire')}><Icon name="retire" className="size-3.5" />{t('Mark as inactive')}</button>}
+        {j.dismissed
+          ? <button className="btn-light" disabled={status.isPending} onClick={() => status.mutate('undismiss')}><Icon name="undo" className="size-3.5" />{t('Interested again')}</button>
+          : <button className="btn-light" disabled={status.isPending} title={t('Never recommended again. The job stays in the statistics and in the list.')} onClick={() => status.mutate('dismiss')}><Icon name="dismiss" className="size-3.5" />{t('Not interested')}</button>}
         <button className="btn-light" disabled={regrade.isPending} title={t('Reads the ad again: rules, then the model. Values you set stay.')} onClick={() => regrade.mutate()}>
           <Icon name="refresh" className={`size-3.5 ${regrade.isPending ? 'animate-spin' : ''}`} />{regrade.isPending ? t('Regrading…') : t('Regrade')}</button>
       </div>

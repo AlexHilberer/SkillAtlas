@@ -213,6 +213,13 @@ class Posting(Base):
     __table_args__ = (Index('ix_silver_posting_first_seen', 'first_seen'),)
 
 
+class PostingDismissal(Base):
+    """A job marked as uninteresting: never recommended, and the mark follows merges and reposts."""
+    __tablename__ = 'posting_dismissal'
+    posting_id: Mapped[int] = fk('silver_posting.id', primary_key=True)
+    dismissed_at: Mapped[datetime] = timestamp(server_default=func.now())
+
+
 class PostingSource(Base):
     __tablename__ = 'silver_posting_source'
     bronze_id: Mapped[int] = fk('bronze_posting.id', primary_key=True)

@@ -99,6 +99,19 @@ def test_retired_job_stays_retired_and_leaves_only_the_recommendations(client, d
     assert client.post(f'/api/jobs/{job["id"]}/reopen').json()['status'] == 'open'
 
 
+def test_a_job_marked_as_uninteresting_is_not_recommended_but_stays_in_the_list(client, db):
+    _qualify_for_everything(db)
+    job = client.get('/api/recommendations').json()[0]
+    assert client.post(f'/api/jobs/{job["id"]}/dismiss').json()['dismissed'] is True
+    assert job['id'] not in [j['id'] for j in client.get('/api/recommendations').json()]
+    listed = {j['id']: j for j in client.get('/api/jobs').json()['jobs']}
+    assert listed[job['id']]['dismissed'] is True and client.get('/api/overview').json()['kpis']['jobs'] == 2
+    assert list(listed)[-1] == job['id'], 'it sorts after the jobs that are still interesting'
+    assert client.post(f'/api/jobs/{job["id"]}/dismiss').status_code == 200, 'marking twice is harmless'
+    assert client.post(f'/api/jobs/{job["id"]}/undismiss').json()['dismissed'] is False
+    assert job['id'] in [j['id'] for j in client.get('/api/recommendations').json()]
+
+
 def test_job_goes_offline_30_days_after_it_was_last_seen(client, db):
     posting = db.scalar(select(Posting).order_by(Posting.id))
     posting.last_seen = datetime.now(timezone.utc) - timedelta(days=31)

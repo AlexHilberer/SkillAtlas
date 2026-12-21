@@ -35,14 +35,14 @@ export function JobTable({ filter }: { filter: JobQuery & SelectionQuery }) {
             <tbody>{d.jobs.map(j => (
               <tr key={j.id} className="cursor-pointer hover:bg-surface-2" onClick={() => change({ job: j.id })}>
                 <td className="w-14 !py-1.5"><Score score={j.score} size="sm" /></td>
-                <td className="min-w-56"><button className="text-left font-medium hover:underline" onClick={e => { e.stopPropagation(); change({ job: j.id }) }}>{j.title}</button>{j.status === 'retired' && <span className="ml-2 text-xs text-unfit-text">{t('Inactive')}</span>}</td>
+                <td className="min-w-56"><button className="text-left font-medium hover:underline" onClick={e => { e.stopPropagation(); change({ job: j.id }) }}>{j.title}</button>{j.status === 'retired' && <span className="ml-2 text-xs text-unfit-text">{t('Inactive')}</span>}{j.dismissed && <span className="ml-2 text-xs text-muted">{t('Not interested')}</span>}</td>
                 <td className="min-w-36">{j.company ?? '–'}</td><td className="min-w-32">{industryName(j.industry)}</td><td>{place(j)}</td><td className="whitespace-nowrap">{day(j.posted_on)}</td>
                 <td>{j.sites.map(siteName).join(', ')}</td>
                 <td><QualificationBadge value={j.qualification} />{levelNote(j) && <span className="sub mt-1 block whitespace-nowrap">{levelNote(j)}</span>}</td></tr>))}</tbody></table></div>
           <ul className="divide-y divide-line md:hidden">{d.jobs.map(j => (
             <li key={j.id}><button className="flex w-full items-start gap-3 py-3 text-left" onClick={() => change({ job: j.id })}>
               <Score score={j.score} size="sm" />
-              <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{j.title}{j.status === 'retired' && <span className="ml-2 text-xs text-unfit-text">{t('Inactive')}</span>}</span>
+              <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{j.title}{j.status === 'retired' && <span className="ml-2 text-xs text-unfit-text">{t('Inactive')}</span>}{j.dismissed && <span className="ml-2 text-xs text-muted">{t('Not interested')}</span>}</span>
                 <span className="mt-0.5 block text-sm text-muted">{j.company ?? '–'} · {industryName(j.industry)}</span>
                 <span className="mt-0.5 block text-xs text-muted">{place(j)} · {day(j.posted_on)}</span>
                 <span className="mt-1.5 flex flex-wrap items-center gap-2"><QualificationBadge value={j.qualification} />{levelNote(j) && <span className="sub">{levelNote(j)}</span>}</span></span>
