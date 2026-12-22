@@ -22,8 +22,12 @@ def no_models(monkeypatch):
     monkeypatch.setattr(type(get_settings()), 'models_enabled', property(lambda self: False))
 
 
+def own_text(site, n):
+    return ' '.join(f'{site}{n}wort{i}' for i in range(40))
+
+
 def add(db, site, n, **kw):
-    scrape.store(db, site, row(site, n, **{'company': f'Firma {n}', **kw}))
+    scrape.store(db, site, row(site, n, **{'company': f'Firma {n}', 'description': own_text(site, n), **kw}))
     db.commit()
 
 
@@ -78,7 +82,7 @@ def test_a_run_processes_what_the_fast_boards_found(db, monkeypatch):
 def test_lanes_and_passes_that_touch_the_same_rows_do_not_deadlock(db, monkeypatch):
     import random
     monkeypatch.setattr(get_settings(), 'processing_interval_seconds', 0)
-    rows = {site: [row(site, n, company=f'Firma {n}') for n in range(80)] for site in ('indeed', 'glassdoor')}
+    rows = {site: [row(site, n, company=f'Firma {n}', description=own_text(site, n)) for n in range(80)] for site in ('indeed', 'glassdoor')}
     shuffler = random.Random(7)
 
     def fetch(site, *a):
