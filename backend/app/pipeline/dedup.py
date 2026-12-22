@@ -20,6 +20,7 @@ COMMIT_EVERY = 50
 UNKNOWN_VALUE = re.compile('unbekannt|unknown', re.I)  # Glassdoor's way to say that it has no value
 SAME_TEXT = 0.8
 MAYBE_SAME_TEXT = 0.5
+CLEAR_DUPLICATE_TEXT = 0.9
 SAME_TITLE = 85
 SAME_MEANING = 0.95
 TRANSLATION_MEANING = 0.7
@@ -164,7 +165,21 @@ def merge_same_title(db) -> dict:
                                score=similarity(keep.minhash, other.minhash))
                 merged += 1
         db.flush()
-    return {'merged_by_title': merged}
+    return {'merged_by_title': merged + _merge_reposts_at_other_companies(db)}
+
+
+def _merge_reposts_at_other_companies(db) -> int:
+    """The same title and an almost equal text under another company name (a subsidiary or an agency) is the same job."""
+    merged = 0
+    for pair in db.scalars(select(DuplicateCandidate).where(DuplicateCandidate.status == 'pending',
+                                                            DuplicateCandidate.text_similarity >= CLEAR_DUPLICATE_TEXT)).all():
+        first, second = db.get(Posting, pair.posting_a), db.get(Posting, pair.posting_b)
+        if first and second and first.title_key == second.title_key and first.retired_at is None and second.retired_at is None:
+            keep, drop = sorted((first, second), key=lambda posting: posting.id)
+            merge_postings(db, keep=keep, drop=drop, rule='title_company', score=pair.text_similarity)
+            merged += 1
+        db.flush()
+    return merged
 
 
 def _same_text_at_other_companies(db, company, city, key: str, signature) -> list[tuple[int, float]]:

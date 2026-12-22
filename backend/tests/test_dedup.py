@@ -281,3 +281,12 @@ def test_a_repost_of_an_uninteresting_job_is_uninteresting_too(db):
     assert jobs(db, ('indeed', payload(2, description=reworded()))) == 2
     newest = db.scalars(select(Posting).order_by(Posting.id.desc())).first()
     assert db.get(PostingDismissal, newest.id) is not None
+
+
+def test_a_near_equal_text_under_another_company_name_is_merged_by_the_sweep(db):
+    from app.models import DuplicateCandidate
+    assert jobs(db, ('indeed', payload()), ('indeed', payload(2, company='Muster Daten GmbH Deutschland'))) == 2
+    assert db.scalar(select(func.count()).select_from(DuplicateCandidate)) == 1, 'noticed as a candidate when stored'
+    assert merge_same_title(db)['merged_by_title'] == 1
+    assert db.scalar(select(func.count()).select_from(Posting)) == 1
+    assert db.scalar(select(func.count()).select_from(DuplicateCandidate)) == 0
