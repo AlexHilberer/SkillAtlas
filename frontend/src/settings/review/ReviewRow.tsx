@@ -9,11 +9,6 @@ import { reason } from './hints'
 
 export type Choice = { key: string; label: string; run: () => Promise<unknown> }
 
-const NAMES: Record<string, () => string> = {
-  accept: () => t('Recommended: accept'), reject: () => t('Recommended: ignore'), unsure: () => t('No clear recommendation'),
-  on_topic: () => t('Recommended: keep'), off_topic: () => t('Recommended: hide'), same: () => t('Recommended: same job'), different: () => t('Recommended: different jobs'),
-}
-
 /** One case of the review. The recommended choice is the filled button, the others are quiet. */
 export function ReviewRow({ title, meta, hint, choices, sources = [], detail, before }: {
   title: ReactNode; meta?: ReactNode; hint?: Hint; choices: Choice[]; sources?: Source[]; detail?: () => ReactNode; before?: ReactNode
@@ -29,7 +24,7 @@ export function ReviewRow({ title, meta, hint, choices, sources = [], detail, be
         <div className="min-w-0">
           <p className="break-words text-sm font-medium">{title}</p>
           {meta && <p className="sub">{meta}</p>}
-          {hint && <p className="sub mt-1"><span className="chip mr-2">{(NAMES[hint.action] ?? NAMES.unsure)()}</span>{reason(hint)}</p>}
+          {hint && <p className="sub mt-1">{reason(hint)}</p>}
           {before && <div className="mt-2 flex flex-wrap gap-2">{before}</div>}
         </div>
         <div className="flex shrink-0 gap-2 whitespace-nowrap sm:justify-end">

@@ -47,8 +47,6 @@ export const DE_SETTINGS: Record<string, string> = {
   ', in {language}': ', auf {language}', '{p}% same wording': '{p} % gleicher Wortlaut', ', {p}% same meaning': ', {p} % gleiche Bedeutung',
   'Same job': 'Gleicher Job', 'Different jobs': 'Verschiedene Jobs',
   // Review rows
-  'Recommended: accept': 'Empfehlung: akzeptieren', 'Recommended: ignore': 'Empfehlung: ignorieren', 'No clear recommendation': 'Keine klare Empfehlung',
-  'Recommended: keep': 'Empfehlung: behalten', 'Recommended: hide': 'Empfehlung: ausblenden', 'Recommended: same job': 'Empfehlung: gleicher Job', 'Recommended: different jobs': 'Empfehlung: verschiedene Jobs',
   Details: 'Details', 'Only here:': 'Nur hier:',
   'Found in {n} ads, the model is {p}% sure.': 'In {n} Anzeigen gefunden, das Modell ist zu {p} % sicher.', 'Found in only {n} ads.': 'Nur in {n} Anzeigen gefunden.',
   'Found in only {n} ad.': 'Nur in {n} Anzeige gefunden.', 'Found in {n} ads.': 'In {n} Anzeigen gefunden.',
