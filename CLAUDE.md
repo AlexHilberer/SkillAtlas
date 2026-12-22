@@ -220,8 +220,8 @@ Bias: caution over speed. For trivial tasks, use judgment.
   **Result:** Separate jobs at one company reach 0.98. The title must match too.
 - **Approach:** Temporary tables in migrations.
   **Result:** The production role may not create them.
-- **Approach:** Session-level advisory locks.
-  **Result:** They survive in the connection pool. Use `pg_advisory_xact_lock`.
+- **Approach:** `pg_advisory_xact_lock` for the daily run.
+  **Result:** It keeps a transaction open for hours ("idle in transaction"), which blocks index builds and autovacuum. `run_lock` takes a session-level lock on an AUTOCOMMIT connection and unlocks it explicitly, because the pool would keep it. The scraper commits its read sessions before it waits.
 
 ### Workarounds
 

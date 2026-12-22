@@ -1,6 +1,6 @@
 import psycopg
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app import db as database
@@ -121,3 +121,16 @@ def test_a_step_of_the_run_is_done_again_after_an_outage(db, monkeypatch, waited
     monkeypatch.setattr(daily, 'purge', purge)
     assert daily.run_daily(get_settings()) == 'ok'
     assert len(calls) == 2 and len(waited) == 1
+
+
+def test_the_run_lock_is_exclusive_and_holds_no_transaction_open():
+    from app.pipeline.run import run_lock
+    with run_lock() as first:
+        assert first
+        with run_lock() as second:
+            assert not second
+        with database.engine().connect() as conn:
+            idle = conn.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND state = 'idle in transaction'"))
+        assert idle == 0, 'the lock must not keep a transaction open'
+    with run_lock() as again:
+        assert again, 'the lock is free again after the run'

@@ -43,6 +43,7 @@ def scrape(db, settings, run_id: int, backfill_days: int | None = None, fetch_on
     locations = db.scalars(select(SearchLocation).where(SearchLocation.enabled).order_by(SearchLocation.id)).all()
     for item in (*roles, *locations):
         db.expunge(item)  # the lanes only read them, each with a session of its own
+    db.commit()  # no transaction stays open while the lanes run for hours
     pairs = [(role, location) for location in locations for role in roles]
     # A board searches a term at a place only if both chose it.
     lanes = {site: [Turn(site, *pair) for pair in pairs if site in pair[0].sites and site in pair[1].sites] for site in SITES if sites is None or site in sites}
@@ -86,6 +87,7 @@ def _drive(db, site: str, turns: list, settings, run_id: int, backfill_days: int
             if not turns:
                 break
             turn = turns.pop(0)
+            db.commit()  # the wait must not hold a transaction open
             _sleep_until(ready_at, stop)
             if stop.is_set():
                 break

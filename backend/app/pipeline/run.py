@@ -1,5 +1,6 @@
 """The daily run. Every step commits on its own, so a failed run continues where it stopped the next time."""
 import logging
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from sqlalchemy import select, text, update
@@ -16,11 +17,27 @@ log = logging.getLogger('app.run')
 LOCK_ID = 715001
 
 
+@contextmanager
+def run_lock():
+    """Yields whether this process got the lock. It is held on a connection without a transaction, so that it blocks no vacuum or index build."""
+    lock = engine().connect().execution_options(isolation_level='AUTOCOMMIT')
+    got = False
+    try:
+        got = bool(lock.scalar(text('SELECT pg_try_advisory_lock(:id)'), {'id': LOCK_ID}))
+        yield got
+    finally:
+        try:
+            if got:
+                lock.scalar(text('SELECT pg_advisory_unlock(:id)'), {'id': LOCK_ID})
+            lock.close()
+        except DBAPIError:  # the connection died with the database, and the lock with it
+            log.warning('the lock connection was lost')
+
+
 def run_daily(settings, with_scrape: bool = True, backfill_days: int | None = None, sites: tuple[str, ...] | None = None) -> str:
     """Returns the status: ok, partial (some searches failed), failed, or locked (another run is active)."""
-    lock = engine().connect()
-    try:
-        if not lock.scalar(text('SELECT pg_try_advisory_xact_lock(:id)'), {'id': LOCK_ID}):
+    with run_lock() as got:
+        if not got:
             log.warning('another run is active')
             return 'locked'
         db = SessionLocal()
@@ -28,11 +45,6 @@ def run_daily(settings, with_scrape: bool = True, backfill_days: int | None = No
             return _run(db, settings, with_scrape, backfill_days, sites)
         finally:
             db.close()
-    finally:
-        try:
-            lock.close()
-        except DBAPIError:  # the connection died with the database, and the lock with it
-            log.warning('the lock connection was lost')
 
 
 def _run(db, settings, with_scrape: bool, backfill_days: int | None, sites: tuple[str, ...] | None) -> str:
