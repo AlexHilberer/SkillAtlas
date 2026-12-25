@@ -147,6 +147,6 @@ def _store_sparse_verdict(db, posting: Posting, verdict: dict, counts: dict) -> 
     db.add(decision)
     counts['sparse_terms_judged'] += 1
     if verdict['confidence'] >= AUTO_APPLY:
-        apply_decision(db, decision, careful=False)
+        apply_decision(db, decision)
         counts['sparse_new_skills'] += 1
     db.flush()

@@ -39,7 +39,7 @@ def fake(monkeypatch):
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'levels': lambda i: {'level': 'lead', 'confidence': sure},
-            'requirements': lambda i: {'term': 'Zorblax' if 'Zorblax' in i['text'] else 'nothing', 'canonical': 'Zorblax', 'kind': 'tool',
+            'requirements': lambda i: {'term': 'Zorblax Analyse' if 'Zorblax Analyse' in i['text'] else 'nothing', 'canonical': 'Zorblax Analyse', 'kind': 'tool',
                                        'category': 'bi', 'confidence': state.confidence},
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
@@ -68,10 +68,10 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
 
 
 def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
-    fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python\n* Kenntnisse in Zorblax')]
+    fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python\n* Kenntnisse in Zorblax Analyse')]
     daily.run_daily(get_settings())
     db.expire_all()
-    assert asked(fake, 'requirements') == [['Data Analyst']] and skills_of(db, 'Zorblax') == 1
+    assert asked(fake, 'requirements') == [['Data Analyst']] and skills_of(db, 'Zorblax Analyse') == 1
     daily.run_daily(get_settings())
     assert len(asked(fake, 'requirements')) == 1
 
@@ -83,7 +83,7 @@ def test_sparse_term_that_is_not_in_the_text_is_ignored(db, fake):
     daily.run_daily(get_settings())
     posting = db.scalar(select(Posting))
     counts = {'sparse_terms_judged': 0, 'sparse_new_skills': 0}
-    _store_sparse_verdict(db, posting, {'term': 'Zorblax', 'canonical': 'Zorblax', 'kind': 'tool', 'category': 'bi', 'confidence': 0.99}, counts)
+    _store_sparse_verdict(db, posting, {'term': 'Zorblax Analyse', 'canonical': 'Zorblax Analyse', 'kind': 'tool', 'category': 'bi', 'confidence': 0.99}, counts)
     assert counts['sparse_terms_judged'] == 0
 
 
