@@ -56,11 +56,15 @@ def importance(line: Line, position: int = 0) -> str:
 def extract_skills(lines: list[Line], matcher: Matcher) -> dict[int, str]:
     """skill id -> highest importance. Benefits and company presentation do not describe the job."""
     found: dict[int, str] = {}
+    # Without a requirements section nothing separates the wish list from the tasks, so everything named is required.
+    unsectioned = not any(line.section == 'requirements' for line in lines)
     for line in lines:
         if line.section in ('benefits', 'about'):
             continue
         for skill_id, position in matcher.find(line.text).items():
             level = importance(line, position)
+            if unsectioned and level == 'unspecified':
+                level = 'required'
             if RANK[level] > RANK.get(found.get(skill_id), 0):
                 found[skill_id] = level
     return found

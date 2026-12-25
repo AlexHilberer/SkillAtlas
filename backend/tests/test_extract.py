@@ -183,3 +183,42 @@ Wir suchen Verstärkung.
 def test_bare_adjectives_need_another_skill_in_the_line(db):
     _, skills, _ = process(db, 'We build analytical tools.\n\nThe HR teams use them.\n\n* Experience with Python is required.')
     assert 'Analytical Thinking' not in skills and 'Human Resources' not in skills
+
+
+def test_bold_words_on_their_own_lines_stay_part_of_the_bullet(db):
+    text = """# Test Engineer
+
+**Mandatory Requirements**
+
+* At least
+  **7 years of relevant experience**
+  in software testing.
+* Knowledge of
+  **Jira and Docker**
+  .
+* Experience with
+  **Linux**
+  and
+  **Kubernetes**
+  is required.
+
+**Our offer**
+
+* Free coffee
+"""
+    _, skills, _ = process(db, text, title='Test Engineer')
+    assert {skills.get(name) for name in ('Docker', 'Linux', 'Kubernetes')} == {'required'}
+
+
+def test_ad_without_requirements_section_counts_named_skills_as_required(db):
+    text = """# Analyst
+
+Perform analysis of statements.
+
+* Degree in finance, 3 years of Python and SQL.
+* Excellent communication skills, a good team player.
+* Knowledge of Docker is a plus.
+"""
+    _, skills, _ = process(db, text, title='Analyst')
+    assert (skills['Python'], skills['SQL'], skills['Communication'], skills['Teamwork']) == ('required',) * 4
+    assert skills['Docker'] == 'preferred'

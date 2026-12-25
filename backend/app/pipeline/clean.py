@@ -61,12 +61,26 @@ def plain(line: str) -> str:
     return re.sub(r'\*\*|__|^[#>\s]+|(?<!\w)[*_]|[*_](?!\w)', '', line).strip()
 
 
+BULLET = re.compile(r'\s*([*+\-•·▪–✓✔]|\d+[.)])\s+')
+
+
+def join_continuations(text: str) -> list[str]:
+    """Boards put bold words of a bullet on indented lines of their own. They belong to the bullet, not to a heading."""
+    joined: list[str] = []
+    for raw in text.split('\n'):
+        if joined and BULLET.match(joined[-1]) and re.match(r'\s+\S', raw) and not BULLET.match(raw):
+            joined[-1] += ' ' + raw.strip()
+        else:
+            joined.append(raw)
+    return joined
+
+
 def parse_lines(text: str) -> list[Line]:
     """Assigns every line to a section by the last heading above it."""
     lines, section, preferred = [], 'other', False
-    for raw in text.split('\n'):
-        bullet = bool(re.match(r'\s*([*+\-•·▪–✓✔]|\d+[.)])\s+', raw))
-        content = plain(re.sub(r'^\s*([*+\-•·▪–✓✔]|\d+[.)])\s+', '', raw) if bullet else raw)
+    for raw in join_continuations(text):
+        bullet = bool(BULLET.match(raw))
+        content = plain(BULLET.sub('', raw, count=1) if bullet else raw)
         if not re.search(r'\w', content):
             continue
         if not bullet:

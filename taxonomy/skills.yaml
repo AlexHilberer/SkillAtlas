@@ -91,6 +91,11 @@ technical:
   - Administrative Support | Sekretariatsaufgaben | Sekretariat | secrétariat | Office Management | Büromanagement | Büroorganisation
   - Supply chain management | Supply Chain | Lieferkette | Logistik | logistique
   - User Research | UX Research | Nutzerforschung | recherche utilisateur
+  - Due Diligence
+  - Private Equity | PE funds
+  - Corporate Finance | Unternehmensfinanzierung
+  - Credit Analysis | Kreditanalyse | analyse de crédit | credit risk analysis
+  - ~M&A | Mergers and Acquisitions | Mergers & Acquisitions
 tool:
   - Microsoft Azure | Azure
   - AWS | Amazon Web Services
@@ -285,6 +290,7 @@ tool:
   - n8n
   - CUDA
   - ROS | ROS2
+  - Microsoft Office | MS Office | Office-Paket | pack Office | suite Office | Office suite
 methodology:
   - Agile | agiles Arbeiten | agile Methoden | agile Methodiken | agilen Methoden | agilen Umfeld | méthodes agiles | méthodologies agiles
   - Scrum
@@ -352,12 +358,12 @@ methodology:
   - Troubleshooting | Fehleranalyse | Fehlersuche | dépannage
   - Security Clearance | Sicherheitsüberprüfung | habilitation de sécurité
 soft:
-  - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate
-  - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe
-  - Leadership | Führungskompetenz | Führungserfahrung | leadership skills
+  - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate | compétences relationnelles | aisance relationnelle | sens relationnel | aisance avec les interlocuteurs | compétences rédactionnelles | Ausdrucksvermögen | verbal and written | oral and written
+  - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe | sens du travail en équipe | aptitude au travail en équipe | team spirit
+  - Leadership | Führungskompetenz | Führungserfahrung | leadership skills | fédérer | capacité à fédérer | people management | Mitarbeiterführung | encadrement d'équipe
   - Problem Solving | Problemlösungskompetenz | problem-solving | Problemlösungsfähigkeit | lösungsorientiert | résolution de problèmes | problem solver | Problemlöser | solution-oriented | solution oriented | solution-focused
-  - Analytical Thinking | analytisches Denken | analytische Fähigkeiten | analytical skills | analytische Denkweise | analytical mindset | esprit d'analyse | esprit analytique | ~analytical | analytisches Denkvermögen | analytische Kompetenz | capacité d'analyse
-  - Independence | Eigenverantwortung | selbstständige Arbeitsweise | selbständige Arbeitsweise | eigenverantwortlich | eigenverantwortliches Arbeiten | Eigeninitiative | autonomie | autonome | self-driven | work independently | independently | autonomously | work autonomously | eigenständig | eigenständige Arbeitsweise | selbstständig | selbständig
+  - Analytical Thinking | analytisches Denken | analytische Fähigkeiten | analytical skills | analytische Denkweise | analytical mindset | esprit d'analyse | esprit analytique | ~analytical | analytisches Denkvermögen | analytische Kompetenz | capacité d'analyse | analytical mind | analytischer Verstand | analytisches Vorgehen | logisches Denken | logical thinking | esprit de synthèse | esprit logique | sens analytique
+  - Independence | Eigenverantwortung | selbstständige Arbeitsweise | selbständige Arbeitsweise | eigenverantwortlich | eigenverantwortliches Arbeiten | Eigeninitiative | autonomie | autonome | self-driven | work independently | independently | autonomously | work autonomously | eigenständig | eigenständige Arbeitsweise | selbstständig | selbständig | travailler de manière autonome | travail autonome | selbstständiges Arbeiten | selbständiges Arbeiten | eigenständiges Arbeiten | selbstständiges | selbständiges
   - Structured Working | strukturierte Arbeitsweise | strukturiert | strukturierte | rigueur | structured approach | structured way of working | strukturierte Vorgehensweise | systematische Arbeitsweise | méthodique | well-structured
   - Customer Focus | Kundenorientierung | kundenorientiert | customer-oriented | orientation client | customer-centric | customer centricity | Kundenfokus | kundenzentriert
   - Stakeholder Management | Stakeholder-Management | stakeholder engagement | stakeholder communication
@@ -371,14 +377,14 @@ soft:
   - Attention to Detail | detail-oriented | detail oriented | detailorientiert | Liebe zum Detail | Sorgfalt | sorgfältige Arbeitsweise | sorgfältig | Genauigkeit | sens du détail | minutie | rigorous | rigoureux
   - Organizational skills | organisational skills | Organisationsfähigkeit | Organisationsgeschick | organisatorische Fähigkeiten | organisatorisches Geschick | sens de l'organisation | esprit d'organisation | well organised | well organized
   - Team orientation | team-oriented | team oriented | teamorientiert | teamorientiertes Denken | teamorientiertes Arbeiten
-  - Time Management | Zeitmanagement | gestion du temps | prioritisation | prioritization | Priorisierung | meet deadlines | Termintreue
+  - Time Management | Zeitmanagement | gestion du temps | prioritisation | prioritization | Priorisierung | meet deadlines | Termintreue | prioritise | prioritize | prioriser | priorisieren | multitasking | multi-tasking | plusieurs sujets en parallèle | plusieurs projets en parallèle | mehrere Projekte parallel | manage multiple
   - ~Initiative | proactive | proactively | pro-active | proaktiv | proactif | proactivité | take initiative | Initiative ergreifen
   - Adaptability | adaptable | Anpassungsfähigkeit | adaptabilité | ability to adapt | Veränderungsbereitschaft
-  - Resilience | resilient | Belastbarkeit | belastbar | stress resistance | Stressresistenz | stressresistent | work under pressure | Arbeiten unter Druck | résistance au stress
+  - Resilience | resilient | Belastbarkeit | belastbar | stress resistance | Stressresistenz | stressresistent | work under pressure | Arbeiten unter Druck | résistance au stress | rythme soutenu | sang-froid | gérer le stress | gestion du stress | Stressbewältigung | handle pressure
   - Decision Making | decision-making | Entscheidungsfreude | Entscheidungsfähigkeit | Entscheidungsstärke | prise de décision
   - Self-Confidence | sicheres Auftreten | selbstsicheres Auftreten | professionelles Auftreten | gewinnendes Auftreten | self-confident | assertive | durchsetzungsstark | Durchsetzungsvermögen
   - Service Orientation | Serviceorientierung | serviceorientiert | Servicegedanke | Dienstleistungsorientierung | service-oriented | service-minded | service mindset | sens du service
-  - Result Orientation | results-oriented | result-oriented | results-driven | Ergebnisorientierung | ergebnisorientiert | resultatorientiert | zielorientiert | orienté résultats
+  - Result Orientation | results-oriented | result-oriented | results-driven | Ergebnisorientierung | ergebnisorientiert | resultatorientiert | zielorientiert | orienté résultats | result oriented | axé sur les résultats | orientation résultats
   - Intercultural Skills | intercultural | interkulturelle Kompetenz | interkulturell | multicultural environment | multicultural teams | multikulturelles Umfeld | multikulturellen Teams | interculturel | international environment | internationales Umfeld | environnement international
   - Discretion | Diskretion | Confidentiality | Vertraulichkeit | Verschwiegenheit | discrétion | confidentialité
   - Negotiation skills | Verhandlungsgeschick | negotiating | negotiation | Verhandlungsführung | Verhandlungssicherheit | négociation
@@ -386,3 +392,6 @@ soft:
   - Sense of Responsibility | Verantwortungsbewusstsein | verantwortungsbewusst | sense of responsibility | sens des responsabilités | Verantwortungsbereitschaft
   - Willingness to Travel | Reisebereitschaft | Reisetätigkeit | ready to travel | déplacements professionnels
   - Driving Licence | Führerschein | driving license | permis de conduire
+  - Pragmatism | pragmatic | pragmatisch | pragmatique | approche pragmatique
+  - Knowledge Sharing | Wissenstransfer | Know-how-Transfer | share knowledge | spread knowledge | partage de connaissances | partage des connaissances
+  - Motivation | self-motivated | highly motivated | motivated | motivierte | motivierter | motivé | motivée
