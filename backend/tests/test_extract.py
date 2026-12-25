@@ -139,3 +139,47 @@ def test_company_names_decide_the_industry():
     assert industry_from_name('ING') == 'Finance & Banking' and industry_from_name('Engineering AG') is None
     assert industry_from_name('Amazon EU Sarl - A84') == 'Retail & E-Commerce'
     assert industry_from_name('Amazon Logistik Zweibruecken-Contwig GmbH') == 'Transport & Logistics'
+
+
+def test_unusual_headings_and_soft_skills_count_as_required(db):
+    text = """# Risk Analyst
+
+We handle risk for funds.
+
+**We're looking for someone who:**
+
+* Is curious, collaborative and proactive.
+* Brings strong analytical, problem-solving and communication skills.
+* Works with attention to detail and can work autonomously.
+* Knows financial markets, IFRS and fund accounting.
+
+**What we offer**
+
+* Flexible hours and a team that values collaboration.
+"""
+    _, skills, _ = process(db, text, title='Risk Analyst')
+    expected = ['Willingness to Learn', 'Collaboration', 'Initiative', 'Analytical Thinking', 'Problem Solving', 'Communication',
+                'Attention to Detail', 'Independence', 'Financial Markets', 'IFRS', 'Fund Accounting']
+    assert {name: skills.get(name) for name in expected} == dict.fromkeys(expected, 'required')
+
+
+def test_german_soft_skills_and_domain_terms(db):
+    text = """# Sachbearbeiter
+
+Wir suchen Verstärkung.
+
+## Dein Profil
+
+* Du hast teamorientiertes Denken, sicheres Auftreten und Organisationsgeschick.
+* Du arbeitest sorgfältig, belastbar und serviceorientiert.
+* Du bringst Kenntnisse in Buchhaltung, Controlling und Vertragsmanagement mit.
+"""
+    _, skills, _ = process(db, text, title='Sachbearbeiter')
+    expected = ['Team orientation', 'Self-Confidence', 'Organizational skills', 'Attention to Detail', 'Resilience',
+                'Service Orientation', 'Financial Accounting', 'Controlling', 'Contract Management']
+    assert {name: skills.get(name) for name in expected} == dict.fromkeys(expected, 'required')
+
+
+def test_bare_adjectives_need_another_skill_in_the_line(db):
+    _, skills, _ = process(db, 'We build analytical tools.\n\nThe HR teams use them.\n\n* Experience with Python is required.')
+    assert 'Analytical Thinking' not in skills and 'Human Resources' not in skills

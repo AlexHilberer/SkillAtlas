@@ -85,7 +85,7 @@ def parse_lines(text: str) -> list[Line]:
 
 
 def _heading_section(content: str, marked: bool, intro: bool) -> str | None:
-    if len(content) > (90 if marked or intro else 45) or (not marked and content.endswith(('.', ',', ';'))):
+    if len(content) > (120 if intro else 90 if marked else 45) or (not marked and content.endswith(('.', ',', ';'))):
         return None
     return next((s for s in load('cues')['sections'] if cue('sections', s).search(content)),
                 'other' if marked and len(content) < 60 else None)

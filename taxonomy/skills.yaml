@@ -74,6 +74,23 @@ technical:
   - Cryptography | Kryptographie
   - Identity and Access Management | IAM
   - Cybersecurity | Cyber Security | IT-Sicherheit | IT Security | cybersécurité
+  - Financial Markets | financial market | Finanzmärkte | Finanzmarkt | marchés financiers | Capital Markets | Kapitalmärkte
+  - Financial Modelling | Financial Modeling | Finanzmodellierung | modélisation financière
+  - Financial Accounting | Accounting | Buchhaltung | Buchführung | Bilanzierung | comptabilité | Bookkeeping | accounting principles
+  - Fund Accounting | Fondsbuchhaltung | investment fund accounting | comptabilité des fonds
+  - IFRS | ~HGB | International Financial Reporting Standards
+  - Financial Reporting | Finanzberichterstattung | Finanzreporting | reporting financier | Financial Statements | Jahresabschluss | Jahresabschlüsse | états financiers
+  - Controlling | contrôle de gestion
+  - Valuation | Valuations | Unternehmensbewertung | valorisation
+  - Procurement | Einkauf | Beschaffung | achats | Purchasing
+  - Customer Support | Kundensupport | Customer Service | Kundenservice | service client | Helpdesk | Service Desk | First Level Support | Second Level Support | 1st Level Support | 2nd Level Support
+  - ~Sales | Vertrieb | ventes
+  - ~Marketing
+  - Human Resources | ~HR | Personalwesen | Personalmanagement | ressources humaines | Talent Acquisition
+  - Payroll | Lohnbuchhaltung | Entgeltabrechnung | Gehaltsabrechnung | Lohn- und Gehaltsabrechnung | paie
+  - Administrative Support | Sekretariatsaufgaben | Sekretariat | secrétariat | Office Management | Büromanagement | Büroorganisation
+  - Supply chain management | Supply Chain | Lieferkette | Logistik | logistique
+  - User Research | UX Research | Nutzerforschung | recherche utilisateur
 tool:
   - Microsoft Azure | Azure
   - AWS | Amazon Web Services
@@ -316,24 +333,56 @@ methodology:
   - Data Analysis | Datenanalyse | Data Analytics | Datenanalysen | analyse de données
   - Feature Engineering
   - Requirements Engineering | Anforderungsanalyse | Requirements Analysis | Anforderungsmanagement
-  - Project Management | Projektmanagement | gestion de projet
+  - Project Management | Projektmanagement | gestion de projet | Projektleitung | Projektsteuerung | Projektkoordination | project coordination | gestion de projets
   - Software Architecture | Softwarearchitektur | Software-Architektur
   - High Availability | Hochverfügbarkeit | haute disponibilité
   - ISO 27001
   - Zero Trust
+  - Risk Management | Risikomanagement | Risk Analysis | Risikoanalyse | Risikoanalysen | Risk Assessment | Risikobewertung | gestion des risques
+  - Compliance | Regulatory Compliance | regulatorische Anforderungen | regulatory requirements | Regulatorik | conformité réglementaire
+  - Auditing | Audit | Internal Audit | Interne Revision | Wirtschaftsprüfung | audit interne
+  - Contract Management | Vertragsmanagement | Vertragsgestaltung | Claim Management | Nachtragsmanagement | gestion des contrats
+  - Business Analysis | Business Analyse | analyse métier
+  - Business Process Management | business processes | Geschäftsprozesse | Prozessoptimierung | process improvement | process optimisation | processus métier
+  - Change management | Change-Management | Veränderungsmanagement
+  - Quality Assurance | Quality Management | Qualitätsmanagement | gestion de la qualité
+  - Product Management | Produktmanagement | gestion de produit
+  - Forecasting | Forecasts | forecast | Prognose | Prognosen | prévisions
+  - ~Reporting | Berichtswesen
+  - Troubleshooting | Fehleranalyse | Fehlersuche | dépannage
+  - Security Clearance | Sicherheitsüberprüfung | habilitation de sécurité
 soft:
-  - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication
-  - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe
+  - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate
+  - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe
   - Leadership | Führungskompetenz | Führungserfahrung | leadership skills
-  - Problem Solving | Problemlösungskompetenz | problem-solving | Problemlösungsfähigkeit | lösungsorientiert | résolution de problèmes
-  - Analytical Thinking | analytisches Denken | analytische Fähigkeiten | analytical skills | analytische Denkweise | analytical mindset | esprit d'analyse | esprit analytique
-  - Independence | Eigenverantwortung | selbstständige Arbeitsweise | selbständige Arbeitsweise | eigenverantwortlich | eigenverantwortliches Arbeiten | Eigeninitiative | autonomie | autonome | self-driven | work independently
-  - Structured Working | strukturierte Arbeitsweise | strukturiert | strukturierte | rigueur
-  - Customer Focus | Kundenorientierung | kundenorientiert | customer-oriented | orientation client
-  - Stakeholder Management
+  - Problem Solving | Problemlösungskompetenz | problem-solving | Problemlösungsfähigkeit | lösungsorientiert | résolution de problèmes | problem solver | Problemlöser | solution-oriented | solution oriented | solution-focused
+  - Analytical Thinking | analytisches Denken | analytische Fähigkeiten | analytical skills | analytische Denkweise | analytical mindset | esprit d'analyse | esprit analytique | ~analytical | analytisches Denkvermögen | analytische Kompetenz | capacité d'analyse
+  - Independence | Eigenverantwortung | selbstständige Arbeitsweise | selbständige Arbeitsweise | eigenverantwortlich | eigenverantwortliches Arbeiten | Eigeninitiative | autonomie | autonome | self-driven | work independently | independently | autonomously | work autonomously | eigenständig | eigenständige Arbeitsweise | selbstständig | selbständig
+  - Structured Working | strukturierte Arbeitsweise | strukturiert | strukturierte | rigueur | structured approach | structured way of working | strukturierte Vorgehensweise | systematische Arbeitsweise | méthodique | well-structured
+  - Customer Focus | Kundenorientierung | kundenorientiert | customer-oriented | orientation client | customer-centric | customer centricity | Kundenfokus | kundenzentriert
+  - Stakeholder Management | Stakeholder-Management | stakeholder engagement | stakeholder communication
   - Mentoring | Coaching
   - Creativity | Kreativität | créativité
   - Flexibility | Flexibilität
-  - Willingness to Learn | Lernbereitschaft | eager to learn | Wissbegierde | curiosité | willingness to learn
-  - Personal Reliability | Zuverlässigkeit | zuverlässig
+  - Willingness to Learn | Lernbereitschaft | eager to learn | Wissbegierde | curiosité | willingness to learn | curious | Neugier | neugierig | curieux | curieuse
+  - Personal Reliability | Zuverlässigkeit | zuverlässig | reliable | Verlässlichkeit | fiable | fiabilité | dependable
   - Presentation Skills | Präsentationsfähigkeiten | Präsentationsstärke
+  - ~Collaboration | collaborative | collaboratively | Kooperationsfähigkeit | Kooperationsbereitschaft | kollaborativ | esprit collaboratif | collaboration skills
+  - Attention to Detail | detail-oriented | detail oriented | detailorientiert | Liebe zum Detail | Sorgfalt | sorgfältige Arbeitsweise | sorgfältig | Genauigkeit | sens du détail | minutie | rigorous | rigoureux
+  - Organizational skills | organisational skills | Organisationsfähigkeit | Organisationsgeschick | organisatorische Fähigkeiten | organisatorisches Geschick | sens de l'organisation | esprit d'organisation | well organised | well organized
+  - Team orientation | team-oriented | team oriented | teamorientiert | teamorientiertes Denken | teamorientiertes Arbeiten
+  - Time Management | Zeitmanagement | gestion du temps | prioritisation | prioritization | Priorisierung | meet deadlines | Termintreue
+  - ~Initiative | proactive | proactively | pro-active | proaktiv | proactif | proactivité | take initiative | Initiative ergreifen
+  - Adaptability | adaptable | Anpassungsfähigkeit | adaptabilité | ability to adapt | Veränderungsbereitschaft
+  - Resilience | resilient | Belastbarkeit | belastbar | stress resistance | Stressresistenz | stressresistent | work under pressure | Arbeiten unter Druck | résistance au stress
+  - Decision Making | decision-making | Entscheidungsfreude | Entscheidungsfähigkeit | Entscheidungsstärke | prise de décision
+  - Self-Confidence | sicheres Auftreten | selbstsicheres Auftreten | professionelles Auftreten | gewinnendes Auftreten | self-confident | assertive | durchsetzungsstark | Durchsetzungsvermögen
+  - Service Orientation | Serviceorientierung | serviceorientiert | Servicegedanke | Dienstleistungsorientierung | service-oriented | service-minded | service mindset | sens du service
+  - Result Orientation | results-oriented | result-oriented | results-driven | Ergebnisorientierung | ergebnisorientiert | resultatorientiert | zielorientiert | orienté résultats
+  - Intercultural Skills | intercultural | interkulturelle Kompetenz | interkulturell | multicultural environment | multicultural teams | multikulturelles Umfeld | multikulturellen Teams | interculturel | international environment | internationales Umfeld | environnement international
+  - Discretion | Diskretion | Confidentiality | Vertraulichkeit | Verschwiegenheit | discrétion | confidentialité
+  - Negotiation skills | Verhandlungsgeschick | negotiating | negotiation | Verhandlungsführung | Verhandlungssicherheit | négociation
+  - Entrepreneurial Thinking | entrepreneurial | unternehmerisches Denken | unternehmerisch | sense of ownership | ownership mentality
+  - Sense of Responsibility | Verantwortungsbewusstsein | verantwortungsbewusst | sense of responsibility | sens des responsabilités | Verantwortungsbereitschaft
+  - Willingness to Travel | Reisebereitschaft | Reisetätigkeit | ready to travel | déplacements professionnels
+  - Driving Licence | Führerschein | driving license | permis de conduire
