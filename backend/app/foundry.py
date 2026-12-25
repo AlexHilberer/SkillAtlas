@@ -24,6 +24,17 @@ def embed(settings, texts: list[str]) -> tuple[list[list[float]], int]:
     return vectors, tokens
 
 
+def respond(settings, *, instructions: str, input: list, tools: list) -> dict:
+    """One turn of the Responses API with function tools; returns the raw response."""
+    return _post(settings, 'responses', {
+        'model': settings.model_name, 'instructions': instructions, 'input': input, 'tools': tools, 'parallel_tool_calls': True,
+        'reasoning': {'effort': 'low'}, 'max_output_tokens': 4000, 'store': False})
+
+
+def output_text(output: list) -> str:
+    return ''.join(c['text'] for o in output if o.get('type') == 'message' for c in o['content'] if c.get('type') == 'output_text')
+
+
 def structured(settings, *, instructions: str, content: str, schema: dict) -> tuple[dict, int]:
     """Returns (parsed JSON, tokens)."""
     res = _post(settings, 'responses', {

@@ -160,7 +160,7 @@ erDiagram
 
 ## Dictionary
 
-`skill`, `skill_alias` and `skill_decision` hold the vocabulary of the extraction. Product lines of one vendor count as one skill where ads use them interchangeably: SAP HANA, S/4HANA and SAP BTP are spellings of SAP. It starts from the YAML files in [`taxonomy/`](../taxonomy) and grows in the database. `dictionary_state.version` is stored with every read job, which makes it clear which texts must be read again.
+`skill`, `skill_alias` and `skill_decision` hold the vocabulary of the extraction. Product lines of one vendor count as one skill where ads use them interchangeably: SAP HANA, S/4HANA and SAP BTP are spellings of SAP. It starts from the YAML files in [`taxonomy/`](../taxonomy) and grows in the database. `dictionary_state.version` is stored with every read job, which makes it clear which texts must be read again. Skills have a kind: technology (language, protocol, concept), tool (product, platform, library), method (practice or discipline, also technical ones) or general skill (personal traits and business knowledge outside IT). `agent_log` is the protocol of the skill agent.
 
 ## Migrations
 

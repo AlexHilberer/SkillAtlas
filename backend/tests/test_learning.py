@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+import json
+
 import pytest
 from sqlalchemy import func, select, text
 
@@ -39,11 +41,23 @@ def fake(monkeypatch):
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'levels': lambda i: {'level': 'lead', 'confidence': sure},
-            'requirements': lambda i: {'term': 'Zorblax Analyse' if 'Zorblax Analyse' in i['text'] else 'nothing', 'canonical': 'Zorblax Analyse', 'kind': 'tool',
-                                       'category': 'bi', 'confidence': state.confidence},
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
+
+    def respond(settings, *, instructions, input, tools):
+        """The skill agent: it searches once, then proposes Zorblax Analyse if the posting names it, then answers."""
+        posting = json.loads(input[0]['content'])
+        state.llm_calls.append(('requirements', [{'title': posting['title']}]))
+        step = sum(o.get('type') == 'function_call_output' for o in input)
+        found = 'Zorblax Analyse' in posting['text']
+        call = {'type': 'function_call', 'call_id': f'c{step}', 'arguments': json.dumps(
+            {'query': 'Zorblax Analyse'} if step == 0 else
+            {'name': 'Zorblax Analyse', 'kind': 'tool', 'category': 'bi', 'aliases': ['Zorblax Analyse'], 'confidence': state.confidence})}
+        output = [{**call, 'name': 'search_skills' if step == 0 else 'propose_skill'}] if found and step < 2 else \
+            [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'done'}]}]
+        return {'output': output, 'usage': {'total_tokens': 500}}
+    monkeypatch.setattr(foundry, 'respond', respond)
     monkeypatch.setattr('app.pipeline.embed.embed', lambda settings, texts: ([[1.0] + [0.0] * 511 for _ in texts], len(texts)))
     monkeypatch.setattr(scrape, 'fetch', lambda site, *a: (state.rows if site == 'indeed' else [], None))
     return state
@@ -71,20 +85,10 @@ def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
     fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python\n* Kenntnisse in Zorblax Analyse')]
     daily.run_daily(get_settings())
     db.expire_all()
-    assert asked(fake, 'requirements') == [['Data Analyst']] and skills_of(db, 'Zorblax Analyse') == 1
+    assert set(map(tuple, asked(fake, 'requirements'))) == {('Data Analyst',)} and skills_of(db, 'Zorblax Analyse') == 1
+    calls = len(fake.llm_calls)
     daily.run_daily(get_settings())
-    assert len(asked(fake, 'requirements')) == 1
-
-
-def test_sparse_term_that_is_not_in_the_text_is_ignored(db, fake):
-    fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python')]
-    fake.confidence = 0.95
-    from app.pipeline.discover import _store_sparse_verdict
-    daily.run_daily(get_settings())
-    posting = db.scalar(select(Posting))
-    counts = {'sparse_terms_judged': 0, 'sparse_new_skills': 0}
-    _store_sparse_verdict(db, posting, {'term': 'Zorblax Analyse', 'canonical': 'Zorblax Analyse', 'kind': 'tool', 'category': 'bi', 'confidence': 0.99}, counts)
-    assert counts['sparse_terms_judged'] == 0
+    assert len(fake.llm_calls) == calls
 
 
 def test_second_run_adds_no_jobs_and_asks_nothing_again(db, fake):

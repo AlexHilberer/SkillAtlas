@@ -4,6 +4,7 @@
   python -m app.cli backfill 90 indeed,glassdoor the same, only on the named job boards
   python -m app.cli process                      the daily run without scraping
   python -m app.cli migrate                      create or update the tables
+  python -m app.cli review-kinds                 the skill agent checks the kind of 60 learned skills
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
 import logging
 import sys
@@ -59,6 +60,12 @@ def main(args: list[str]) -> int:
         from .pipeline.certify import export
         with session_scope() as db:
             print(export(db), end='')
+        return 0
+    if args == ['review-kinds']:
+        from .pipeline.skill_agent import review_kinds
+        migrate()
+        with session_scope() as db:
+            print(review_kinds(db, get_settings()))
         return 0
     if len(args) == 2 and args[0] == 'import-profile':
         from .profile_import import import_profile

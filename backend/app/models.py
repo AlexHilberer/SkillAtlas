@@ -322,6 +322,19 @@ class SkillAlias(Base):
     skill_id: Mapped[int] = fk('skill.id', index=True)
 
 
+class AgentLog(Base):
+    """One conversation of the skill agent: what it looked at, what it proposed and what was applied."""
+    __tablename__ = 'agent_log'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = timestamp(server_default=func.now())
+    purpose: Mapped[str] = mapped_column(Text)  # sparse_job | kinds | chat
+    subject: Mapped[str | None] = mapped_column(Text)
+    steps: Mapped[list] = mapped_column(JSONB, server_default=sql("'[]'::jsonb"))
+    proposals: Mapped[list] = mapped_column(JSONB, server_default=sql("'[]'::jsonb"))
+    applied: Mapped[list] = mapped_column(JSONB, server_default=sql("'[]'::jsonb"))
+    tokens: Mapped[int] = mapped_column(Integer, server_default=sql('0'))
+
+
 class SkillDecision(Base):
     """One verdict per term, kept forever so that no term is sent to the LLM twice."""
     __tablename__ = 'skill_decision'
