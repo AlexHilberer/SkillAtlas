@@ -25,7 +25,7 @@ For every term decide the verdict:
   ("Management", "Cloud", "API", "Entwicklung"), verbs, parts of a longer name, or words from boilerplate text.
 canonical: the established English name. Use the common name if the term is a spelling, abbreviation or translation
 ("Postgres DB" -> "PostgreSQL"). For noise repeat the term.
-kind: technical (language, field of knowledge), tool (product, platform, library), methodology (process, practice, standard), soft.
+kind: technical (language, field of knowledge), tool (product, platform, library), methodology (process, practice, standard), soft (personal traits and business, legal, finance or regulatory knowledge outside IT, such as compliance, auditing, accounting).
 category: platform (one concrete cloud, data or business platform; an umbrella term for a class of products such as ERP or CRM is
 technical and other), database (storage, query engines), bi (reporting, analysis), pipeline (data
 integration, modeling, governance), ai (machine learning, LLMs), devops (infrastructure, operations), language (programming), other.

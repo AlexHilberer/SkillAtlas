@@ -63,8 +63,8 @@ def sync(db) -> None:
             names = [n.strip() for n in entry.split('|')]
             name = names[0].lstrip('~')
             skill = add_skill(db, name, kind, names, origin='seed')
-            if skill.origin == 'seed' and kind != 'soft':
-                skill.category = category_of.get(name, 'other')
+            if skill.origin == 'seed':
+                skill.kind, skill.category = kind, None if kind == 'soft' else category_of.get(name, 'other')
     for name, description in load('responsibilities').items():
         db.execute(insert(Responsibility).values(name=name, description=description)
                    .on_conflict_do_nothing(index_elements=['name']))

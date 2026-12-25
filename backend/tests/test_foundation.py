@@ -21,6 +21,16 @@ def test_seed_is_loaded_once(db):
     assert {loc.name for loc in db.scalars(select(SearchLocation))} == {'Saarland', 'Luxembourg', 'Trier'}
 
 
+def test_business_knowledge_is_a_general_skill_and_a_changed_kind_follows_the_seed(db):
+    assert taxonomy.find_skill(db, 'Compliance').kind == 'soft'
+    skill = taxonomy.find_skill(db, 'Compliance')
+    skill.kind, skill.category = 'methodology', 'other'
+    db.execute(text("update dictionary_state set seed_hash = 'old'"))
+    taxonomy.sync(db)
+    db.refresh(skill)
+    assert (skill.kind, skill.category) == ('soft', None)
+
+
 def test_every_seed_alias_belongs_to_the_skill_that_lists_it(db):
     """Two seed entries sharing an alias would silently lose one."""
     owner = {a.key: a.skill_id for a in db.scalars(select(SkillAlias))}

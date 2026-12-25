@@ -222,3 +222,35 @@ Perform analysis of statements.
     _, skills, _ = process(db, text, title='Analyst')
     assert (skills['Python'], skills['SQL'], skills['Communication'], skills['Teamwork']) == ('required',) * 4
     assert skills['Docker'] == 'preferred'
+
+
+def test_bold_phrases_inside_a_sentence_stay_part_of_it(db):
+    text = """# Engineer
+
+**Ton profil**
+Tu maîtrises
+**au moins un domaine**
+parmi :
+* Linux
+* Kubernetes
+
+**Nos avantages**
+* Docker
+"""
+    _, skills, _ = process(db, text, title='Engineer')
+    assert (skills['Linux'], skills['Kubernetes']) == ('required', 'required') and 'Docker' not in skills
+
+
+def test_ideally_heading_starts_the_preferred_part(db):
+    text = """# Engineer
+
+**You have**
+
+* Python
+
+**Ideally, you will also have**
+
+* Docker
+"""
+    _, skills, _ = process(db, text, title='Engineer')
+    assert (skills['Python'], skills['Docker']) == ('required', 'preferred')

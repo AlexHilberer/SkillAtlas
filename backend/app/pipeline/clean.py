@@ -64,11 +64,23 @@ def plain(line: str) -> str:
 BULLET = re.compile(r'\s*([*+\-•·▪–✓✔]|\d+[.)])\s+')
 
 
+BOLD_ONLY = re.compile(r'\s*\*\*[^*]+\*\*\s*$')
+
+
+def _mid_sentence(previous: str, raw: str) -> bool:
+    """A bold phrase or a fragment such as ", and" or "parmi :" on a line of its own continues the sentence above it."""
+    text, last = raw.strip(), previous.rstrip()
+    if not last or BULLET.match(last) or re.match(r'\s*#', last) or BOLD_ONLY.match(last) or last.endswith(('.', '!', '?', ':')):
+        return False
+    return bool(BOLD_ONLY.match(raw) or re.match(r'[,;:)]|[a-zà-ÿ]', text))
+
+
 def join_continuations(text: str) -> list[str]:
-    """Boards put bold words of a bullet on indented lines of their own. They belong to the bullet, not to a heading."""
+    """Boards split bullets and sentences at bold words. Such pieces belong to the line above, they are no headings."""
     joined: list[str] = []
     for raw in text.split('\n'):
-        if joined and BULLET.match(joined[-1]) and re.match(r'\s+\S', raw) and not BULLET.match(raw):
+        indented = re.match(r'\s+\S', raw) and not BULLET.match(raw)
+        if joined and ((BULLET.match(joined[-1]) and indented) or _mid_sentence(joined[-1], raw)):
             joined[-1] += ' ' + raw.strip()
         else:
             joined.append(raw)

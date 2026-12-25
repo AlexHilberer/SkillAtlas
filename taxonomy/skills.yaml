@@ -74,28 +74,7 @@ technical:
   - Cryptography | Kryptographie
   - Identity and Access Management | IAM
   - Cybersecurity | Cyber Security | IT-Sicherheit | IT Security | cybersécurité
-  - Financial Markets | financial market | Finanzmärkte | Finanzmarkt | marchés financiers | Capital Markets | Kapitalmärkte
-  - Financial Modelling | Financial Modeling | Finanzmodellierung | modélisation financière
-  - Financial Accounting | Accounting | Buchhaltung | Buchführung | Bilanzierung | comptabilité | Bookkeeping | accounting principles
-  - Fund Accounting | Fondsbuchhaltung | investment fund accounting | comptabilité des fonds
-  - IFRS | ~HGB | International Financial Reporting Standards
-  - Financial Reporting | Finanzberichterstattung | Finanzreporting | reporting financier | Financial Statements | Jahresabschluss | Jahresabschlüsse | états financiers
-  - Controlling | contrôle de gestion
-  - Valuation | Valuations | Unternehmensbewertung | valorisation
-  - Procurement | Einkauf | Beschaffung | achats | Purchasing
-  - Customer Support | Kundensupport | Customer Service | Kundenservice | service client | Helpdesk | Service Desk | First Level Support | Second Level Support | 1st Level Support | 2nd Level Support
-  - ~Sales | Vertrieb | ventes
-  - ~Marketing
-  - Human Resources | ~HR | Personalwesen | Personalmanagement | ressources humaines | Talent Acquisition
-  - Payroll | Lohnbuchhaltung | Entgeltabrechnung | Gehaltsabrechnung | Lohn- und Gehaltsabrechnung | paie
-  - Administrative Support | Sekretariatsaufgaben | Sekretariat | secrétariat | Office Management | Büromanagement | Büroorganisation
-  - Supply chain management | Supply Chain | Lieferkette | Logistik | logistique
   - User Research | UX Research | Nutzerforschung | recherche utilisateur
-  - Due Diligence
-  - Private Equity | PE funds
-  - Corporate Finance | Unternehmensfinanzierung
-  - Credit Analysis | Kreditanalyse | analyse de crédit | credit risk analysis
-  - ~M&A | Mergers and Acquisitions | Mergers & Acquisitions
 tool:
   - Microsoft Azure | Azure
   - AWS | Amazon Web Services
@@ -344,10 +323,6 @@ methodology:
   - High Availability | Hochverfügbarkeit | haute disponibilité
   - ISO 27001
   - Zero Trust
-  - Risk Management | Risikomanagement | Risk Analysis | Risikoanalyse | Risikoanalysen | Risk Assessment | Risikobewertung | gestion des risques
-  - Compliance | Regulatory Compliance | regulatorische Anforderungen | regulatory requirements | Regulatorik | conformité réglementaire
-  - Auditing | Audit | Internal Audit | Interne Revision | Wirtschaftsprüfung | audit interne
-  - Contract Management | Vertragsmanagement | Vertragsgestaltung | Claim Management | Nachtragsmanagement | gestion des contrats
   - Business Analysis | Business Analyse | analyse métier
   - Business Process Management | business processes | Geschäftsprozesse | Prozessoptimierung | process improvement | process optimisation | processus métier
   - Change management | Change-Management | Veränderungsmanagement
@@ -356,7 +331,6 @@ methodology:
   - Forecasting | Forecasts | forecast | Prognose | Prognosen | prévisions
   - ~Reporting | Berichtswesen
   - Troubleshooting | Fehleranalyse | Fehlersuche | dépannage
-  - Security Clearance | Sicherheitsüberprüfung | habilitation de sécurité
 soft:
   - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate | compétences relationnelles | aisance relationnelle | sens relationnel | aisance avec les interlocuteurs | compétences rédactionnelles | Ausdrucksvermögen | verbal and written | oral and written
   - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe | sens du travail en équipe | aptitude au travail en équipe | team spirit
@@ -395,3 +369,30 @@ soft:
   - Pragmatism | pragmatic | pragmatisch | pragmatique | approche pragmatique
   - Knowledge Sharing | Wissenstransfer | Know-how-Transfer | share knowledge | spread knowledge | partage de connaissances | partage des connaissances
   - Motivation | self-motivated | highly motivated | motivated | motivierte | motivierter | motivé | motivée
+  # Business and regulatory knowledge outside IT counts as a general skill, not as a technical one.
+  - Financial Markets | financial market | Finanzmärkte | Finanzmarkt | marchés financiers | Capital Markets | Kapitalmärkte
+  - Financial Modelling | Financial Modeling | Finanzmodellierung | modélisation financière
+  - Financial Accounting | Accounting | Buchhaltung | Buchführung | Bilanzierung | comptabilité | Bookkeeping | accounting principles
+  - Fund Accounting | Fondsbuchhaltung | investment fund accounting | comptabilité des fonds
+  - IFRS | ~HGB | International Financial Reporting Standards
+  - Financial Reporting | Finanzberichterstattung | Finanzreporting | reporting financier | Financial Statements | Jahresabschluss | Jahresabschlüsse | états financiers
+  - Controlling | contrôle de gestion
+  - Valuation | Valuations | Unternehmensbewertung | valorisation
+  - Procurement | Einkauf | Beschaffung | achats | Purchasing
+  - Customer Support | Kundensupport | Customer Service | Kundenservice | service client | Helpdesk | Service Desk | First Level Support | Second Level Support | 1st Level Support | 2nd Level Support
+  - ~Sales | Vertrieb | ventes
+  - ~Marketing
+  - Human Resources | ~HR | Personalwesen | Personalmanagement | ressources humaines | Talent Acquisition
+  - Payroll | Lohnbuchhaltung | Entgeltabrechnung | Gehaltsabrechnung | Lohn- und Gehaltsabrechnung | paie
+  - Administrative Support | Sekretariatsaufgaben | Sekretariat | secrétariat | Office Management | Büromanagement | Büroorganisation
+  - Supply chain management | Supply Chain | Lieferkette | Logistik | logistique
+  - Due Diligence
+  - Private Equity | PE funds
+  - Corporate Finance | Unternehmensfinanzierung
+  - Credit Analysis | Kreditanalyse | analyse de crédit | credit risk analysis
+  - ~M&A | Mergers and Acquisitions | Mergers & Acquisitions
+  - Risk Management | Risikomanagement | Risk Analysis | Risikoanalyse | Risikoanalysen | Risk Assessment | Risikobewertung | gestion des risques
+  - Compliance | Regulatory Compliance | regulatorische Anforderungen | regulatory requirements | Regulatorik | conformité réglementaire
+  - Auditing | Audit | Internal Audit | Interne Revision | Wirtschaftsprüfung | audit interne
+  - Contract Management | Vertragsmanagement | Vertragsgestaltung | Claim Management | Nachtragsmanagement | gestion des contrats
+  - Security Clearance | Sicherheitsüberprüfung | habilitation de sécurité
