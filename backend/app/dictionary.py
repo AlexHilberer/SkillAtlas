@@ -12,11 +12,12 @@ def _careful(alias: str) -> str:
     return f'~{alias}' if re.fullmatch(r'[A-Z]?[a-zà-ÿ]+', alias) else alias
 
 
-def apply_decision(db, decision: SkillDecision) -> None:
-    """Adds the term as a new skill, or as an alias if the target already exists."""
+def apply_decision(db, decision: SkillDecision, careful: bool = True) -> None:
+    """Adds the term as a new skill, or as an alias if the target already exists. A term quoted from a posting is matched on its own."""
     if decision.verdict != 'noise':
         name = decision.target or decision.display
-        add_skill(db, name, decision.kind or 'technical', [_careful(name), _careful(decision.display)],
+        mark = _careful if careful else str
+        add_skill(db, name, decision.kind or 'technical', [mark(name), mark(decision.display)],
                   origin=decision.decided_by, category=decision.category)
         bump_version(db)
     decision.status = 'applied'

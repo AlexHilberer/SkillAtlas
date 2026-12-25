@@ -39,6 +39,8 @@ def fake(monkeypatch):
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'levels': lambda i: {'level': 'lead', 'confidence': sure},
+            'requirements': lambda i: {'term': 'Zorblax' if 'Zorblax' in i['text'] else 'nothing', 'canonical': 'Zorblax', 'kind': 'tool',
+                                       'category': 'bi', 'confidence': state.confidence},
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
@@ -62,7 +64,27 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
-    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies'}, 'IT titles with a level in years are not asked'
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements'}, 'IT titles with a level in years are not asked'
+
+
+def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
+    fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python\n* Kenntnisse in Zorblax')]
+    daily.run_daily(get_settings())
+    db.expire_all()
+    assert asked(fake, 'requirements') == [['Data Analyst']] and skills_of(db, 'Zorblax') == 1
+    daily.run_daily(get_settings())
+    assert len(asked(fake, 'requirements')) == 1
+
+
+def test_sparse_term_that_is_not_in_the_text_is_ignored(db, fake):
+    fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python')]
+    fake.confidence = 0.95
+    from app.pipeline.discover import _store_sparse_verdict
+    daily.run_daily(get_settings())
+    posting = db.scalar(select(Posting))
+    counts = {'sparse_terms_judged': 0, 'sparse_new_skills': 0}
+    _store_sparse_verdict(db, posting, {'term': 'Zorblax', 'canonical': 'Zorblax', 'kind': 'tool', 'category': 'bi', 'confidence': 0.99}, counts)
+    assert counts['sparse_terms_judged'] == 0
 
 
 def test_second_run_adds_no_jobs_and_asks_nothing_again(db, fake):

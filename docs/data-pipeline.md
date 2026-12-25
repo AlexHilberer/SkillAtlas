@@ -35,7 +35,7 @@ flowchart TB
 | extract | texts that are new or were read with an older dictionary | `posting_skill`, `posting_language`, columns of `silver_posting` | [`skills.py`](../backend/app/pipeline/skills.py), [`signals.py`](../backend/app/pipeline/signals.py) |
 | certify | texts checked with older rules (vendors are first tidied to the taxonomy's spelling) | `posting_certification`, `certification` | [`certify.py`](../backend/app/pipeline/certify.py) |
 | embed | texts without a vector | `silver_posting.embedding`, `posting_responsibility` | [`embed.py`](../backend/app/pipeline/embed.py) |
-| learn | terms the dictionary does not know, certificate sentences once per job | `skill`, `skill_decision`, `silver_company.industry`, `certification` | [`discover.py`](../backend/app/pipeline/discover.py) |
+| learn | terms the dictionary does not know, requirements of jobs with few skills, certificate sentences once per job | `skill`, `skill_decision`, `silver_company.industry`, `certification` | [`discover.py`](../backend/app/pipeline/discover.py) |
 | purge | everything past its retention period | deletes | [`purge.py`](../backend/app/pipeline/purge.py) |
 
 A single job can also be sent through these steps again from the job panel ("Regrade", [`regrade.py`](../backend/app/regrade.py)): it is read with the current rules and, if a model is configured, embedded and judged again. Values set by hand stay.
@@ -133,7 +133,7 @@ sequenceDiagram
 
 Statistics do the preselection, the model only judges. A decided term is never asked again, so the number of open terms falls over time.
 
-Before the terms, separate calls sort out jobs outside the field and missing levels, and after them the industries of new companies, each with its own short prompt (`pipeline/judge.py`). Outside IT: only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are considered, obvious ones such as secretary or accountant are hidden by rule, and the rest go to the LLM once. From 70 % confidence the title's jobs are hidden from every view, from 40 % they wait in Review. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
+Before the terms, separate calls sort out jobs outside the field and missing levels, and after them the industries of new companies, each with its own short prompt (`pipeline/judge.py`). Outside IT: only titles the job type rules don't already place in IT (`other`, `engineering`, `consulting`) are considered, obvious ones such as secretary or accountant are hidden by rule, and the rest go to the LLM once. From 70 % confidence the title's jobs are hidden from every view, from 40 % they wait in Review. A job with at most three required skills is read once more by the LLM (`requirements_asked`), which quotes the requirements the rules do not know. A quoted term must occur in the text, and from 80 % confidence it joins the dictionary like any other term. The version number makes the dictionary change retroactive: all stored texts are read again without a new scrape.
 
 ## Failure handling
 

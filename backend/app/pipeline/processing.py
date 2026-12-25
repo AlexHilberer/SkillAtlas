@@ -8,7 +8,7 @@ from ..db import SessionLocal, retry_on_outage
 from ..models import DictionaryState, Run
 from .certify import ask_certifications, certify
 from .dedup import build_silver, merge_same_title, resolve_with_embeddings
-from .discover import discover
+from .discover import discover, discover_from_sparse_jobs
 from .embed import embed_new
 from .extract import extract
 from .judge import Tokens, judge_companies, judge_jobs
@@ -59,7 +59,7 @@ class Processor:
             def learning_step() -> dict:
                 before = db.get(DictionaryState, 1).version
                 try:
-                    counts = judge_jobs(db, self.settings, usage) | discover(db, self.settings, usage) | judge_companies(db, self.settings, usage)
+                    counts = judge_jobs(db, self.settings, usage) | discover(db, self.settings, usage) | discover_from_sparse_jobs(db, self.settings, usage) | judge_companies(db, self.settings, usage)
                     counts |= ask_certifications(db, self.settings, usage)
                 finally:
                     run.llm_tokens += usage.spent

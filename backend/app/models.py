@@ -204,6 +204,7 @@ class Posting(Base):
     terms_counted: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     certifications_version: Mapped[str | None] = mapped_column(Text)  # rules the certifications were found with, NULL = again
     certifications_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    requirements_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))  # the LLM read a job with few skills
     company: Mapped[Company | None] = relationship()
 
     @classmethod

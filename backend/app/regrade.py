@@ -24,7 +24,7 @@ def regrade(db, settings, posting_id: int) -> dict:
     db.execute(delete(TitleDecision).where(TitleDecision.title_key == posting.title_key,
                                            TitleDecision.decided_by.in_(('rule', 'llm') if with_model else ('rule',))))
     if with_model:
-        posting.embedding, posting.certifications_asked = None, False
+        posting.embedding, posting.certifications_asked, posting.requirements_asked = None, False, False
         db.execute(delete(PostingCertification).where(PostingCertification.posting_id == posting_id, PostingCertification.source == 'llm'))
         db.execute(delete(PostingResponsibility).where(PostingResponsibility.posting_id == posting_id))
     db.flush()
