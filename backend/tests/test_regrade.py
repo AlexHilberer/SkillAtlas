@@ -30,7 +30,7 @@ def test_regrade_reads_one_job_again_with_the_model(db, fake):  # noqa: F811
     assert regrade(db, WITH_MODEL, job.id)['model'] is True
     db.commit()
     job, other = db.get(Posting, job.id), db.get(Posting, other.id)
-    assert _skills(db, job) == ['Python'] and job.embedding is not None
+    assert _skills(db, job) == ['PRINCE2', 'Python'] and job.embedding is not None
     assert (job.seniority, job.seniority_source) == ('lead', 'llm'), 'the model was asked for the level again'
     assert db.scalars(select(Certification.name).join(PostingCertification).where(PostingCertification.posting_id == job.id)).all() == ['PRINCE2']
     assert [i['title'] for t, items in fake.llm_calls if t == 'levels' for i in items] == ['Data Engineer']

@@ -50,21 +50,21 @@ def test_a_term_in_very_many_postings_is_too_generic(db, monkeypatch):
 
 
 def test_kind_of_a_skill_can_change(db):
-    add_skill(db, 'Security Monitoring', 'technical', ['Security Monitoring'], origin='llm', category='devops')
+    add_skill(db, 'Quantum Monitoring', 'technical', ['Quantum Monitoring'], origin='llm', category='devops')
     turn = Turn(db)
-    turn.propose_kind('Security Monitoring', 'methodology', 0.95)
+    turn.propose_kind('Quantum Monitoring', 'methodology', 0.95)
     settle(db, turn.proposals)
-    assert find_skill(db, 'Security Monitoring').kind == 'methodology'
+    assert find_skill(db, 'Quantum Monitoring').kind == 'methodology'
 
 
 def test_category_of_a_learned_skill_can_leave_the_platform_list(db):
-    add_skill(db, 'Operating Systems', 'technical', ['Operating Systems'], origin='llm', category='platform')
+    add_skill(db, 'Zorblax Systems', 'technical', ['Zorblax Systems'], origin='llm', category='platform')
     with pytest.raises(ToolError, match='seed'):
         Turn(db).propose_category('Azure Data Factory', 'other', 0.9)
     turn = Turn(db)
-    turn.propose_category('Operating Systems', 'other', 0.9)
+    turn.propose_category('Zorblax Systems', 'other', 0.9)
     settle(db, turn.proposals)
-    assert find_skill(db, 'Operating Systems').category == 'other'
+    assert find_skill(db, 'Zorblax Systems').category == 'other'
 
 
 def test_merge_moves_the_spellings_and_remove_forgets_the_term(db):
@@ -102,20 +102,20 @@ def test_the_agent_looks_things_up_before_it_proposes(db, monkeypatch):
 
 
 def test_kind_review_checks_each_skill_once(db, monkeypatch):
-    add_skill(db, 'Software Testing', 'technical', ['Software Testing'], origin='llm', category='other')
+    add_skill(db, 'Quantum Testing', 'technical', ['Quantum Testing'], origin='llm', category='other')
     calls = []
 
     def respond(settings, *, instructions, input, tools):
         calls.append(1)
         step = sum(o.get('type') == 'function_call_output' for o in input)
         if step == 0:
-            args = {'skill': 'Software Testing', 'kind': 'methodology', 'confidence': 0.9}
+            args = {'skill': 'Quantum Testing', 'kind': 'methodology', 'confidence': 0.9}
             return {'output': [{'type': 'function_call', 'call_id': 'a', 'name': 'propose_kind', 'arguments': json.dumps(args)}], 'usage': {}}
         return {'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'ok'}]}], 'usage': {}}
     monkeypatch.setattr(foundry, 'respond', respond)
-    review = lambda: skill_agent._review(db, get_settings(), 'kinds2', skill_agent.KIND_REVIEW, ['Software Testing'], 60, 20)  # noqa: E731
+    review = lambda: skill_agent._review(db, get_settings(), 'kinds2', skill_agent.KIND_REVIEW, ['Quantum Testing'], 60, 20)  # noqa: E731
     assert review()['changed'] == 1
-    assert find_skill(db, 'Software Testing').kind == 'methodology'
+    assert find_skill(db, 'Quantum Testing').kind == 'methodology'
     assert review() == {} and len(calls) == 2
 
 
@@ -128,25 +128,3 @@ def test_chat_endpoints_propose_and_apply(db, monkeypatch):
     assert client.post('/api/skill-agent/apply', json={'proposals': [{'type': 'dance'}]}).status_code == 400
     assert client.post('/api/skill-agent/apply', json={'proposals': [proposal]}).json() == {'applied': ['new tool']}
     assert db.scalar(select(Skill.kind).where(Skill.name == 'Zorblax')) == 'tool'
-
-
-def test_learned_skills_are_exported_and_start_a_new_database(db, tmp_path, monkeypatch):
-    import yaml
-
-    from app import taxonomy
-    add_skill(db, 'Zorblax', 'tool', ['Zorblax', '~Zorb'], origin='llm', category='bi')
-    add_skill(db, 'Quantum Cooking', 'soft', ['Quantum Cooking'], origin='llm')
-    text = taxonomy.export_skills(db)
-    data = yaml.safe_load(text)
-    assert data['tool'] == ['Zorblax | ~Zorb'] and data['soft'] == ['Quantum Cooking'] and data['categories'] == {'bi': ['Zorblax']}
-    (tmp_path / 'skills_learned.yaml').write_text(text.replace('Zorblax', 'Florbax').replace('Zorb', 'Florb'), encoding='utf-8')
-    monkeypatch.setattr(get_settings(), 'taxonomy_dir', tmp_path)
-    monkeypatch.setattr(get_settings(), 'load_learned_skills', True)
-    taxonomy.load.cache_clear()
-    try:
-        taxonomy._load_learned(db)
-        taxonomy._load_learned(db)
-    finally:
-        taxonomy.load.cache_clear()
-    skill = find_skill(db, 'florb')
-    assert (skill.name, skill.kind, skill.category, skill.origin) == ('Florbax', 'tool', 'bi', 'llm')

@@ -7,7 +7,6 @@
   python -m app.cli review-kinds                 the skill agent checks the kind of 60 learned skills
   python -m app.cli review-dictionary            the skill agent merges and removes learned skills, 200 at a time
   python -m app.cli review-platforms             the skill agent checks the learned skills filed as platform
-  python -m app.cli export-skills > taxonomy/skills_learned.yaml   write the learned skills back to the taxonomy
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
 import logging
 import sys
@@ -58,11 +57,6 @@ def main(args: list[str]) -> int:
         return 1 if status == 'failed' else 0
     if args == ['migrate']:
         migrate()
-        return 0
-    if args == ['export-skills']:
-        from .taxonomy import export_skills
-        with session_scope() as db:
-            print(export_skills(db), end='')
         return 0
     if args == ['export-certifications']:
         from .pipeline.certify import export

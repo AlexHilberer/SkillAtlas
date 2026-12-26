@@ -1,30 +1,41 @@
 # Category of seed skills. Everything not listed here is "other"; general skills have no category.
-platform: [Microsoft Azure, AWS, Google Cloud, STACKIT, Oracle Cloud, Databricks, Microsoft Fabric, Snowflake, BigQuery,
-  Amazon Redshift, Azure Synapse, SAP, SAP BW, SAP Datasphere, Salesforce, ServiceNow, Cloudera, Dataiku, Dremio,
-  Teradata, OpenShift, Power Platform]
-database: [PostgreSQL, MySQL, MariaDB, Microsoft SQL Server, Oracle Database, MongoDB, Cassandra, Redis, Elasticsearch, OpenSearch,
-  Neo4j, ClickHouse, DuckDB, Trino, Exasol, IBM Db2, Azure Cosmos DB, TimescaleDB, pgvector, Pinecone, Qdrant, Weaviate, NoSQL,
-  Relational Databases, Vector Databases, Azure Data Lake, Amazon S3, Delta Lake, Apache Iceberg, Apache Hudi, Apache Hive, Apache HBase,
-  Data Lake, Data Lakehouse, Data Warehousing]
-bi: [Power BI, Tableau, Qlik, Looker, Apache Superset, Metabase, IBM Cognos, MicroStrategy, Microsoft Excel, SAP Analytics Cloud,
-  SAP BusinessObjects, SSRS, SSAS, DAX, MDX, Power Query, Data Visualization, Business Intelligence, Self-Service BI, Data Analysis,
-  Streamlit, Statistics, A/B Testing]
-pipeline: [Azure Data Factory, AWS Glue, Apache Spark, Apache Kafka, Apache Flink, Apache Airflow, Apache NiFi, Apache Hadoop,
-  Dagster, Prefect, dbt, Fivetran, Airbyte, Talend, Informatica, Matillion, SSIS, Alteryx, KNIME, DataStage, ETL, Data Modeling,
-  Data Vault, Dimensional Modeling, Medallion Architecture, Data Mesh, Data Governance, Apache Ranger, Data Quality, Data Lineage, Data Catalog,
-  Master Data Management, Collibra, Microsoft Purview, Great Expectations, DataHub, Alation, Unity Catalog, Denodo, Big Data,
-  Stream Processing, DataOps]
-ai: [Machine Learning, Deep Learning, Natural Language Processing, Computer Vision, Large Language Models, Generative AI,
-  Retrieval-Augmented Generation, Agentic AI, Prompt Engineering, Fine-Tuning, Reinforcement Learning, Time Series Analysis,
-  Predictive Analytics, Recommender Systems, Embeddings, Knowledge Graphs, Model Deployment, MLOps, LLMOps, Feature Engineering,
-  EU AI Act, Azure Machine Learning, Azure AI Foundry, Amazon SageMaker, Amazon Bedrock, Vertex AI, PyTorch, TensorFlow, Keras,
-  scikit-learn, XGBoost, Hugging Face, LangChain, LangGraph, LlamaIndex, Semantic Kernel, Microsoft Copilot, OpenAI, Claude, Ollama,
-  vLLM, MLflow, Kubeflow, Weights & Biases, pandas, NumPy, Polars, SciPy, OpenCV, Jupyter, CUDA, Model Context Protocol, SHAP]
-devops: [Azure DevOps, Azure Functions, AWS Lambda, Amazon EKS, Azure Kubernetes Service, Docker, Podman, Kubernetes, Helm, Rancher,
-  Istio, Terraform, OpenTofu, Pulumi, Ansible, Puppet, Chef, CloudFormation, Bicep, Crossplane, Backstage, Jenkins, GitLab CI, GitLab,
-  GitHub Actions, GitHub, Git, Bitbucket, Argo CD, Flux CD, Tekton, Artifactory, SonarQube, HashiCorp Vault, Prometheus, Grafana,
-  Datadog, Dynatrace, Splunk, New Relic, OpenTelemetry, Zabbix, Nagios, Nginx, Traefik, RabbitMQ, VMware, Proxmox, Hyper-V, Linux,
-  Windows Server, TCP/IP, Networking, Cloud Computing, CI/CD, DevOps, DevSecOps, GitOps, FinOps, Site Reliability Engineering,
-  Platform Engineering, Infrastructure as Code, Observability, High Availability]
-language: [Python, SQL, T-SQL, PL/SQL, Java, JavaScript, TypeScript, Scala, R, C, C++, "C#", .NET, Golang, Rust, Kotlin, Ruby, PHP,
-  Swift, Perl, MATLAB, Julia, SAS, Bash, PowerShell, Groovy, HTML, CSS, YAML, JSON, XML, GraphQL, ABAP, VBA, Cypher, SPARQL]
+platform: [Microsoft Azure, AWS, Google Cloud, STACKIT, Oracle Cloud, Databricks, Microsoft Fabric, Snowflake, BigQuery, Amazon Redshift, Azure Synapse,
+    SAP, SAP BW, SAP Datasphere, Salesforce, ServiceNow, Cloudera, Dataiku, Dremio, Teradata, OpenShift, Power Platform, ERP, Funds Management
+      (SAP FM), Microsoft 365, Microsoft Dynamics 365, Microsoft Dynamics NAV, Microsoft Entra ID, Microsoft Office, Microsoft OneDrive, Odoo,
+    Red Hat, SAP FI/CO, SAP Materials Management (SAP MM), ServiceNow IntegrationHub, ServiceNow Service Catalog, Temenos T24, YouTube]
+database: [PostgreSQL, MySQL, MariaDB, Microsoft SQL Server, Oracle Database, MongoDB, Cassandra, Redis, Elasticsearch, OpenSearch, Neo4j, ClickHouse,
+    DuckDB, Trino, Exasol, IBM Db2, Azure Cosmos DB, TimescaleDB, pgvector, Pinecone, Qdrant, Weaviate, NoSQL, Relational Databases, Vector
+      Databases, Azure Data Lake, Amazon S3, Delta Lake, Apache Iceberg, Apache Hudi, Apache Hive, Apache HBase, Data Lake, Data Lakehouse,
+    Data Warehousing, Databases, Data Ownership, Data Stewardship]
+bi: [Power BI, Tableau, Qlik, Looker, Apache Superset, Metabase, IBM Cognos, MicroStrategy, Microsoft Excel, SAP Analytics Cloud, SAP BusinessObjects,
+    SSRS, SSAS, DAX, MDX, Power Query, Data Visualization, Business Intelligence, Self-Service BI, Data Analysis, Streamlit, Statistics, A/B
+      Testing, Advertising Performance Metrics, Microsoft PowerPoint, Reporting Solution Development]
+pipeline: [Azure Data Factory, AWS Glue, Apache Spark, Apache Kafka, Apache Flink, Apache Airflow, Apache NiFi, Apache Hadoop, Dagster, Prefect, dbt,
+    Fivetran, Airbyte, Talend, Informatica, Matillion, SSIS, Alteryx, KNIME, DataStage, ETL, Data Modeling, Data Vault, Dimensional Modeling,
+    Medallion Architecture, Data Mesh, Data Governance, Apache Ranger, Data Quality, Data Lineage, Data Catalog, Master Data Management, Collibra,
+    Microsoft Purview, Great Expectations, DataHub, Alation, Unity Catalog, Denodo, Big Data, Stream Processing, DataOps, Data Engineering,
+    Data Integration, Data migration, Data preparation, Data Processing, Data Quality Management, System Migration, Workflow Automation, Workflow
+      Design]
+ai: [Machine Learning, Deep Learning, Natural Language Processing, Computer Vision, Large Language Models, Generative AI, Retrieval-Augmented
+      Generation, Agentic AI, Prompt Engineering, Fine-Tuning, Reinforcement Learning, Time Series Analysis, Predictive Analytics, Recommender
+      Systems, Embeddings, Knowledge Graphs, Model Deployment, MLOps, LLMOps, Feature Engineering, EU AI Act, Azure Machine Learning, Azure
+      AI Foundry, Amazon SageMaker, Amazon Bedrock, Vertex AI, PyTorch, TensorFlow, Keras, scikit-learn, XGBoost, Hugging Face, LangChain,
+    LangGraph, LlamaIndex, Semantic Kernel, Microsoft Copilot, OpenAI, Claude, Ollama, vLLM, MLflow, Kubeflow, Weights & Biases, pandas, NumPy,
+    Polars, SciPy, OpenCV, Jupyter, CUDA, Model Context Protocol, SHAP, AI-assisted development, AI Governance, AI/ML, Artificial intelligence,
+    ChatGPT, Edge Artificial Intelligence, Machine Learning Model Training, Model Evaluation]
+devops: [Azure DevOps, Azure Functions, AWS Lambda, Amazon EKS, Azure Kubernetes Service, Docker, Podman, Kubernetes, Helm, Rancher, Istio, Terraform,
+    OpenTofu, Pulumi, Ansible, Puppet, Chef, CloudFormation, Bicep, Crossplane, Backstage, Jenkins, GitLab CI, GitLab, GitHub Actions, GitHub,
+    Git, Bitbucket, Argo CD, Flux CD, Tekton, Artifactory, SonarQube, HashiCorp Vault, Prometheus, Grafana, Datadog, Dynatrace, Splunk, New
+      Relic, OpenTelemetry, Zabbix, Nagios, Nginx, Traefik, RabbitMQ, VMware, Proxmox, Hyper-V, Linux, Windows Server, TCP/IP, Networking,
+    Cloud Computing, CI/CD, DevOps, DevSecOps, GitOps, FinOps, Site Reliability Engineering, Platform Engineering, Infrastructure as Code,
+    Observability, High Availability, Access control, Apache Maven, Application Performance Monitoring, Backup and recovery, CIS Benchmarks,
+    Cisco, CISM, Code Review, Conditional Access, Containerization, DHCP, Disaster recovery, DNS, Endpoint Detection and Response, Fortinet,
+    GPO, GPU, HPC, Incident Resolution, Incident Response, Information Security Auditing, Information Security Management System, IT Asset
+      Management, ITIL 4, IT operations runbooks, IT Service Management (ITSM), KNX, Microsoft Configuration Manager, MID Server, Network Firewalls,
+    Network Segmentation, OAuth 2.0, OWASP, Performance Optimization, PKI, Production Deployment, Production Support, Red Hat Enterprise Linux,
+    Regression Testing, Release Management, Reverse proxy configuration, Role-Based Access Control (RBAC), Secrets Management, Secure Software
+      Development, Security by Design, Security Monitoring, SIEM, Software Deployment, Software Testing, Sonatype Nexus Repository, Troubleshooting,
+    Ubuntu, Version control, Virtualization, VLAN, VMware vSphere, VPN, Vulnerability Management, WAF, WAN, Windows]
+language: [Python, SQL, T-SQL, PL/SQL, Java, JavaScript, TypeScript, Scala, R, C, C++, C#, .NET, Golang, Rust, Kotlin, Ruby, PHP, Swift, Perl, MATLAB,
+    Julia, SAS, Bash, PowerShell, Groovy, HTML, CSS, YAML, JSON, XML, GraphQL, ABAP, VBA, Cypher, SPARQL, Object-oriented programming, Programming,
+    Scripting, Shell]
