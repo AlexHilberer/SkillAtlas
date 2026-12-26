@@ -12,6 +12,7 @@ os.environ['PROCESSING_INTERVAL_SECONDS'] = '3600'  # a run processes once, at i
 os.environ['MODEL_ENDPOINT'] = 'https://foundry.invalid'
 os.environ['MODEL_API_KEY'] = 'test-key'
 os.environ['TEXT_RETENTION_DAYS'] = '30'
+os.environ['LOAD_LEARNED_SKILLS'] = 'false'
 for key in ('OIDC_ISSUER', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET', 'OIDC_REDIRECT_URI', 'SESSION_SECRET', 'OIDC_ALLOWED_EMAILS'):
     os.environ[key] = ''
 

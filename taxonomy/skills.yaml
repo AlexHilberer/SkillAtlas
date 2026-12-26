@@ -43,8 +43,6 @@ technical:
   - NoSQL
   - Cypher
   - SPARQL
-  - Linux | Unix
-  - Windows Server
   - TCP/IP
   - Networking | Netzwerktechnik | Netzwerkkenntnisse
   - Machine Learning | maschinelles Lernen | ML-Modelle | ML models | apprentissage automatique
@@ -65,7 +63,6 @@ technical:
   - Embeddings
   - Vector Databases | Vector Database | Vektordatenbank | Vektordatenbanken | Vector Store
   - Knowledge Graphs | Knowledge Graph | Wissensgraph
-  - Model Deployment
   - Big Data
   - Relational Databases | relationale Datenbanken | RDBMS | bases de données relationnelles
   - Stream Processing | Streaming Data | Event Streaming
@@ -74,7 +71,11 @@ technical:
   - Cryptography | Kryptographie
   - Identity and Access Management | IAM
   - Cybersecurity | Cyber Security | IT-Sicherheit | IT Security | cybersécurité
-  - User Research | UX Research | Nutzerforschung | recherche utilisateur
+  - Data Warehousing | Data Warehouse | DWH | Data-Warehouse | Data Warehouses | entrepôt de données
+  - Data Lakehouse | Lakehouse
+  - Data Lake | Data Lakes
+  - Data Mesh
+  - ISO 27001
 tool:
   - Microsoft Azure | Azure
   - AWS | Amazon Web Services
@@ -270,6 +271,8 @@ tool:
   - CUDA
   - ROS | ROS2
   - Microsoft Office | MS Office | Office-Paket | pack Office | suite Office | Office suite
+  - Linux | Unix
+  - Windows Server
 methodology:
   - Agile | agiles Arbeiten | agile Methoden | agile Methodiken | agilen Methoden | agilen Umfeld | méthodes agiles | méthodologies agiles
   - Scrum
@@ -299,11 +302,7 @@ methodology:
   - Data Modeling | Datenmodellierung | Data Modelling | Datenmodelle | Data Models | modélisation de données | modélisation des données
   - Data Vault | Data Vault 2.0
   - Dimensional Modeling | Star Schema | Sternschema | Kimball | Dimensional Modelling
-  - Data Warehousing | Data Warehouse | DWH | Data-Warehouse | Data Warehouses | entrepôt de données
-  - Data Lakehouse | Lakehouse
-  - Data Lake | Data Lakes
   - Medallion Architecture | Medallion
-  - Data Mesh
   - Data Governance | gouvernance des données
   - Data Quality | Datenqualität | qualité des données
   - Data Lineage
@@ -312,8 +311,6 @@ methodology:
   - Data Visualization | Datenvisualisierung | Data Visualisation | visualisation de données
   - Business Intelligence
   - Self-Service BI | Self-Service Analytics
-  - Data Privacy | Datenschutz | DSGVO | GDPR | RGPD
-  - EU AI Act | AI Act
   - A/B Testing | A/B-Tests
   - Data Analysis | Datenanalyse | Data Analytics | Datenanalysen | analyse de données
   - Feature Engineering
@@ -321,7 +318,6 @@ methodology:
   - Project Management | Projektmanagement | gestion de projet | Projektleitung | Projektsteuerung | Projektkoordination | project coordination | gestion de projets
   - Software Architecture | Softwarearchitektur | Software-Architektur
   - High Availability | Hochverfügbarkeit | haute disponibilité
-  - ISO 27001
   - Zero Trust
   - Business Analysis | Business Analyse | analyse métier
   - Business Process Management | business processes | Geschäftsprozesse | Prozessoptimierung | process improvement | process optimisation | processus métier
@@ -331,6 +327,8 @@ methodology:
   - Forecasting | Forecasts | forecast | Prognose | Prognosen | prévisions
   - ~Reporting | Berichtswesen
   - Troubleshooting | Fehleranalyse | Fehlersuche | dépannage
+  - Model Deployment
+  - User Research | UX Research | Nutzerforschung | recherche utilisateur
 soft:
   - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate | compétences relationnelles | aisance relationnelle | sens relationnel | aisance avec les interlocuteurs | compétences rédactionnelles | Ausdrucksvermögen | verbal and written | oral and written
   - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe | sens du travail en équipe | aptitude au travail en équipe | team spirit
@@ -396,3 +394,5 @@ soft:
   - Auditing | Audit | Internal Audit | Interne Revision | Wirtschaftsprüfung | audit interne
   - Contract Management | Vertragsmanagement | Vertragsgestaltung | Claim Management | Nachtragsmanagement | gestion des contrats
   - Security Clearance | Sicherheitsüberprüfung | habilitation de sécurité
+  - Data Privacy | Datenschutz | DSGVO | GDPR | RGPD
+  - EU AI Act | AI Act

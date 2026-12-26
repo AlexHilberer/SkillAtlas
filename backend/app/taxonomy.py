@@ -55,7 +55,7 @@ LEARNED = 'skills_learned'
 def _load_learned(db) -> None:
     """Skills the dictionary learned, as written by `cli export-skills`: they fill a new database, an existing one keeps its own."""
     path = get_settings().taxonomy_dir / f'{LEARNED}.yaml'
-    if not path.exists():
+    if not path.exists() or not get_settings().load_learned_skills:
         return
     data = load(LEARNED) or {}
     category_of = {name: category for category, names in (data.get('categories') or {}).items() for name in names}

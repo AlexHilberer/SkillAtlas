@@ -141,6 +141,7 @@ def test_learned_skills_are_exported_and_start_a_new_database(db, tmp_path, monk
     assert data['tool'] == ['Zorblax | ~Zorb'] and data['soft'] == ['Quantum Cooking'] and data['categories'] == {'bi': ['Zorblax']}
     (tmp_path / 'skills_learned.yaml').write_text(text.replace('Zorblax', 'Florbax').replace('Zorb', 'Florb'), encoding='utf-8')
     monkeypatch.setattr(get_settings(), 'taxonomy_dir', tmp_path)
+    monkeypatch.setattr(get_settings(), 'load_learned_skills', True)
     taxonomy.load.cache_clear()
     try:
         taxonomy._load_learned(db)

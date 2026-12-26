@@ -1,0 +1,1666 @@
+# Written by `cli export-skills` from the database: skills the dictionary learned. A new database starts with them.
+technical:
+- 3D Infrastructure Design | 3D-Planung
+- ABAP CDS | ~CDS
+- Access control | access controls | Access Control Systems | Access Rights Management | contrôle d’accès | ~Zugriffskontrolle | ~Zugriffsrechten
+- Advanced Manufacturing
+- Advertising Targeting | ~targeting
+- Agent-Based Automation | agent-based execution
+- Agent frameworks | Agent-Frameworks
+- AI/ML
+- AIOps
+- Airport Infrastructure Engineering | airport infrastructure
+- AMLD6
+- AMLR
+- Analog Electronics | électronique analogique
+- Anti-malware
+- API Development | services and APIs
+- API Integration | via APIs
+- Artificial intelligence | intelligence artificielle | KI | Künstliche Intelligenz
+- Aseptic Manufacturing | aseptische Produktionsprozesse
+- ASP.NET
+- Authoritative Data Sources | authoritative sources of truth
+- Authorization concepts | ~Berechtigungskonzepte
+- Automated Weighing Systems | balances automatiques
+- Automotive electronic control units | automotive ECUs
+- Automotive engineering standards | automotive standards
+- Automotive systems engineering | automotive applications
+- Aviation Maintenance Operations | aviation/maintenance operations
+- Back-End Development | back-end components
+- Backup and recovery | backup/restore | ~sauvegardes
+- BACnet
+- BGP
+- Bill of Materials | Bill of Materials (BOM) Management | bills of materials | ~BOM
+- BIM | Building Information Modeling (BIM)
+- BPMN
+- Bridge and civil structures engineering | ouvrages d'art
+- Broadcast and media technology | ~Medientechnik
+- Broadcast engineering | ~Broadcasttechnik
+- Building energy operations management | conduite des énergies
+- Building Maintenance | maintenance des bâtiments
+- Building management system (BMS) | GTB
+- Building Services Engineering | building services
+- Building services schematic design | amélioration des schémas de principe
+- Capital Requirements Directive (CRD) | CRD
+- Case Management Model and Notation | CMMN
+- CEFR
+- Certified Cloud Security Professional (CCSP) | CCSP
+- Cisco CCNP | CCNP
+- Cisco Certified Design Expert | CCDE
+- Cisco Certified Internetwork Expert Enterprise Infrastructure | CCIE Enterprise Infrastructure
+- Cisco Certified Network Associate (CCNA) | CCNA
+- CISSP
+- Civil Engineering
+- CKA | Certified Kubernetes Administrator (CKA)
+- Cleanroom Zoning and Airlock Design | Zonen- und Schleusenkonzepten
+- Clinical application engineering | ingénierie d’application
+- Cloud Integration | Cloud-Integration
+- Cloud Object Storage | Blob-/Dateispeicher
+- CMMS | Computerized Maintenance Management System (CMMS) | GMAO
+- COBOL
+- Compiler Toolchains | ~compilers
+- Composite Materials | ~composites
+- Composite structures | structures mixtes
+- Computer-aided design | CAD | CAD models | Computer-Aided Design (CAD)
+- Computer Hardware | matériel informatique
+- Computer Networking | ~réseaux
+- Concrete structures | structures en béton
+- Conditional Access | ~Conditional
+- Configuration Management Database (CMDB) | CMDB
+- Construction Software | ~Bausoftware
+- Construction Technology | ConTech
+- Containerization | ~Containerisierung | Container-Technologien
+- Container security configuration | container configurations
+- Container Storage Interface (CSI) | CSI
+- Contamination Control | Contamination-Control-Programms | ~Kontaminationskontrolle
+- Conversational AI Systems | conversational systems
+- Conveyor Systems | ~conveyance
+- CRM
+- Cryogenic Systems | ~cryogenic | cryogenic subsystems
+- Customer Relationship Management | relation client
+- Cyber defense | Cyber-defence
+- Cyber Resilience Act (CRA) | CRA
+- Cybersecurity Operations Center (CSOC) | CSOC
+- Dashboard Development | ~dashboards | tableaux de bord
+- Data Acquisition
+- Database Administration
+- Databases | ~Datenbanken | Relational and NoSQL Databases | relationale und NoSQL-Datenbanken
+- Data Conversion | data conversion solutions
+- Data Engineering
+- Data Loss Prevention (DLP) | DLP
+- Data Normalization | Normalise large amounts of data
+- Data preparation | ~Datenaufbereitung
+- Data Processing
+- Data structures | ~Datenstrukturen
+- Data Transfer | flux de transferts de données | transferts de données
+- Data Validation | Data Validation Rules | validation rules
+- Data Workflow Development | data workflows
+- Decision Model and Notation | DMN
+- Decision Support Systems | decision support
+- Device and Network Configuration | set up devices and networks
+- DHCP
+- Dialysis Membrane and Filter Technology | Dialysemembranen und -filtern
+- Digital Accessibility | ~accessibility | ~accessibles
+- Digital Advertising Platforms
+- Digital Signal Processor (DSP) | DSP
+- Distributed AI Systems | distributed AI services
+- Distributed Denial-of-Service (DDoS) | DDOS
+- DNS
+- Document Management System (DMS) | DMS
+- Edge Artificial Intelligence | edge AI
+- Electrical installation design | conception d’installations électriques | electrical installations
+- Electromagnetic Compatibility (EMC) | compatibilité électromagnétique
+- Electromechanical systems | electro-mechanical devices
+- Electronic circuit analysis and simulation | circuit calculation and simulation
+- Electronic control unit architecture | ECU architectures
+- Electronic control unit characterization | characterizing ECUs
+- Electronic Document Management | GED
+- Electronic Health Record | elektronischen Patientenakte
+- Electronic schematic design | ~schematics
+- Embedded Hardware Systems | systèmes hardware embarqués
+- Emerging Technologies | technologies émergentes
+- EN 12831 heating load calculation standard | EN 12831
+- Encryption | ~Verschlüsselung
+- End-User Computing Hardware Support | End User device hardware
+- Energy Consumption Analysis | ~Energieverbräuchen
+- Energy flow analysis | flux d’énergie
+- Energy Metering Solutions | solutions de comptage
+- Energy Project Development | ~Projektentwicklung
+- Energy Transition | transition énergétique
+- Engineering Analysis and Calculations | engineering calculations
+- Engineering Simulation | ~simulations
+- EN ISO 3834 welding quality requirements | EN ISO 3834
+- ERP | Enterprise Resource Planning (ERP)
+- ERP Module Configuration | ERP-Module
+- Ethernet
+- Eurocode
+- Explainable Artificial Intelligence (XAI) | AI Explainability | AI Model Interpretability | ~Explainability | explainability practices | ~interpretability
+- Extended Detection and Response | XDR
+- Extrusion and Injection Molding | Extrusion und Spritzguss
+- FEM | Finite Element Method (FEM)
+- FHIR
+- Firewall administration | firewall basics
+- Firmware
+- Fluid Systems | fluid-system hardware
+- Fortinet NSE | ~NSE
+- Front-End Development | front-end
+- Full-Stack Development | ~Fullstack
+- GD&T | Geometric Dimensioning and Tolerancing (GD&T)
+- Geotechnical engineering | ~géotechnique
+- German Social Code | ~Sozialgesetzbuch
+- German Telematics Infrastructure | Telematik-Infrastruktur
+- GIS
+- GPO | Group Policy Objects (GPO)
+- GPU | GPUs
+- Graph Query Language | GQL
+- Ground Support Equipment | GSE
+- Hardware debugging | ~Debugging
+- Hardware Diagnostics | ~diagnostic
+- Harmonized standards | harmonised standards
+- Heat recovery systems | récupération de chaleur
+- Hemodialysis | ~Hämodialyse
+- High- and Low-Voltage Engineering | high and low voltage
+- High-Performance Computing Libraries | HPC libraries
+- High-Purity Gas Systems | high-purity gas
+- HL7
+- Hospital Information Systems | ~Krankenhausinformationssystems
+- Household Data Modeling | ~foyers
+- HPC
+- HRIS | Human Resource Information System (HRIS)
+- HTML5
+- HVAC and Building Services Design | HLS-/TGA-Planung
+- HVAC systems engineering | HVAC and plumbing systems engineering | installations HVAC | installations HVAC et sanitaire
+- Hybrid Cloud | Hybrid-Cloud
+- Hydraulics | ~Hydraulik
+- Hypervisor
+- IBM RPG | RPG
+- IEC standards | IEC
+- Imagery Intelligence (IMINT) | Imagery Intelligence
+- Industrial Equipment Installation | ~Anlageninstallationen
+- Industrial Ontologies | industriellen Ontologien
+- Industrial Robotics Systems | robotics systems
+- Industry 4.0 | Industrie 4.0
+- Inference Mechanisms | ~Inferenzmechanismen
+- Infrastructure as a Service (IaaS) | IaaS
+- Infrastructure security | secure infrastructure
+- Instrumentation
+- Internet of Things | IoT
+- IP/MPLS networking | IP/MPLS
+- IT Infrastructure | ~Infrastruktur
+- IT knowledge | culture informatique
+- IT/OT
+- IT target architecture | IT-Zielbilder
+- Jakarta Persistence | JPA
+- JDBC
+- Job Scheduling | ~ordonnancement
+- Joint Network and Computing Resource Orchestration | joint orchestration
+- JSON Web Token (JWT) | JWT
+- JTAG
+- KNX
+- KornShell
+- Labeled Property Graphs
+- Landing Page Management | landing pages
+- Large Language Model Application Development | applications LLM | LLM-powered features
+- Load balancing
+- Local Data Storage | stockage local
+- Machine Learning Model Deployment | Deploy models in production
+- Machine Learning Model Training | ~train
+- Magnetic particle testing | MT
+- Malware
+- Material Handling Systems
+- Materials Science
+- Medical Device Integration | Anbindung medizinischer Geräte
+- Medical Device Manufacturing | ~Medizinprodukteherstellung
+- Medical devices | dispositifs médicaux
+- MES
+- Metal active gas welding | MAG
+- 'Microsoft AZ-500 | AZ-500 | Microsoft Certified: Azure Security Engineer Associate (AZ-500)'
+- Minimum viable product | MVP
+- MITRE ATT&CK | ATT CK
+- Modbus
+- Model Registries
+- Model–View–Controller | MVC
+- Multi-factor authentication | MFA
+- Multimodal Machine Learning | multimodal learning
+- NAC | Network Access Control (NAC)
+- Network Firewalls | ~firewalls
+- Network Infrastructure | ~Netzwerkinfrastruktur
+- Network Routers | ~Router
+- Network Segmentation | ~segmentation
+- Network Switches | ~Switches
+- Network traffic analysis | advanced traffic analysis
+- Network traffic engineering | traffic engineering
+- Neuromorphic Computing
+- OAuth 2.0 | OAuth | OAuth2
+- Object-oriented programming | Object-Oriented Programming (OOP) | ~objektorientierten | OOP
+- OCR | Optical Character Recognition (OCR)
+- OData
+- Online Analytical Processing (OLAP) | OLAP
+- Ontologies | ~Ontologien
+- Ontology Engineering
+- Operating Systems
+- OSGi
+- OSPF | Open Shortest Path First (OSPF)
+- Out-of-Hospital Intensive Care | außerklinischen Intensivpflege
+- PaaS | Platform as a Service (PaaS)
+- Parallel Application Scaling | ~scaling
+- Parcel Sortation Systems | ~sortation
+- Patient Data Management Systems | ~Patientendatenmanagementsystems
+- Payment Run Processing | ~Zahlungsläufe
+- Payment Systems Security | money movement systems
+- PCI DSS | DSS
+- Peritoneal Dialysis | ~Peritonealdialyse
+- Physical Data Modeling | physical data models
+- Physical test platform development | physischen Versuchsträgers
+- PKI | Public Key Infrastructure
+- PLC | Programmable Logic Controller (PLC)
+- Point-of-Sale Systems | systèmes d’encaissement
+- Polymer Science | ~polymers
+- Power electronics
+- Privileged Access Management | PAM
+- Privileged Identity Management (PIM) | PIM
+- Process Query Language | PQL
+- Production Process Optimization | ~Produktionsprozessen
+- Programming | ~Programmierung
+- Programming and API Integration | programming and APIs
+- Property Technology | PropTech
+- PSD2 | Payment Services Directive (PSD2/PSD3) | PSD2/3
+- Public Address Systems | ~sonorisation
+- QoS | Quality of Service (QoS)
+- RDF
+- Real-time data processing | Real-Time Data
+- Reinforced concrete design | structures en béton armé
+- Reporting Solution Development | reporting solutions
+- Reverse proxy configuration | reverse proxy
+- Road Design | Straßenplanung
+- Roads and utilities engineering | VRD
+- Robotic Process Automation | RPA
+- Rubber manufacturing engineering | rubber industry
+- SAML
+- SAN | Storage Area Network
+- SAP Customizing | ~Customizing
+- SASE
+- SCADA
+- Scalability | ~Skalierbarkeit
+- SCIM | System for Cross-domain Identity Management (SCIM)
+- Scripting
+- Security Engineering
+- Security Orchestration, Automation, and Response (SOAR) | SOAR
+- Security Systems | systèmes de sécurité
+- Semantic Reasoning | semantisches Reasoning
+- Semantic Validation | semantischer Validierung
+- Semantic Web
+- Sensitive Data Protection | sensitive people data
+- Session Border Controller | ~SBC
+- SFTP
+- SHACL
+- Shell
+- SIEM | Security Information and Event Management (SIEM)
+- Simulation Modeling | simulation engines
+- Sixth-Generation Mobile Networks | 6G
+- SOAP
+- Software Configuration and Development | configuration & development
+- Software Debugging | ~débogage
+- Software Deployment | mises en production | ~Rollouts | Software Rollout | Solution Deployment
+- Software Development Kit (SDK) | SDKs
+- Spacecraft Engineering | ~spacecraft
+- SPI | Serial Peripheral Interface (SPI)
+- SSL/TLS
+- SSO | Single Sign-On (SSO)
+- Star Schema Modeling | ~Sternschemata
+- State Space Models | SSMs
+- Statistical Analysis | analyse statistique
+- Statistical Modeling | modèles d’analyse statistique | statistical modelling
+- Steel frame design | charpente métallique
+- Steel structures | en acier
+- Sterility Assurance | Sterility-Assurance-Programms
+- Storage area network and RAID administration | NAS/SAN/RAID
+- Strong Customer Authentication (SCA) | SCA
+- Structural analysis | ~Bemessungen | calculs de structure | dimensionnement statique | statische Berechnungen | Structural analysis and design
+- Structural steel engineering | structures métalliques
+- System Integration | ~Systemintegration
+- System Integration Interfaces | ~interfaces
+- System Migration | ~migration
+- System on a chip (SoC) | SoCs
+- System-on-chip radar systems | SOC based Radar systems
+- Systems Administration | ~administration | Server and Peripheral Administration | serveurs et périphériques
+- Systems Infrastructure | environnements systèmes
+- Systems Integration | ~integrations
+- Systems Integration and Interface Development | intégration et interfaçage
+- Taxonomies | ~Taxonomien
+- Technical analysis and calculation | études, calculs et analyses techniques
+- Technical Knowledge
+- Technical standards | ~normes
+- Technical Systems Engineering | technical systems
+- Techno-Functional Expertise | techno-functional profile
+- Telecommunications Technology | technology and the telecommunications sector
+- Terminal Server Administration | Terminalserver-Umgebung
+- Thermal and energy simulation | études thermiques et énergétiques
+- Thermodynamics | ~Thermodynamik
+- Timber structural engineering | ~Holzbau | structures en bois
+- Timber structures | en bois
+- TLS | Transport Layer Security (TLS)
+- Traffic Flow Analysis | ~Verkehrsströme
+- Transportation Management Systems | transportation management system
+- Transportation Planning | ~Mobilitätsplanung | ~Verkehrsplanung
+- Travel and Expense Management Systems | Travel & Expense
+- Triplestores | Triple Stores
+- UART
+- UML | Unified Modeling Language (UML)
+- URL filtering
+- UX | UI/UX
+- VB.NET
+- VDI | Virtual Desktop Infrastructure (VDI)
+- Vector Search
+- Video Surveillance Systems | ~vidéosurveillance
+- Virtualization | environnements virtualisés | ~Virtualisierung | ~Virtualisierungstechnologien | Virtualized Environments
+- Virtual Machine | Virtual Machines | virtueller Maschinen | ~VM
+- Visual and acoustic signal processing | optisch, akustisch
+- VLAN | Virtual LAN | VLANs
+- VPN | Virtual private network (VPN) | VPNs
+- VXLAN
+- WAF | Web Application Firewall
+- WAN | Wide Area Network (WAN)
+- Web Application Development | web-based application
+- Web Hosting | Webhosting Kenntnisse
+- Web Ontology Language | OWL
+- Wi-Fi
+- WLAN
+- Workstation Administration | postes de travail
+- WSDL
+- XSLT
+- Zero Trust Network Access (ZTNA) | ZTNA
+tool:
+- AD FS | ADFS
+- Adobe Illustrator | ~Illustrator
+- Adobe InDesign | InDesign
+- Adobe Photoshop | ~Photoshop
+- Amazon CloudWatch | CloudWatch
+- Amazon EC2 | EC2
+- Amazon GuardDuty | GuardDuty
+- Amazon RDS | RDS
+- Amazon VPC | VPC
+- AMOS Aviation Maintenance Software | AMOS
+- Anaplan
+- Apache Camel | ~Camel
+- Apache JMeter | JMeter
+- Apache Maven | ~Maven
+- Apache Solr | ~Solr
+- Apache Tomcat | ~Tomcat
+- Apple iPad | iPad
+- ArcGIS
+- Archicad
+- Atlassian Bamboo | ~Bamboo
+- AutoCAD
+- Autodesk Civil 3D | Civil 3D
+- Autodesk Revit | ~Revit
+- Avaloq
+- AWX
+- Axway
+- Azure OpenAI Service
+- BITMARCK_21c|ng
+- Bloomberg
+- Bootstrap
+- Caneco
+- Canva
+- CATIA
+- CCH Tagetik | ~Tagetik
+- Celonis Action Flows | Action Flows
+- ChatGPT
+- Check Point | ~Checkpoint
+- Cisco
+- Cisco ACI | ACI | Cisco ACI-based architectures | Cisco Application Centric Infrastructure
+- Cisco Catalyst 9000 | Catalyst 9K
+- Cisco Nexus 9000 | Nexus 9K
+- Citrix
+- Citrix NetScaler | ~Netscaler
+- Citrix Virtual Apps and Desktops | Citrix Virtual Apps & Desktops
+- CKS | Certified Kubernetes Security Specialist (CKS)
+- Commvault
+- COVADIS
+- CrewAI
+- CrowdStrike
+- Cubeware
+- Cursor
+- CyberArk
+- Cypress
+- Data Center | ~Datacenter | Data Centre
+- DataGalaxy
+- DATEV
+- Debian
+- Digital audit tools | digitalen Prüfmitteln
+- Docker Swarm | ~Swarm
+- Eclipse
+- EcoSys
+- eFront
+- Embarcadero Delphi | ~Delphi
+- EPLAN
+- ERI Olympic | ~Olympic
+- F5
+- F5 Advanced WAF (ASM) | ASM
+- F5 BIG-IP | BIG-IP
+- F5 BIG-IP Local Traffic Manager (LTM) | BIG-IP LTM | LTM
+- F5 iRules | iRules
+- F5 TMOS | TMOS
+- F5 User Configuration Set (UCS) | UCS
+- Figma | Figma prototypes
+- Flowable
+- FortiGate
+- Fortinet
+- Fujitsu PRIMERGY servers | Fujitsu-PRIMERGY-Servern
+- Funds Management (SAP FM) | FM
+- Gatling
+- GDAL
+- Gemini
+- Gherkin and Cucumber | Gherkin/Cucumber
+- Gitea
+- goAML
+- Google Ads
+- GraphDB
+- Hibernate
+- HubSpot
+- Hugging Face Transformers | ~Transformers
+- IBM AS/400 | AS400
+- IBM i
+- IBM MQ | MQ
+- IBM SAN storage
+- IBM WebSphere | WebSphere
+- IntelliJ IDEA | IntelliJ
+- Interactive Whiteboards | TBI
+- Intrusion Prevention System (IPS) | IPS
+- iOS
+- IT Ticketing System | ~Ticketsystem
+- Jakarta EE | J2EE | ~Jakarta | Java EE
+- JUnit
+- Katalon
+- Kibana
+- Kong
+- Kustomize
+- KVM
+- LinkedIn Sales Navigator | ~Navigator
+- Liquibase
+- Llama
+- Load balancer | Load-balancer
+- Logstash
+- macOS
+- Microsoft 365 | M365 | O365
+- Microsoft Configuration Manager | MECM | Microsoft Endpoint Configuration Manager | SCCM
+- Microsoft Defender | ~Defender
+- Microsoft Dynamics 365 | Microsoft Dynamics
+- Microsoft Dynamics NAV | ~Navision
+- Microsoft Entra ID
+- Microsoft Internet Information Services | IIS
+- Microsoft Intune | ~Intune
+- Microsoft Office | Microsoft Word and Excel | MS Office | MS-Office | MS-Office-Kenntnisse | Office-Paket | Office suite | ~Pack | pack Office | suite Office | Word/Excel
+- Microsoft OneDrive | OneDrive
+- Microsoft Outlook | ~Outlook
+- Microsoft PowerPoint | PowerPoint
+- Microsoft Project | MS Project
+- Microsoft SC-200 | SC-200
+- Microsoft SCOM | Microsoft System Center Operations Manager (SCOM) | SCOM
+- Microsoft Sentinel | ~Sentinel
+- Microsoft Teams | ~Teams
+- Microsoft Visio | ~Visio
+- Microsoft Windows | MS-Betriebssysteme
+- Microsoft Word | ~Word
+- MicroStation
+- MID Server | MID
+- Mistral AI | ~Mistral
+- MobileIron
+- Mockito
+- Moodle
+- MuleSoft
+- MultiFonds
+- Murex Financial Software Platform | ~Murex
+- Nasdaq Calypso
+- NetApp
+- NetApp Trident | ~Trident
+- NetBox
+- NetSuite
+- NIST
+- NVIDIA Jetson | NVIDIA Jetson Xavier NX
+- Odoo
+- Okta
+- OneLake
+- OneStream
+- ONNX
+- OpenAI Codex | ~Codex
+- OpenStack
+- OpenText | ~Documentum | OpenText Documentum
+- Oracle HCM
+- oscare Healthcare Platform | oscare®
+- OWASP
+- Pega
+- PeopleSoft
+- PlanCal NOVA | ~Plancal
+- Playwright
+- Postman
+- Primavera P6 | ~Primavera
+- Prophet
+- QGIS
+- Quarkus
+- Red Hat | EX280 | ~Redhat | Red Hat EX280
+- Red Hat Enterprise Linux | RHEL
+- RIB iTWO | RIBiTWO
+- Sage
+- Salesforce Flow Builder | Flow Builder
+- Salesforce Lightning | ~Lightning
+- Salesforce Lightning App Builder | Lightning pages
+- Salesforce OmniStudio | OmniStudio
+- Sandbox
+- SAP Ariba | ~Ariba
+- SAP Business Warehouse | BW
+- SAP Concur | SAP-Concur-Softwarelösungen
+- SAP ECC | ECC
+- SAP FI-CA | FI-CA
+- SAP FI/CO | FI/CO
+- SAP Fiori | ~Fiori
+- SAP Human Capital Management | SAP HCM
+- SAP Master Data Governance | MDG
+- SAP Materials Management (SAP MM) | MM
+- SAP PS | PS
+- SAP S/4HANA Utilities | S/4HANA Utilities
+- SAP SuccessFactors | SuccessFactors
+- SAP Treasury and Risk Management | TRM
+- SAS Data Integration Studio | SAS DI Studio
+- SAS Enterprise Guide
+- SAS Risk Management
+- SAS Visual Analytics
+- SCIA Engineer | SCIA
+- SecurityBridge
+- Selenium
+- Self-Service Analytics Applications | self-service UI solutions
+- ServiceNow Automated Test Framework (ATF) | ATF
+- ServiceNow IntegrationHub | IntegrationHub
+- ServiceNow Service Catalog | ~Catalog
+- Siemens Intelligence Center X
+- Siemens Teamcenter | Teamcenter | Teamcenter X Essentials
+- Simulink
+- SketchUp
+- SoapUI
+- SOFiSTiK
+- Solaris
+- Sonatype Nexus Repository | ~Nexus
+- Spring Framework | ~Spring
+- Stata
+- Swagger
+- Symfony
+- Temenos Multifonds | ~Temenos
+- Temenos T24 | T24
+- Tenable
+- TensorRT
+- Ticketing systems | ~ticketing
+- TKeasy
+- TravicLink
+- TRAX Aviation Maintenance Software | ~Trax
+- Treasury Management System | TMS
+- TRNSYS
+- Ubuntu
+- UiPath | UiPath platform
+- Veeam | Veeam Backup & Replication
+- VESTRA
+- VMware ESXi | ESXi
+- VMware vCenter | vCenter
+- VMware vSphere
+- Windows
+- Windows Autopilot | ~Autopilot
+- WinSped
+- WireMock
+- Wireshark
+- WordPress
+- Workday
+- WUFI
+- XML Schema Definition (XSD) | XSD
+- Xray
+- YouTube
+- Zapier
+methodology:
+- Acceptance criteria | critères d'acceptation | critères d’acceptation
+- Accident and Near-Miss Investigation | Arbeits- und Beinaheunfällen
+- Action Planning | plans d'action
+- Advertising Performance Metrics | performance metrics
+- Agile Backlog Management | Agile backlog refinement | Agile feature and user story definition | ~backlog | features, user stories | ~refinement
+- AI-assisted development | AI-assisted
+- AI automation | AI Automation Specialist
+- AI Decision Workflows | AI-driven decision flows
+- AI Fairness Assessment | fairness risks
+- AI Governance | AI Governance Controls | governance controls | Governance-Regeln
+- AI Model Monitoring | monitor their behaviour
+- AI regulation | KI-Regulierung
+- AI Risk Assessment | AI risk assessments
+- AI Strategy | KI-Strategie | stratégie IA
+- AI use-case design | co-design use cases
+- Algorithmic Bias Auditing | bias auditing
+- API-first
+- Application Configuration Analysis | besoins de configuration
+- Application Maintenance | maintenance applicative | maintenance des applications
+- Application Performance Monitoring | application performance
+- Application Porting | ~porting
+- Application Support | support applicatif
+- ArchiMate
+- Aseptic Process Validation | aseptische Prozessvalidierung
+- Audit Methodology
+- Automated Functional Testing | tests automatisés fonctionnels
+- Automated Test Script Development | scripts de tests automatisés
+- Automation Delivery Roadmapping | delivery roadmaps
+- Backlog Prioritization | priorisation du backlog
+- Bayesian estimation | ~Bayesian
+- Benefits realization tracking | value tracking
+- Blended Learning | format hybride
+- BSI IT-Grundschutz | IT-Grundschutz
+- BSI IT Security Standards | BSI-Standards
+- Build automation | Build-Prozessen
+- Building codes and regulatory compliance | normes et de la réglementation
+- Building energy performance management | performance énergétique
+- Business Acceptance Testing | fachliche Abnahmen
+- Business case development | Business Cases | business cases for change
+- Business continuity management
+- Business Continuity Plan (BCP) | BCP
+- Business Process Analysis | processus métiers
+- Business Process Digitalization | digitalisation et d’automatisation | ~digitalization | Digitalization and Automation
+- Business Process Management | BPM | business processes | Geschäftsprozesse | process improvement | process optimisation | processus métier | ~Prozessmanagement | Prozessoptimierung
+- Business process mapping | cartographie des processus | map current ways of working
+- Business Process Modeling | Modellierung von Lösungen
+- Business Process Optimization | Digital process optimization | Digital Process Specialist | operational processes
+- Business requirements
+- Business Requirements Analysis | besoins métier
+- Business Rules | Business Rules Analysis | règles de gestion | règles métier
+- Campaign Optimization
+- Change Adoption Management | solution adoption
+- Change management | Change-Management | conduite du changement | Veränderungsmanagement
+- Change Management Documentation | dossiers de changement
+- Checklist-Based Document Verification | listes de contrôle
+- CI/CD Security Hardening | CI/CD hardening
+- CIS Benchmarks | ~CIS
+- CISM
+- Client Coaching
+- Clinical support | support clinique
+- Cloud transformation | Cloud-Transformationen
+- COBIT
+- Code Refactoring
+- Code Review
+- Co-Design Workshops | ateliers de co-conception
+- Common Reporting Standard (CRS) | CRS
+- Comparative Analysis | systematic comparisons
+- Compliance Testing | tests de conformité
+- CompTIA Security+ | Security+
+- Construction permitting procedures | procédures d’autorisations
+- Construction Site Inspection | ~Baustellenbesuchen
+- Construction site supervision | suivi des chantiers
+- Consultation Preparation | ~Terminvorbereitungen
+- Content Modeling | content models
+- Continuous Improvement | constantly improving
+- Continuous testing | continuous testing process
+- Corrective Action Management | actions correctives
+- Corrective and Preventive Action (CAPA) | CAPA
+- COSO
+- Cost-Benefit Analysis | ~Wirtschaftlichkeitsberechnungen
+- Cost estimation for commercial quotations | commercial quotation activities
+- Cost forecasting | ~Kostenvorschauen
+- CRISC
+- Crisis management
+- Critical Path Analysis
+- Cross-team dependency management | dépendances inter-équipes
+- Customer Journey Mapping
+- Customer Satisfaction | hochzufriedene Kunden
+- Customer Training | personalized training | Training der Kunden
+- Cyber Resilience
+- Data and Reporting Requirements Specification | data and reporting specifications
+- Data Architecture | Data and AI Architecture | ~Datenarchitekturen | Daten- und KI-Architektur
+- Data Classification | ~Classification
+- Data collection | ~Datenerhebung
+- Data Contracts | data contract
+- Data-Driven Auditing | data driven audit procedures
+- Data-Driven Decision Making | data-led analysis
+- Data Enrichment | enrichissement des données
+- Data Integration | Cloud Data Integration | Cloud-Integrationen | ~Datenintegration | enrichissement des données issues
+- Data migration | ~Datenmigrationen | reprise de données
+- Data Ownership | Data Owners
+- Data Protection Impact Assessment (DPIA) | DPIA
+- Data Quality Management | data integrity
+- Data Stewardship | Data Stewards | ~Stewardship
+- Decision Paper Writing | Entscheidungs- und Beschlussvorlagen
+- Dependency Management | dépendances techniques et organisationnelles
+- Design Systems | design system components
+- Design thinking
+- Digital Asset Management | digital assets
+- Digital Content Governance | governing digital content
+- Digital Content Management | digital content
+- Digital Learning Content Development | ressources pédagogiques
+- Digital Operational Resilience
+- Digital trust assurance | Digital Trust
+- Disaster recovery | Disaster recovery planning | DRP | ~Wiederherstellungen
+- Disinfection Procedures | Desinfektionsmaßnahmen
+- EASA Part-145 | Part-145
+- ECSS
+- e-government | eGovernment
+- EHS Training | EHS-Schulungen
+- E-Learning Development | modules e-learning
+- Electronic Invoicing
+- Endpoint Detection and Response | EDR | EDR/XDR | Endpoint Detection and Response (EDR)
+- Energy efficiency optimization | optimisation énergétique | optimisations des énergies
+- Energy Systems Optimization | Optimierung von Energiesystemen
+- Engineering Design Review | design reviews
+- Engineering Risk Analysis | risk analyses
+- Enterprise Architecture | enterprise architectures | IT-Architekturen | IT-Landschaften | ~Zielarchitekturen
+- Equipment Commissioning | ~commissioning
+- Feasibility study | ~Machbarkeitsstudie
+- Field Sales Prospecting | prospection terrain
+- Financial Process Analysis | ~Buchungsabläufe
+- Fit-to-Standard
+- FMEA | Failure Mode and Effects Analysis (FMEA)
+- Form Design | ~formulaires
+- Functional Analysis | Analyse fonctionnelle | functional analyst
+- Functional Application Support | support fonctionnel
+- Functional Dependency Management | dépendances fonctionnelles
+- Functional Documentation | documentation fonctionnelle | fonctionnelle liée aux traitements
+- Functional Requirements Analysis | functional evolution analysis
+- Functional Specification Writing | clear specifications | exigences et spécifications fonctionnelles | Functional requirements specification | functional specifications | spécifications fonctionnelles
+- Functional Testing | Software Functional Testing | tests fonctionnels | Testungen von Programmfunktionen
+- Grant Applications | ~Förderanträge
+- GRC
+- Hardware Test Automation | automatisation des tests hardware
+- Hardware Traceability | traceable hardware operations
+- High-Level Design (HLD) | HLD
+- High-Level Design / Low-Level Design | HLD/LLD
+- HPC Software Environment Management | software environments
+- Human Rights Impact Assessment | human rights
+- ICAAP/ILAAP
+- ICT Risk Management
+- IIA Standards | IIA
+- Impact Analysis | analyses d’impact
+- Incident Resolution | résolution des incidents
+- Incident Response
+- Information Architecture | architecture de l'information
+- Information Security Auditing | ~Audits
+- Information Security Framework | security framework
+- Information Security Governance | security governance
+- Information Security Management System | ISMS
+- Information Security Standards | ~Sicherheitsstandards
+- Information Systems Transformation | refonte de système d'information
+- Infrastructure permitting | dossiers d'autorisation
+- Initiative Evaluation and Scoping | Évaluation et cadrage
+- Innovation Ecosystem Development | ecosystem building | innovation ecosystems
+- Innovation Solution Design | solutions innovantes
+- Instructional Design | parcours pédagogiques
+- Instructor-Led Training | formations en présentiel | instructor-led classroom training
+- Insurance Distribution Directive (IDD) | IDD
+- Interactive Learning Assessment | quiz interactifs
+- Interdisciplinary Research | cross-disciplinary experience
+- Interface management | ~Schnittstellenmanagement
+- Interface Mockup Design | detailed mockups
+- Internal Control Evaluation | control evaluation
+- Interview Guide Design | interview guides
+- Invoice Processing Automation | ~Eingangsrechnungen
+- IREB
+- ISO 14001
+- ISO 45001
+- ISO 50001
+- ISO/IEC 27001 | ISO27001
+- ISO/IEC 27001 Lead Implementer | ~Implementer
+- ISTQB
+- IT Asset Management | Asset Management | inventaire des serveurs | ~Inventarisierung | IT Asset Inventory | Server Asset Inventory Management
+- IT controls assessment | IT controls reviews
+- IT Cutover Management | ~cutover
+- IT Governance | Governance-Maßnahmen
+- ITIL 4 | v4
+- IT Level 2 Support | Level 2
+- IT Modernization | Legacy IT modernization | Legacy system modernization | moderniser des systèmes legacy | ~Modernisierung | Modernisierung historisch gewachsener IT-Landschaften | ~Modernisierungsstrategien
+- IT Operations Industrialization | ~industrialiser | IT Operations Procedure Standardization | standardiser les procédures d’exploitation
+- IT operations runbooks | ~runbooks
+- IT outsourcing risk management | IT outsourcing
+- IT Process and Infrastructure Optimization | process and infrastructure performance
+- IT resilience management | IT resilience
+- IT Risk Assessment
+- IT Service Continuity | continuité des services
+- IT Service Management (ITSM) | ITSM
+- IT service ticket management | gestion de tickets
+- IT Solution Design | Disegnare soluzioni IT
+- IT Solution Implementation | solution implementation
+- IT Sourcing | IT Sourcing Strategy | ~Sourcing | sourcing approaches
+- IT Standardization | ~Standardisierung
+- IT Task Automation | automatiser les tâches répétitives
+- Knowledge Base Management | ~Wissensdatenbank
+- Lean
+- Legacy system documentation | rétro-documentation
+- LLM Evaluation | evaluation approaches
+- Logistics coordination | opérations logistiques
+- Logistics Process Management | logistics management processes
+- Low-Code Development | Lowcode-Entwicklung
+- Machinery safety inspections
+- Machinery safety risk assessment | safety risks
+- Major Construction Project Management | Großbauvorhaben
+- Managing Successful Programmes (MSP) | MSP
+- Manufacturing, Assembly, Integration and Test | MAIT
+- Material handling equipment risk assessment | MHE risks
+- Maturation Testing | maturation tests
+- Media Fill Testing | ~Mediafill
+- Microsoft SQL Server administration | Microsoft-SQL-Server-Umfeld
+- Microsoft Windows administration | Windows-
+- Model Cards
+- Model Evaluation | AI Model Output Evaluation | model outputs
+- Model Robustness Evaluation | robustness assessment
+- Multi-Solution Adoption
+- Murex Platform Migration | Murex migration
+- Network Detection and Response (NDR) | NDR
+- NIST Cybersecurity Framework | NIST CSF
+- Office Automation | office automation systems
+- Operating models | ~Betriebsmodelle
+- Operational Constraint Analysis | operational constraints
+- Operational Excellence
+- Options Analysis | ~Handlungsoptionen
+- Order-to-Cash
+- Order Tracking | suivi des commandes
+- Organizational Design | ~Organisationsstrukturen
+- Organizational Development | ~Organisationsentwicklung
+- Organizational Diagnosis | diagnostics nécessaires
+- Penetration Testing
+- Performance Analysis | data and metrics | Data-Driven Metrics | Data-driven performance analysis
+- Performance Optimization | optimisation des performances | Performance-Optimierung
+- Permitting | ~Genehmigungen
+- Personnel and Material Flow Design | Personal- und Materialflüssen
+- Phishing awareness and prevention | ~phishing
+- Platform modernization | ~Plattformmodernisierung
+- Platform Operations | Maintien en Condition Opérationnelle
+- Portfolio monitoring | portfolio monitoring processes
+- Portfolio Positioning | passgenau positionierst
+- Pricing Process Modeling | ~Preisbildungsprozesse
+- PRINCE2
+- Process analysis | ~Prozessanalyse
+- Process Automation | ~automatisierst | ~Prozessautomatisierung
+- Process digitalization | ~digitalisation
+- Process mining
+- Process simulation
+- Product Backlog Management | ~Backlogmanagement | product backlog
+- Production Deployment | déploiement en production | produktiven Rollout
+- Production Management | ~Produktionsmanagement
+- Production Support | post-production support
+- Product Qualification | qualification activities
+- Product roadmap management | product roadmap
+- Product Testing and Validation | tests et validation
+- Program Budget Management | budgets des programmes
+- Program Increment Planning | PI Planning
+- Program Reporting
+- Program Roadmapping | roadmap globale
+- Project Budget Management | project budgets | ~Projektbudgets
+- Project controlling | ~Projektcontrolling
+- Project cost estimation | estimations de coûts
+- Project delivery | ~Projektabwicklung
+- Project Governance | ~gouvernance
+- Project Handover | ~passation
+- Project Management Professional (PMP) | PMP
+- Project Planning | ~Projektplanung
+- Project Scheduling | planning schedules | project schedules
+- Proof of Concept (PoC) | PoC | PoCs | Proof of Concept | Proof of Concept Development | Proof of Concepts
+- Prosci Change Practitioner | ~Prosci
+- Quality Assurance | gestion de la qualité | processus QA | QA | Qualitätsmanagement | ~Qualitätssicherung | Quality Assurance Processes | Quality Management
+- Quality Assurance Standards | quality standards
+- Quality Oversight
+- Quality Risk Assessment | ~Risikobewertungen
+- Regression Testing
+- Regulatory Audit and Inspection Support | audits and inspections
+- Regulatory Interpretation | ~Interpretation
+- Regulatory Reporting
+- Release Management | major release management | Release-Management | releases bimensuelles | Software Release Management
+- Reproducible Machine Learning | reproducibility of experiments
+- Request for Proposal (RFP) | Request for Proposal Preparation | Requests for Proposals | RFP | RFP preparation | RFPs
+- Requirements elicitation | ~Anforderungsaufnahme | technical questioning
+- Requirements management | Managing requirements
+- Requirements Mapping | requirement mapping documents
+- Requirements Prioritization | priorisation des exigences
+- Requirements Specification | formaliser les exigences
+- Requirements Traceability | traçabilité des besoins | traçabilité des exigences
+- Research Grant Proposal Writing | funding proposals
+- Research Proposal Writing | research proposals
+- Research Question Formulation | research questions
+- Resource planning | planification des ressources
+- Responsible AI use | verantwortungsvollen Einsatz von KI
+- Results Synthesis | synthétiser vos résultats
+- Risk and Control Self-Assessment (RCSA) | RCSA
+- Risk-Based Decision Making | risk-based action
+- Risk control measures | control measures
+- Risk Management | ~Gefährdungsbeurteilungen | gestion des risques | Risikoanalyse | Risikoanalysen | Risikobewertung | ~Risikomanagement | Risk Analysis | Risk Assessment | risk assessments | Workplace Risk Assessment
+- Risk Program Management | risk programs
+- Risk Register Management | risk register
+- Roadmap prioritization | prioritized roadmap
+- Role-Based Access Control (RBAC) | RBAC
+- Rollback Planning | plans de retour arrière
+- Root Cause Analysis | root cause
+- Sales Closing | ~closing
+- Sales Cycle Management | cycle de vente
+- Sales Opportunity Qualification | qualificazione delle opportunità commerciali
+- Sales Pipeline Management | pipe commercial
+- Sales Prioritization | prioriser tes efforts
+- SAP Security Architecture | SAP-Sicherheitskonzepte
+- Scientific Publishing | scientific publications
+- Scientific writing | wissenschaftlichen Veröffentlichungen
+- SDLC
+- Search Engine Optimization and Generative Engine Optimization | SEO/GEO
+- Second- and Third-Line Support | 2nd- und 3rd-Level-Support
+- Secrets Management
+- Secure Software Development | build and release processes | secure development | Secure software build and release
+- Security Architecture | ~sicherheitsarchitekturen
+- Security Assessment | ~Sicherheitsanalysen
+- Security Awareness
+- Security by Design | Security-by-Design
+- Security configuration assessment | sicherheitsrelevante Systemeinstellungen
+- Security Hardening | hardening efforts
+- Security Maturity Assessment | ~Reifegradbestimmungen
+- Security Monitoring | ~monitoring
+- Security Program Development | security programs
+- Security Reviews
+- Security Risk Assessment | ~Sicherheitsrisiken
+- Security Roadmap Development | security roadmap
+- Server Patching | service de patching
+- Service Level Objectives (SLOs) | SLOs
+- Six Sigma | ~Sigma
+- Smoke Studies
+- SMS
+- Software Patch Management | Patch-Lieferungen
+- Software Testing | ~testing | Testing and validating
+- Solution Specification Writing | solution specifications
+- Spec-driven development | Spec-driven
+- Startup scaling | scale their own startups
+- Statistical Process Control (SPC) | SPC
+- Steering Committee Facilitation | comités de pilotage
+- Success Criteria Definition | success criteria
+- Supplier welding audits | audits des partenaires
+- Supply chain management | Lieferkette | Logistik | logistique | SCM | Supply Chain
+- Systems Integration Design | design integrations
+- Technical Dependency Analysis | technical dependencies
+- Technical Design Review | technical reviews
+- Technical Documentation | Business Process Documentation | ~documentation | documentation technique | process documentation
+- Technical Issue Resolution | issue resolution
+- Technical IT Risk Assessment | technical IT risk assessments
+- Technical Project and Investment Management | technisches Projekt- und Investitionsmanagement
+- Technical Specification Writing | ~specs
+- Technical support | support technique
+- Technical Training Delivery | Schulungen und Workshops
+- Technical Troubleshooting
+- Technology Deployment Management | deployment deliverables
+- Technology obsolescence management | obsolescence management
+- Technology Transfer
+- Tender Documentation | tender documents
+- Test Automation Strategy | stratégie d’automatisation
+- Test Case Design | scénarios de test
+- Test Coverage
+- Test Data Generation | jeux de données de test
+- Test Management | ~Testmanagement
+- Test Procedures
+- Test Readiness | readiness criteria
+- Test strategy | stratégies de tests
+- Threat Modeling
+- TOGAF
+- Total Cost of Ownership (TCO) | TCO
+- Transaction mapping | mapping de transactions
+- Transformation Roadmap | ~Transformationsroadmaps
+- Troubleshooting | dépannage | Fehleranalyse | Fehlersuche | find mistakes and fix them | Hardware Troubleshooting | problèmes matériels | ~Störungsbehebung | Structured Troubleshooting | structured troubleshooting solutions
+- Usability Test Design | usability test scripts
+- Usability Testing
+- Use Case Development | use cases
+- User Acceptance Testing | accept completed work | phases d'UAT | Product acceptance testing | recette utilisateurs | UAT
+- User Documentation | guides utilisateurs
+- User Experience Design | expérience utilisateur
+- User Flow Design | user flow diagrams
+- User Interface Design | ~Benutzeroberflächen | design d'interfaces | UI solutions
+- User Interviewing | interviews et enquêtes | user interviews | User Interviews and Surveys
+- User Persona Development | ~personas
+- User Story Writing | User Stories
+- User Training | ~Schulungen
+- Value Chain Analysis | ~Wertschöpfungsketten
+- Vendor Selection
+- Version control | ~Versionierung | Versionsverwaltung
+- Vibe2Prod methodology | méthode Vibe2Prod
+- Video Tutorial Development | tutoriels vidéo
+- Vulnerability Assessment | vulnérabilités identifiées
+- Vulnerability Management | vulnérabilités et CVE
+- Waste Management | gestion des déchets
+- Waterfall
+- Web Content Accessibility Guidelines (WCAG) | WCAG
+- Workflow Automation | automatisations | Workflow-Automatisierung
+- Workflow Design | ~workflows
+- Workflow orchestration | Workflow-Orchestrierung
+- Work in Progress (WIP) | WIP
+- Workshop Facilitation | Animation d'ateliers | ateliers métiers et IT | Business and IT Workshop Facilitation
+soft:
+- ACA | Associate Chartered Accountant (ACA)
+- ACCA
+- Accountability | eigenverantwortlicher Arbeitsstil | full responsibility
+- Account Management
+- Accounts Payable | Accounts payable accounting | ~Kreditoren | ~Kreditorenbuchhaltung
+- Accounts Receivable | ~Debitoren
+- Adaptive Selling | adapter ton discours
+- Administrative case management | suivi administratif des dossiers
+- Administrative operations | gestion administrative
+- Advance Pricing Agreements (APA) | Advance Pricing Agreements
+- Agency Services
+- AIFMD | AIFM regulatory requirements | Alternative Investment Fund Managers Directive | Alternative investment fund regulation
+- AML | Anti-Money | Anti-Money Laundering | Anti-Money Laundering (AML)
+- Assertiveness
+- Asset-Liability Management (ALM) | ALM
+- Automotive Sales | Vente automobile
+- Autonomy | ~Autonomous
+- B2B business development | développement commercial B2B
+- Banking business processes | processus métiers bancaires
+- Basel Accords | ~Basel
+- BCBS 239 | BCBS
+- Belgian capital gains taxation | taxation belge sur les plus-values
+- Beratungskompetenz
+- Bid and tender management | appels d'offres
+- Billing Operations | ~billing
+- Business Prospecting | prospecter activement
+- CAIA
+- CAMS
+- Certified Business Analysis Professional (CBAP) | CBAP
+- Certified Data Management Professional (CDMP) | CDMP
+- Certified Management Accountant (CMA) | CMA
+- Certified Public Accountant (CPA) | ~CPA
+- Certified Technical Architect (CTA) | CTA
+- Chartered Financial Analyst (CFA) | ~CFA | Chartered Financial Analyst
+- CIMA
+- Circular economy | économie circulaire
+- CISA | Certified Information Systems Auditor (CISA)
+- Client Relationship Management | client relationships
+- Common Depositary Operations | Common Depositary activities
+- Composure Under Pressure | garder votre sang-froid
+- Confectionery | Süßwaren
+- Constitutional Law | droit constitutionnel
+- Construction Industry Knowledge | ~Bauindustrie
+- Consultative Selling | consultative discussions
+- Contract law | ~Vertragsrecht
+- Controlling | contrôle de gestion
+- COREP
+- Corporate Actions
+- Counter-Terrorist Financing (CTF) | CTF
+- Critical Thinking | critical mind
+- CRR | Capital Requirements Regulation (CRR)
+- Curiosity | Curiosity and Engagement | hungry to learn | Neugier und Engagement
+- Derivatives Markets | Produits dérivés
+- DGNB Consultant qualification | ~Consultant | DGNB | DGNB certification
+- Digital Literacy
+- Digital Policy | digitalpolitische Themen
+- Discretion | confidentialité | Confidentiality | discrétion | ~Diskretion | Verschwiegenheit | Vertraulichkeit
+- Discussion Facilitation | facilitating discussions
+- Distributed Team Collaboration | distributed team
+- Door-to-Door Sales | porte-à-porte
+- DORA | Digital Operational Resilience Act (DORA)
+- Double taxation treaties | conventions fiscales de non-double imposition
+- EASA | European Union Aviation Safety Agency (EASA)
+- Economic and Commercial Intelligence | veille économique et commerciale
+- Economic Development | développement économique
+- Economics | sciences économiques
+- Electricity markets
+- EMIR
+- Employee Development | Weiterentwicklung der Mitarbeitenden
+- Energy communities
+- Energy Efficiency | efficacité énergétique | ~Energieeffizienz
+- Energy sharing | Energy Sharing Service
+- Entrepreneurship | ambitious entrepreneurs
+- Environmental certification | certifications environnementales
+- Environmental, Social, and Governance (ESG) | ESG
+- EU Machinery Directive 2006/42/EC | EU Machinery Directive
+- European and International Law | droit européen et international
+- Financial Accounting | Accounting | accounting principles | Bilanzierung | Bookkeeping | Buchführung | Buchhaltung | comptabilité | ~Finanzbuchhaltung | ~Rechnungslegung
+- Financial Action Task Force (FATF) | FATF
+- Financial and Contractual Management | engagements financiers et contractuels
+- Financial and Transaction Data | Finanz- und Transaktionsdaten
+- Financial Crime Analysis | financial crimes
+- Financial Products
+- Financial Reconciliation | ~reconciliations
+- Financial Risk Manager (FRM) | FRM
+- Financial Services Industry Knowledge | Financial Services
+- FINREP
+- FinTech
+- Fire Safety Management | ~Brandschutzbeauftragter
+- Food Raw Materials | ~Rohstoffen
+- Foreign Exchange Markets | Change (FX)
+- Foresight | ~Vorausdenker
+- Front-to-back financial operations | Front-to-Back
+- Fund administration | fund administrators
+- Fundraising | funding round
+- General Data Protection Regulation (GDPR)
+- General Ledger Accounting | ~Hauptbuch
+- German Critical Infrastructure Protection Act | KRITIS-Dachgesetz
+- German Energy Industry Act (EnWG) | EnWG
+- GIAC
+- Good Manufacturing Practice (GMP) | GMP-Anforderungen
+- Handelsgesetzbuch (HGB) | HGB
+- Hands-on mentality | Hands-on-Mentalität
+- HOAI
+- IFRS | International Financial Reporting Standards
+- Industrial Partnerships
+- Influencing Without Authority | sans autorité hiérarchique | without hierarchical authority
+- Insurance Domain Knowledge | domaine de l’assurance
+- Intensive Care Team Management | Intensivpflege-Teams
+- Interest in Innovation | Interest in innovations
+- Interest Rate Risk in the Banking Book (IRRBB) | IRRBB
+- International Business Development
+- International Private Equity and Venture Capital Valuation guidelines | IPEV guidelines
+- International Securities Clearing Systems | international clearing systems
+- Investment Opportunity Analysis | opportunités d'investissement
+- Invoice auditing | ~Rechnungsprüfung
+- IT Consulting | ~berät | IT Beratung
+- IT Strategy | IT-Strategie | IT-Strategien
+- Know Your Transaction (KYT) | KYT
+- KPI | Key Performance Indicator (KPI) | Key performance indicator tracking | suivi des KPIs
+- KYC | Know Your Customer (KYC)
+- Labor Law | droit du travail
+- Life insurance operations | assurance-vie | life-insurance processes
+- Liquidity reporting | Liquiditäts-
+- Local Regulatory Requirements | contraintes réglementaires locales | exigences réglementaires locales | local regulatory constraints
+- Luxembourg Administrative Law | droit administratif luxembourgeois
+- Luxembourg legislation | législation luxembourgeoise
+- Luxembourg Life Insurance | life insurance in Luxembourg
+- Lux GAAP | Luxembourg Generally Accepted Accounting Principles (Lux GAAP) | Luxembourg Generally Accepted Accounting Principles (LuxGAAP) | LuxGAAP
+- Management Control Reporting | steuerungsrelevante Reports
+- Management Reporting | Management-Reporting
+- Manual Dexterity | manual skills
+- Manufacturing variance analysis | manufacturing variances
+- Market Analysis | ~Marktlage
+- Marketing strategy | marketing machine
+- Market Intelligence | veille active
+- Market Trend Analysis | tendances du marché
+- MiCA
+- MiFID
+- Moderation | Moderation skills | ~Moderationskompetenz | ~moderierst
+- Money Markets | Marchés monétaires
+- Month-end and year-end close | Monats- und Jahresabschluss
+- Mutual Agreement Procedures | ~Verständigungsverfahren
+- NATO SECRET security clearance | ~SECRET
+- Negotiation skills | négociation | negotiating | negotiation | Verhandlungsführung | ~Verhandlungsgeschick | Verhandlungssicherheit
+- Net asset value calculation | NAV calculations
+- New business development | ouvrir de nouveaux comptes
+- New Customer Acquisition | acquisition de nouveaux clients
+- NIS2 Directive | NIS | NIS 2 | NIS2
+- Numerical accuracy | precision in figures
+- Occupational Health and Safety | ~Arbeitsschutz
+- Occupational Pensions Administration | bAV
+- Online Marketing | Online-Marketing
+- Open-Mindedness | open-minded
+- Operational coordination | ~coordination
+- Organizational and Administrative Management | Organisatorische und administrative Gesamtverantwortung
+- Organizational skills | capacité d’organisation | esprit d'organisation | organisational skills | Organisationsfähigkeit | Organisationsgeschick | ~Organisationstalent | Organisationstalents | organisatorische Fähigkeiten | organisatorisches Geschick | organization | sens de l'organisation | well organised | well organized
+- Payment Operations
+- Payment Processing | ~payments
+- Payroll Cost Analysis | masse salariale
+- Presales | Presales Aktivitäten
+- Private Law | droit privé
+- Process Adherence | bestehenden Prozessen zu folgen
+- Product cost accounting | product costs
+- Product-market fit | product-market-fit
+- Professional Confidence | Souveränes Auftreten
+- Profitability analysis
+- Project Management Office (PMO) | PMO
+- Provisions | ~Rückstellungen
+- Public administration | öffentlichen Verwaltung
+- Public Finance | finances publiques
+- Public-Private Partnerships
+- QHSE | Quality, Health, Safety and Environment (QHSE)
+- Relationship building | créer des relations durables | ~vertrauensvoll
+- Renewable Energy | énergies renouvelables
+- Research Commercialization | research valorisation
+- Reserved Alternative Investment Fund (RAIF) | RAIF
+- Return on Ad Spend (ROAS) | return on advertising spend | Return on Advertising Spend (ROAS) | ROAS
+- Rigor
+- Risk Reporting
+- Sales Development | développement commercial
+- Sales force development | sales force
+- Sales Invoicing | factures de vente
+- Sales planning | ~Vertriebsplanung
+- Sales Strategy | stratégie commerciale
+- Sarbanes–Oxley (SOX) | SOX
+- Sector-specific regulations | réglementations spécifiques
+- Securities Issuance Data Processing | issuance document data
+- Securities Markets | Titres (Securities)
+- Securities Operations | securities related activities
+- Securitization
+- Self-organization | ~Selbstorganisation
+- Sensory Evaluation | sensorische Verkostung
+- SEPA
+- Service Level Agreement (SLA) | Service-level agreement (SLA) | SLA | SLAs
+- Solution Orientation | orienté(e) solutions
+- Solvency II | ~Solvency
+- Standard costing
+- Steuerfachwirt
+- Strategic perspective | prendre du recul
+- Strategic thinking | strategic positioning analysis | Strategisches Denken
+- Structured finance | financement structuré
+- Student Advising | advice students
+- Substantive Audit Testing | substantive testing
+- Supplier Coordination | supplier and partner coordination
+- Sustainable construction | construction durable
+- Taxable event classification | évènements imposables
+- Tax Audits | ~Betriebsprüfungen
+- Tax Law | droit fiscal
+- Tax reporting | rapports fiscaux
+- Teaching and training skills | sens de la pédagogie
+- Team orientation | team oriented | team-oriented | teamorientiert | teamorientiertes Arbeiten | teamorientiertes Denken | ~Teamorientierung
+- Technical and Commercial Negotiation | négociations techniques et commerciales
+- Trade Fair Promotion | foires, salons professionnels
+- Training Evaluation | assess learning outcomes | efficacité des dispositifs
+- Training Needs Analysis | besoins en formation
+- Transfer Pricing Documentation | ~Verrechnungspreisdokumentationen
+- Transfer Pricing Systems | ~Verrechnungspreissysteme
+- Trusted Advisor
+- UCITS | Undertakings for Collective Investment in Transferable Securities (UCITS)
+- Umsetzungsstärke
+- User Engagement
+- Valuation committee governance | Valuation Committee
+- Vehicle Documentation Administration | dossiers de véhicules
+- Vehicle registration administration | ~immatriculations | processus d'immatriculation
+- Vehicle Registration Documentation | documents d'immatriculation
+- Vergabe- und Vertragsordnung für Bauleistungen (VOB) | VOB
+- Weighted average cost of capital | WACC
+- Workforce Planning Models | modèles d’analyse
+categories:
+  devops:
+  - Access control
+  - AD FS
+  - AIOps
+  - Amazon CloudWatch
+  - Amazon EC2
+  - Amazon GuardDuty
+  - Amazon VPC
+  - Anti-malware
+  - Apache JMeter
+  - Apache Maven
+  - Apache Tomcat
+  - Application Performance Monitoring
+  - Atlassian Bamboo
+  - Automated Functional Testing
+  - Automated Test Script Development
+  - AWX
+  - Backup and recovery
+  - BGP
+  - BSI IT-Grundschutz
+  - Build automation
+  - Business Acceptance Testing
+  - Change Management Documentation
+  - Check Point
+  - CI/CD Security Hardening
+  - CIS Benchmarks
+  - Cisco
+  - Cisco CCNP
+  - Cisco Certified Network Associate (CCNA)
+  - CISM
+  - Citrix NetScaler
+  - Citrix Virtual Apps and Desktops
+  - CKS
+  - Code Review
+  - Conditional Access
+  - Containerization
+  - Container security configuration
+  - Container Storage Interface (CSI)
+  - Continuous testing
+  - CrowdStrike
+  - CyberArk
+  - Cyber defense
+  - Cyber Resilience
+  - Cybersecurity Operations Center (CSOC)
+  - Data Loss Prevention (DLP)
+  - Debian
+  - DHCP
+  - Disaster recovery
+  - Distributed Denial-of-Service (DDoS)
+  - DNS
+  - Docker Swarm
+  - Encryption
+  - Endpoint Detection and Response
+  - Ethernet
+  - Extended Detection and Response
+  - F5 Advanced WAF (ASM)
+  - F5 BIG-IP
+  - F5 BIG-IP Local Traffic Manager (LTM)
+  - F5 iRules
+  - F5 TMOS
+  - F5 User Configuration Set (UCS)
+  - Firewall administration
+  - FortiGate
+  - Fortinet
+  - Gatling
+  - Gherkin and Cucumber
+  - Gitea
+  - GPO
+  - GPU
+  - Hardware Test Automation
+  - HPC
+  - HPC Software Environment Management
+  - Hypervisor
+  - IBM WebSphere
+  - Incident Resolution
+  - Incident Response
+  - Information Security Auditing
+  - Information Security Framework
+  - Information Security Governance
+  - Information Security Management System
+  - Information Security Standards
+  - Infrastructure as a Service (IaaS)
+  - Infrastructure security
+  - Intrusion Prevention System (IPS)
+  - IP/MPLS networking
+  - IT Asset Management
+  - IT controls assessment
+  - IT Cutover Management
+  - IT Governance
+  - ITIL 4
+  - IT Operations Industrialization
+  - IT operations runbooks
+  - IT/OT
+  - IT outsourcing risk management
+  - IT resilience management
+  - IT Service Continuity
+  - IT Service Management (ITSM)
+  - IT service ticket management
+  - IT Task Automation
+  - Kibana
+  - KNX
+  - Kong
+  - Kustomize
+  - KVM
+  - Load balancer
+  - Load balancing
+  - Malware
+  - Microsoft Configuration Manager
+  - Microsoft Internet Information Services
+  - Microsoft SC-200
+  - Microsoft SCOM
+  - Microsoft Sentinel
+  - MID Server
+  - MITRE ATT&CK
+  - NAC
+  - NetApp Trident
+  - NetBox
+  - Network Detection and Response (NDR)
+  - Network Firewalls
+  - Network Routers
+  - Network Segmentation
+  - Network Switches
+  - NIST Cybersecurity Framework
+  - OAuth 2.0
+  - OSPF
+  - OWASP
+  - Penetration Testing
+  - Performance Optimization
+  - Phishing awareness and prevention
+  - PKI
+  - Platform Operations
+  - Privileged Access Management
+  - Privileged Identity Management (PIM)
+  - Production Deployment
+  - Production Support
+  - QoS
+  - Red Hat Enterprise Linux
+  - Regression Testing
+  - Release Management
+  - Reverse proxy configuration
+  - Role-Based Access Control (RBAC)
+  - Rollback Planning
+  - SAML
+  - SAN
+  - Sandbox
+  - SAP Security Architecture
+  - SASE
+  - Secrets Management
+  - Secure Software Development
+  - Security Architecture
+  - Security Assessment
+  - Security Awareness
+  - SecurityBridge
+  - Security by Design
+  - Security configuration assessment
+  - Security Engineering
+  - Security Hardening
+  - Security Maturity Assessment
+  - Security Monitoring
+  - Security Orchestration, Automation, and Response (SOAR)
+  - Security Program Development
+  - Security Reviews
+  - Security Risk Assessment
+  - Security Roadmap Development
+  - Server Patching
+  - Service Level Objectives (SLOs)
+  - SFTP
+  - SIEM
+  - Software Debugging
+  - Software Deployment
+  - Software Patch Management
+  - Software Testing
+  - Solaris
+  - Sonatype Nexus Repository
+  - SSL/TLS
+  - SSO
+  - Storage area network and RAID administration
+  - Technical Issue Resolution
+  - Technology Deployment Management
+  - Test Coverage
+  - Test Data Generation
+  - Threat Modeling
+  - TLS
+  - Troubleshooting
+  - Ubuntu
+  - URL filtering
+  - VDI
+  - Veeam
+  - Version control
+  - Virtualization
+  - Virtual Machine
+  - VLAN
+  - VMware ESXi
+  - VMware vCenter
+  - VMware vSphere
+  - VPN
+  - Vulnerability Assessment
+  - Vulnerability Management
+  - VXLAN
+  - WAF
+  - WAN
+  - Wi-Fi
+  - Windows
+  - Windows Autopilot
+  - Wireshark
+  - WLAN
+  - Workstation Administration
+  - Zero Trust Network Access (ZTNA)
+  bi:
+  - Advertising Performance Metrics
+  - Cubeware
+  - Microsoft PowerPoint
+  - Online Analytical Processing (OLAP)
+  - Reporting Solution Development
+  - SAS Enterprise Guide
+  - SAS Risk Management
+  - SAS Visual Analytics
+  - Self-Service Analytics Applications
+  ai:
+  - Agent-Based Automation
+  - Agent frameworks
+  - AI-assisted development
+  - AI automation
+  - AI Decision Workflows
+  - AI Fairness Assessment
+  - AI Governance
+  - AI/ML
+  - AI Model Monitoring
+  - AI regulation
+  - AI Risk Assessment
+  - AI Strategy
+  - AI use-case design
+  - Algorithmic Bias Auditing
+  - Artificial intelligence
+  - Azure OpenAI Service
+  - Bayesian estimation
+  - ChatGPT
+  - Conversational AI Systems
+  - CrewAI
+  - Cursor
+  - Distributed AI Systems
+  - Edge Artificial Intelligence
+  - Explainable Artificial Intelligence (XAI)
+  - Gemini
+  - Hugging Face Transformers
+  - Industrial Ontologies
+  - Inference Mechanisms
+  - Large Language Model Application Development
+  - Llama
+  - LLM Evaluation
+  - Machine Learning Model Deployment
+  - Machine Learning Model Training
+  - Mistral AI
+  - Model Cards
+  - Model Evaluation
+  - Model Registries
+  - Model Robustness Evaluation
+  - Multimodal Machine Learning
+  - Neuromorphic Computing
+  - OCR
+  - ONNX
+  - Ontologies
+  - Ontology Engineering
+  - OpenAI Codex
+  - Prophet
+  - Reproducible Machine Learning
+  - Responsible AI use
+  - Semantic Reasoning
+  - Semantic Validation
+  - Semantic Web
+  - Siemens Intelligence Center X
+  - State Space Models
+  - Taxonomies
+  - TensorRT
+  - Vector Search
+  - Vibe2Prod methodology
+  - Web Ontology Language
+  database:
+  - Amazon RDS
+  - Authoritative Data Sources
+  - Cloud Object Storage
+  - Database Administration
+  - Databases
+  - Data Classification
+  - Data Ownership
+  - Data Stewardship
+  - GraphDB
+  - Graph Query Language
+  - Household Data Modeling
+  - Labeled Property Graphs
+  - Local Data Storage
+  - Microsoft SQL Server administration
+  - Physical Data Modeling
+  - Star Schema Modeling
+  - Triplestores
+  platform:
+  - AMOS Aviation Maintenance Software
+  - Anaplan
+  - Avaloq
+  - BITMARCK_21c|ng
+  - Bloomberg
+  - CCH Tagetik
+  - DATEV
+  - eFront
+  - ERP
+  - Funds Management (SAP FM)
+  - Google Ads
+  - HubSpot
+  - LinkedIn Sales Navigator
+  - Microsoft 365
+  - Microsoft Dynamics 365
+  - Microsoft Dynamics NAV
+  - Microsoft Entra ID
+  - Microsoft Office
+  - Microsoft OneDrive
+  - Moodle
+  - MultiFonds
+  - Murex Financial Software Platform
+  - NetSuite
+  - Odoo
+  - Okta
+  - OneLake
+  - OneStream
+  - OpenStack
+  - OpenText
+  - Oracle HCM
+  - oscare Healthcare Platform
+  - Pega
+  - PeopleSoft
+  - QGIS
+  - Red Hat
+  - Sage
+  - Salesforce Lightning
+  - Salesforce Lightning App Builder
+  - Salesforce OmniStudio
+  - SAP Ariba
+  - SAP Business Warehouse
+  - SAP Concur
+  - SAP ECC
+  - SAP FI-CA
+  - SAP FI/CO
+  - SAP Fiori
+  - SAP Human Capital Management
+  - SAP Master Data Governance
+  - SAP Materials Management (SAP MM)
+  - SAP PS
+  - SAP S/4HANA Utilities
+  - SAP SuccessFactors
+  - SAP Treasury and Risk Management
+  - ServiceNow Automated Test Framework (ATF)
+  - ServiceNow IntegrationHub
+  - ServiceNow Service Catalog
+  - Siemens Teamcenter
+  - Temenos Multifonds
+  - Temenos T24
+  - Tenable
+  - TKeasy
+  - TRAX Aviation Maintenance Software
+  - UiPath
+  - WordPress
+  - Workday
+  - YouTube
+  pipeline:
+  - Apache Camel
+  - Apache Solr
+  - Automation Delivery Roadmapping
+  - Cloud Integration
+  - Data Acquisition
+  - Data Contracts
+  - Data Engineering
+  - Data Enrichment
+  - DataGalaxy
+  - Data Integration
+  - Data migration
+  - Data Normalization
+  - Data preparation
+  - Data Processing
+  - Data Quality Management
+  - Data Transfer
+  - Data Workflow Development
+  - IBM MQ
+  - Liquibase
+  - Logstash
+  - MuleSoft
+  - Murex Platform Migration
+  - Process mining
+  - RDF
+  - Real-time data processing
+  - Robotic Process Automation
+  - SAS Data Integration Studio
+  - SHACL
+  - System Migration
+  - Workflow Automation
+  - Workflow Design
+  - Workflow orchestration
+  - Zapier
+  language:
+  - COBOL
+  - Compiler Toolchains
+  - Embarcadero Delphi
+  - HTML5
+  - IBM RPG
+  - KornShell
+  - Object-oriented programming
+  - OSGi
+  - Process Query Language
+  - Programming
+  - Programming and API Integration
+  - Scripting
+  - Shell
+  - VB.NET

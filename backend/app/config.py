@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     raw_retention_days: int = 30    # original posting payload
     text_retention_days: int = 0    # cleaned posting text, 0 = keep forever
     taxonomy_dir: Path = REPO_ROOT / 'taxonomy'
+    load_learned_skills: bool = True  # tests start without them
     oidc_issuer: str = ''           # empty = login disabled
     oidc_client_id: str = ''
     oidc_client_secret: str = ''
