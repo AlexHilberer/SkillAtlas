@@ -1,48 +1,8 @@
 # Seed dictionary: "Name | alias | alias". ~ marks an ambiguous spelling: it is matched with exact case
 # and only counts next to another skill. New skills are learned in the database, not here.
 technical:
-  - Python
-  - SQL
-  - T-SQL | TSQL | Transact-SQL
-  - PL/SQL | PLSQL
-  - Java
-  - JavaScript
-  - TypeScript
-  - Scala
-  - ~R
-  - ~C
-  - C++ | cpp
-  - C# | CSharp
-  - .NET | dotnet | .NET Core
-  - Golang | ~Go
-  - Rust
-  - Kotlin
-  - Ruby
-  - PHP
-  - ~Swift
-  - Perl
-  - MATLAB
-  - ~Julia
-  - ~SAS
-  - Bash | Shell Scripting | Shell-Scripting | Shell scripts | Shell-Skripte
-  - PowerShell
-  - ~Groovy
-  - HTML
-  - CSS
-  - YAML
-  - JSON
-  - XML
-  - GraphQL
   - REST APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST | APIs REST | ~REST
   - gRPC
-  - DAX
-  - MDX
-  - Power Query | PowerQuery | M Language
-  - ABAP
-  - VBA
-  - NoSQL
-  - Cypher
-  - SPARQL
   - TCP/IP
   - Networking | Netzwerktechnik | Netzwerkkenntnisse
   - Machine Learning | maschinelles Lernen | ML-Modelle | ML models | apprentissage automatique
@@ -150,6 +110,46 @@ technical:
   - WAF | Web Application Firewall
   - WAN | Wide Area Network (WAN)
 tool:
+  - Python
+  - SQL
+  - T-SQL | TSQL | Transact-SQL
+  - PL/SQL | PLSQL
+  - Java
+  - JavaScript
+  - TypeScript
+  - Scala
+  - ~R
+  - ~C
+  - C++ | cpp
+  - C# | CSharp
+  - .NET | dotnet | .NET Core
+  - Golang | ~Go
+  - Rust
+  - Kotlin
+  - Ruby
+  - PHP
+  - ~Swift
+  - Perl
+  - MATLAB
+  - ~Julia
+  - ~SAS
+  - Bash | Shell Scripting | Shell-Scripting | Shell scripts | Shell-Skripte
+  - PowerShell
+  - ~Groovy
+  - HTML
+  - CSS
+  - YAML
+  - JSON
+  - XML
+  - GraphQL
+  - DAX
+  - MDX
+  - Power Query | PowerQuery | M Language
+  - ABAP
+  - VBA
+  - NoSQL
+  - Cypher
+  - SPARQL
   - Microsoft Azure | Azure
   - AWS | Amazon Web Services
   - Google Cloud | GCP | Google Cloud Platform

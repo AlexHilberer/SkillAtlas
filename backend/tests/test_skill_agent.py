@@ -113,7 +113,7 @@ def test_kind_review_checks_each_skill_once(db, monkeypatch):
             return {'output': [{'type': 'function_call', 'call_id': 'a', 'name': 'propose_kind', 'arguments': json.dumps(args)}], 'usage': {}}
         return {'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'ok'}]}], 'usage': {}}
     monkeypatch.setattr(foundry, 'respond', respond)
-    review = lambda: skill_agent._review(db, get_settings(), 'kinds2', skill_agent.KIND_REVIEW, ['Quantum Testing'], 60, 20)  # noqa: E731
+    review = lambda: skill_agent._review(db, get_settings(), 'kinds3', skill_agent.KIND_REVIEW, ['Quantum Testing'], 60, 20)  # noqa: E731
     assert review()['changed'] == 1
     assert find_skill(db, 'Quantum Testing').kind == 'methodology'
     assert review() == {} and len(calls) == 2

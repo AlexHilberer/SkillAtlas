@@ -30,10 +30,10 @@ Look into the dictionary before you propose anything: search_skills finds skills
 other languages), get_skill shows one skill with its aliases and the postings it occurs in. Call several tools at once.
 
 Kinds, decided in this order:
-1. tool: it has a product, vendor or project name and you install it, open it or program against it (Excel, Linux, Windows, Docker,
-   Kubernetes, PostgreSQL, Power BI, React, Spring, SAP, Jira, Microsoft Teams).
-2. technical: a field, concept, language or standard without a product name (Python, SQL, Java, Machine Learning, Networking, DNS, REST APIs,
-   Cloud Computing, Cybersecurity, Statistics, ERP and CRM as classes of systems).
+1. tool: something concrete you use to solve problems: a programming, query or markup language, an operating system, a product, framework
+   or library (Python, SQL, Java, JSON, Linux, Windows, Excel, Docker, Kubernetes, PostgreSQL, Power BI, React, SAP, Jira, Microsoft Teams).
+2. technical: a general field or concept, not a thing you use (Machine Learning, Cybersecurity, Networking, DNS, REST APIs, Cloud Computing,
+   Statistics, Data Engineering, ERP and CRM as classes of systems).
 3. methodology: a practice, discipline or way of working, also a technical one (Agile, CI/CD, Software Architecture, Software Testing,
    Security Monitoring, Incident Management, Technical Documentation, ITIL, Data Governance).
 4. soft: personal traits and business, legal, finance or industry knowledge outside IT (Communication, Compliance, Accounting, Sales, IFRS,
@@ -366,9 +366,9 @@ def _review(db, settings, marker: str, task: str, candidates, limit: int, batch:
 
 
 def review_kinds(db, settings, limit: int = 60, batch: int = 20) -> dict:
-    """Checks the kind of all skills against the rules. Returns what changed."""
-    names = db.scalars(select(Skill.name).where(Skill.kind != 'soft', Skill.active).order_by(Skill.id))
-    return _review(db, settings, 'kinds2', KIND_REVIEW, names, limit, batch)
+    """Checks the kind of technical skills and tools against the rules. Returns what changed."""
+    names = db.scalars(select(Skill.name).where(Skill.kind.in_(['technical', 'tool']), Skill.active).order_by(Skill.id))
+    return _review(db, settings, 'kinds3', KIND_REVIEW, names, limit, batch)
 
 
 def review_dictionary(db, settings, limit: int = 200, batch: int = 40) -> dict:
