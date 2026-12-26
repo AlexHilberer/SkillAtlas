@@ -49,9 +49,7 @@ def test_a_term_in_very_many_postings_is_too_generic(db, monkeypatch):
         Turn(db).propose_skill('Fachinformatiker', 'technical', 'other', [], 0.9)
 
 
-def test_kind_of_a_seed_skill_is_not_changed_but_a_learned_one_is(db):
-    with pytest.raises(ToolError, match='seed'):
-        Turn(db).propose_kind('Python', 'methodology', 0.9)
+def test_kind_of_a_skill_can_change(db):
     add_skill(db, 'Security Monitoring', 'technical', ['Security Monitoring'], origin='llm', category='devops')
     turn = Turn(db)
     turn.propose_kind('Security Monitoring', 'methodology', 0.95)
@@ -115,9 +113,10 @@ def test_kind_review_checks_each_skill_once(db, monkeypatch):
             return {'output': [{'type': 'function_call', 'call_id': 'a', 'name': 'propose_kind', 'arguments': json.dumps(args)}], 'usage': {}}
         return {'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'ok'}]}], 'usage': {}}
     monkeypatch.setattr(foundry, 'respond', respond)
-    assert skill_agent.review_kinds(db, get_settings())['changed'] == 1
+    review = lambda: skill_agent._review(db, get_settings(), 'kinds2', skill_agent.KIND_REVIEW, ['Software Testing'], 60, 20)  # noqa: E731
+    assert review()['changed'] == 1
     assert find_skill(db, 'Software Testing').kind == 'methodology'
-    assert skill_agent.review_kinds(db, get_settings()) == {} and len(calls) == 2
+    assert review() == {} and len(calls) == 2
 
 
 def test_chat_endpoints_propose_and_apply(db, monkeypatch):

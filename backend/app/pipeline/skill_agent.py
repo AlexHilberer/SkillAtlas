@@ -29,12 +29,15 @@ INSTRUCTIONS = """You maintain the skill dictionary of a job market tool for Ger
 Look into the dictionary before you propose anything: search_skills finds skills and aliases (also similar spellings and
 other languages), get_skill shows one skill with its aliases and the postings it occurs in. Call several tools at once.
 
-Kinds:
-- technical: programming language, technology, protocol, data format or concept of a technical field (Python, SQL, TCP/IP, Machine Learning, Linux).
-- tool: a concrete product, platform or library (PostgreSQL, Power BI, Docker, Jira).
-- methodology: a practice, discipline or standard of working, also a technical one (Agile, CI/CD, Software Architecture, Software Testing,
-  Security Monitoring, Incident Management, Technical Documentation, ITIL, Data Governance).
-- soft: personal traits and business, legal, finance or regulatory knowledge outside IT (Communication, Compliance, Accounting, Sales).
+Kinds, decided in this order:
+1. tool: it has a product, vendor or project name and you install it, open it or program against it (Excel, Linux, Windows, Docker,
+   Kubernetes, PostgreSQL, Power BI, React, Spring, SAP, Jira, Microsoft Teams).
+2. technical: a field, concept, language or standard without a product name (Python, SQL, Java, Machine Learning, Networking, DNS, REST APIs,
+   Cloud Computing, Cybersecurity, Statistics, ERP and CRM as classes of systems).
+3. methodology: a practice, discipline or way of working, also a technical one (Agile, CI/CD, Software Architecture, Software Testing,
+   Security Monitoring, Incident Management, Technical Documentation, ITIL, Data Governance).
+4. soft: personal traits and business, legal, finance or industry knowledge outside IT (Communication, Compliance, Accounting, Sales, IFRS,
+   FinTech, Payment Processing, KPI).
 Categories (not for soft): platform (one concrete cloud, data or business platform such as Azure, SAP, Salesforce or ServiceNow; operating systems,
   office and collaboration suites such as Microsoft 365 and Microsoft Office, and infrastructure concepts are not platforms), database, bi, pipeline,
   ai, devops, language, other.
@@ -193,8 +196,6 @@ class Turn:
 
     def propose_kind(self, skill: str, kind: str, confidence: float):
         target = self._skill(skill)
-        if target.origin == 'seed':
-            raise ToolError(f'{target.name!r} comes from the seed: its kind changes in taxonomy/skills.yaml')
         if target.kind == kind:
             raise ToolError(f'{target.name!r} already is {kind}')
         return self._propose({'type': 'kind', 'skill': target.name, 'kind': kind}, f'{target.name!r}: {target.kind} -> {kind}', confidence)
@@ -261,7 +262,7 @@ def apply_proposal(db, proposal: dict, decided_by: str, status: str = 'applied')
     kind = proposal['type']
     if kind == 'kind':
         skill = find_skill(db, proposal['skill'])
-        if skill is None or skill.origin == 'seed':
+        if skill is None:
             return False
         skill.kind = proposal['kind']
         skill.category = None if skill.kind == 'soft' else skill.category or 'other'
@@ -365,9 +366,9 @@ def _review(db, settings, marker: str, task: str, candidates, limit: int, batch:
 
 
 def review_kinds(db, settings, limit: int = 60, batch: int = 20) -> dict:
-    """Checks the kind of learned skills against the rules. Returns what changed."""
-    names = db.scalars(select(Skill.name).where(Skill.origin == 'llm', Skill.kind != 'soft', Skill.active).order_by(Skill.id))
-    return _review(db, settings, 'kinds', KIND_REVIEW, names, limit, batch)
+    """Checks the kind of all skills against the rules. Returns what changed."""
+    names = db.scalars(select(Skill.name).where(Skill.kind != 'soft', Skill.active).order_by(Skill.id))
+    return _review(db, settings, 'kinds2', KIND_REVIEW, names, limit, batch)
 
 
 def review_dictionary(db, settings, limit: int = 200, batch: int = 40) -> dict:
