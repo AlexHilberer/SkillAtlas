@@ -33,7 +33,7 @@ export type JobDetail = Job & {
 export type SkillDemand = { id: number; name: string; kind: Kind; category: Category | null; jobs: number; base: number; required: number; known: boolean }
 export type CityJobs = { id: number; name: string; country: string; lat: number; lon: number; jobs: number; companies: number; ages: number[] }
 export type Overview = {
-  days: number; sample: number; daily: { date: string; jobs: number }[]; skills: SkillDemand[]; platforms: SkillDemand[]
+  days: number; sample: number; daily: { date: string; jobs: number }[]; skills: SkillDemand[]; tools: SkillDemand[]; methods: SkillDemand[]; platforms: SkillDemand[]
   kpis: { jobs: number; open: number; companies: number; repeated_ads: number; week: number; week_before: number; tracking_since: string | null; updated_at: string | null }
   cities: CityJobs[]; without_place: number
 }

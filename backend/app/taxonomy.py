@@ -6,7 +6,7 @@ import unicodedata
 from functools import lru_cache
 
 import yaml
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from .config import get_settings
@@ -49,6 +49,41 @@ def sync_company_industries(db) -> None:
             company.industry, company.industry_source = industry, 'name'
 
 
+LEARNED = 'skills_learned'
+
+
+def _load_learned(db) -> None:
+    """Skills the dictionary learned, as written by `cli export-skills`: they fill a new database, an existing one keeps its own."""
+    path = get_settings().taxonomy_dir / f'{LEARNED}.yaml'
+    if not path.exists():
+        return
+    data = load(LEARNED) or {}
+    category_of = {name: category for category, names in (data.get('categories') or {}).items() for name in names}
+    for kind in ('technical', 'tool', 'methodology', 'soft'):
+        for entry in data.get(kind) or []:
+            names = [n.strip() for n in entry.split('|')]
+            name = names[0].lstrip('~')
+            if find_skill(db, name) is None:
+                add_skill(db, name, kind, names, origin='llm', category=category_of.get(name))
+
+
+def export_skills(db) -> str:
+    """The learned skills with their spellings, kinds and categories, for taxonomy/skills_learned.yaml."""
+    skills = db.scalars(select(Skill).where(Skill.origin == 'llm', Skill.active).order_by(func.lower(Skill.name))).all()
+    spellings: dict[int, list[str]] = {}
+    for alias in db.scalars(select(SkillAlias).where(SkillAlias.skill_id.in_([s.id for s in skills])).order_by(SkillAlias.key)):
+        spellings.setdefault(alias.skill_id, []).append(('~' if alias.ambiguous else '') + alias.alias)
+    data: dict = {kind: [] for kind in ('technical', 'tool', 'methodology', 'soft')}
+    categories: dict[str, list[str]] = {}
+    for skill in skills:
+        others = [a for a in spellings.get(skill.id, []) if a.lstrip('~').lower() != skill.name.lower()]
+        data[skill.kind].append(' | '.join([skill.name, *others]))
+        if skill.category and skill.category != 'other':
+            categories.setdefault(skill.category, []).append(skill.name)
+    head = '# Written by `cli export-skills` from the database: skills the dictionary learned. A new database starts with them.\n'
+    return head + yaml.safe_dump(data | {'categories': categories}, allow_unicode=True, sort_keys=False, width=1000)
+
+
 def sync(db) -> None:
     """Idempotent. Skips the dictionary when the seed files have not changed."""
     locate_cities(db)
@@ -65,6 +100,7 @@ def sync(db) -> None:
             skill = add_skill(db, name, kind, names, origin='seed')
             if skill.origin == 'seed':
                 skill.kind, skill.category = kind, None if kind == 'soft' else category_of.get(name, 'other')
+    _load_learned(db)
     for name, description in load('responsibilities').items():
         db.execute(insert(Responsibility).values(name=name, description=description)
                    .on_conflict_do_nothing(index_elements=['name']))

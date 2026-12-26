@@ -36,8 +36,6 @@ def fake(monkeypatch):
         state.llm_calls.append((task, items))
         sure = state.judge_confidence
         answer = {
-            'terms': lambda i: {'verdict': 'skill' if i['term'] == 'Zorblax' else 'noise', 'canonical': i['term'], 'kind': 'tool',
-                                'category': 'bi', 'confidence': state.confidence},
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'levels': lambda i: {'level': 'lead', 'confidence': sure},
@@ -46,15 +44,20 @@ def fake(monkeypatch):
     monkeypatch.setattr(foundry, 'structured', structured)
 
     def respond(settings, *, instructions, input, tools):
-        """The skill agent: it searches once, then proposes Zorblax Analyse if the posting names it, then answers."""
-        posting = json.loads(input[0]['content'])
-        state.llm_calls.append(('requirements', [{'title': posting['title']}]))
+        """The skill agent. Unknown terms: it proposes Zorblax and nothing else. Sparse job: it searches, then proposes Zorblax Analyse."""
+        first = json.loads(input[0]['content'])
         step = sum(o.get('type') == 'function_call_output' for o in input)
-        found = 'Zorblax Analyse' in posting['text']
-        call = {'type': 'function_call', 'call_id': f'c{step}', 'arguments': json.dumps(
-            {'query': 'Zorblax Analyse'} if step == 0 else
-            {'name': 'Zorblax Analyse', 'kind': 'tool', 'category': 'bi', 'aliases': ['Zorblax Analyse'], 'confidence': state.confidence})}
-        output = [{**call, 'name': 'search_skills' if step == 0 else 'propose_skill'}] if found and step < 2 else \
+        if isinstance(first, list):
+            state.llm_calls.append(('terms', [{'term': t['term']} for t in first]))
+            name, args, wanted = 'propose_skill', {'name': 'Zorblax', 'kind': 'tool', 'category': 'bi', 'aliases': ['Zorblax'],
+                                                   'confidence': state.confidence}, any(t['term'] == 'Zorblax' for t in first) and step == 0
+        else:
+            state.llm_calls.append(('requirements', [{'title': first['title']}]))
+            wanted = 'Zorblax Analyse' in first['text'] and step < 2
+            name = 'search_skills' if step == 0 else 'propose_skill'
+            args = {'query': 'Zorblax Analyse'} if step == 0 else {
+                'name': 'Zorblax Analyse', 'kind': 'tool', 'category': 'bi', 'aliases': ['Zorblax Analyse'], 'confidence': state.confidence}
+        output = [{'type': 'function_call', 'call_id': f'c{step}', 'name': name, 'arguments': json.dumps(args)}] if wanted else \
             [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'done'}]}]
         return {'output': output, 'usage': {'total_tokens': 500}}
     monkeypatch.setattr(foundry, 'respond', respond)
@@ -246,7 +249,7 @@ def test_titles_are_asked_in_small_batches(db, fake, monkeypatch):
     fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
     daily.run_daily(get_settings())
     assert [len(batch) for batch in asked(fake, 'titles')] == [2, 2, 1]
-    assert all(len(items) <= 2 for _, items in fake.llm_calls)
+    assert all(len(items) <= 2 for task, items in fake.llm_calls if task != 'terms')
 
 
 def test_unsure_titles_and_levels_wait_for_review(db, fake):

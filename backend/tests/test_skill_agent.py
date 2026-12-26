@@ -59,6 +59,33 @@ def test_kind_of_a_seed_skill_is_not_changed_but_a_learned_one_is(db):
     assert find_skill(db, 'Security Monitoring').kind == 'methodology'
 
 
+def test_category_of_a_learned_skill_can_leave_the_platform_list(db):
+    add_skill(db, 'Operating Systems', 'technical', ['Operating Systems'], origin='llm', category='platform')
+    with pytest.raises(ToolError, match='seed'):
+        Turn(db).propose_category('Azure Data Factory', 'other', 0.9)
+    turn = Turn(db)
+    turn.propose_category('Operating Systems', 'other', 0.9)
+    settle(db, turn.proposals)
+    assert find_skill(db, 'Operating Systems').category == 'other'
+
+
+def test_merge_moves_the_spellings_and_remove_forgets_the_term(db):
+    from app.models import SkillAlias
+    add_skill(db, 'Azure DevOps Server', 'tool', ['Azure DevOps Server', 'TFS'], origin='llm', category='devops')
+    add_skill(db, 'Made Up Compound', 'technical', ['Made Up Compound'], origin='llm', category='other')
+    with pytest.raises(ToolError, match='seed'):
+        Turn(db).propose_remove('Python', 0.9)
+    turn = Turn(db)
+    turn.propose_merge('Azure DevOps Server', 'Jira', 0.9)
+    turn.propose_remove('Made Up Compound', 0.95)
+    applied, _ = settle(db, turn.proposals)
+    assert len(applied) == 2
+    jira = find_skill(db, 'Jira')
+    assert find_skill(db, 'tfs').id == find_skill(db, 'Azure DevOps Server').id == jira.id and find_skill(db, 'Made Up Compound') is None
+    assert db.get(SkillDecision, 'made up compound').verdict == 'noise'
+    assert db.scalar(select(SkillAlias.skill_id).where(SkillAlias.key == 'tfs')) == jira.id
+
+
 def test_the_agent_looks_things_up_before_it_proposes(db, monkeypatch):
     seen = []
 
@@ -102,3 +129,24 @@ def test_chat_endpoints_propose_and_apply(db, monkeypatch):
     assert client.post('/api/skill-agent/apply', json={'proposals': [{'type': 'dance'}]}).status_code == 400
     assert client.post('/api/skill-agent/apply', json={'proposals': [proposal]}).json() == {'applied': ['new tool']}
     assert db.scalar(select(Skill.kind).where(Skill.name == 'Zorblax')) == 'tool'
+
+
+def test_learned_skills_are_exported_and_start_a_new_database(db, tmp_path, monkeypatch):
+    import yaml
+
+    from app import taxonomy
+    add_skill(db, 'Zorblax', 'tool', ['Zorblax', '~Zorb'], origin='llm', category='bi')
+    add_skill(db, 'Quantum Cooking', 'soft', ['Quantum Cooking'], origin='llm')
+    text = taxonomy.export_skills(db)
+    data = yaml.safe_load(text)
+    assert data['tool'] == ['Zorblax | ~Zorb'] and data['soft'] == ['Quantum Cooking'] and data['categories'] == {'bi': ['Zorblax']}
+    (tmp_path / 'skills_learned.yaml').write_text(text.replace('Zorblax', 'Florbax').replace('Zorb', 'Florb'), encoding='utf-8')
+    monkeypatch.setattr(get_settings(), 'taxonomy_dir', tmp_path)
+    taxonomy.load.cache_clear()
+    try:
+        taxonomy._load_learned(db)
+        taxonomy._load_learned(db)
+    finally:
+        taxonomy.load.cache_clear()
+    skill = find_skill(db, 'florb')
+    assert (skill.name, skill.kind, skill.category, skill.origin) == ('Florbax', 'tool', 'bi', 'llm')

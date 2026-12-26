@@ -8,11 +8,12 @@ import json
 import re
 from collections import Counter
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 
 from .. import foundry
 from ..dictionary import _careful
-from ..models import AgentLog, Posting, PostingSkill, Skill, SkillAlias, SkillDecision
+from ..models import AgentLog, Posting, PostingSkill, ProfileSkill, Skill, SkillAlias, SkillDecision
 from ..taxonomy import CATEGORIES, add_skill, bump_version, find_skill
 from .clean import parse_lines
 
@@ -34,7 +35,9 @@ Kinds:
 - methodology: a practice, discipline or standard of working, also a technical one (Agile, CI/CD, Software Architecture, Software Testing,
   Security Monitoring, Incident Management, Technical Documentation, ITIL, Data Governance).
 - soft: personal traits and business, legal, finance or regulatory knowledge outside IT (Communication, Compliance, Accounting, Sales).
-Categories (not for soft): platform, database, bi, pipeline, ai, devops, language, other.
+Categories (not for soft): platform (one concrete cloud, data or business platform such as Azure, SAP, Salesforce or ServiceNow; operating systems,
+  office and collaboration suites such as Microsoft 365 and Microsoft Office, and infrastructure concepts are not platforms), database, bi, pipeline,
+  ai, devops, language, other.
 
 Rules:
 - A term that already is an alias or a spelling of a skill gets propose_alias, never a second skill. Search first, also for the
@@ -49,6 +52,15 @@ SPARSE = """Task: the posting below has few skills the dictionary knows. Read wh
 knowledge, method, tool, field of work or personal trait that is missing. Skip skills named in `known`."""
 KIND_REVIEW = """Task: check the kind of the skills below against the kinds above. Look at get_skill when a name alone does not tell. Propose
 propose_kind only where the kind is wrong."""
+CLEAN_REVIEW = """Task: go through the skills below, which are learned and sorted by name. For every skill decide: keep it, or
+- propose_merge into the established skill when it is the same thing under another name or a narrower variant that nobody asks for on its own
+  (search_skills finds the candidate, also among skills outside the list);
+- propose_remove when it is not a skill in this form: a made-up compound, a fragment, a job title, a degree, a collective word or something no
+  posting would name like that;
+- propose_kind or propose_category when kind or category are wrong.
+Keep a skill when in doubt."""
+CATEGORY_REVIEW = """Task: the skills below are filed under the category platform. Propose propose_category (usually other) for every one that is
+not one concrete cloud, data or business platform, such as an operating system, an office or collaboration suite or an infrastructure concept."""
 
 
 def _fn(name: str, description: str, properties: dict) -> dict:
@@ -65,6 +77,11 @@ TOOLS = [
     _fn('propose_skill', 'Proposes a new skill with the spellings it is found under.',
         {'name': STR, 'kind': {'type': 'string', 'enum': KINDS}, 'category': {'type': 'string', 'enum': CATEGORIES},
          'aliases': {'type': 'array', 'items': STR}, 'confidence': NUM}),
+    _fn('propose_category', 'Proposes another category for an existing skill.',
+        {'skill': STR, 'category': {'type': 'string', 'enum': CATEGORIES}, 'confidence': NUM}),
+    _fn('propose_merge', 'Proposes to merge a learned skill into another skill: its spellings and postings move over.',
+        {'skill': STR, 'into': STR, 'confidence': NUM}),
+    _fn('propose_remove', 'Proposes to delete a learned skill that does not exist in this form.', {'skill': STR, 'confidence': NUM}),
     _fn('propose_kind', 'Proposes another kind for an existing skill.',
         {'skill': STR, 'kind': {'type': 'string', 'enum': KINDS}, 'confidence': NUM}),
 ]
@@ -182,6 +199,33 @@ class Turn:
             raise ToolError(f'{target.name!r} already is {kind}')
         return self._propose({'type': 'kind', 'skill': target.name, 'kind': kind}, f'{target.name!r}: {target.kind} -> {kind}', confidence)
 
+    def propose_category(self, skill: str, category: str, confidence: float):
+        target = self._skill(skill)
+        if target.origin == 'seed':
+            raise ToolError(f'{target.name!r} comes from the seed: its category changes in taxonomy/categories.yaml')
+        if target.kind == 'soft' or target.category == category:
+            raise ToolError(f'{target.name!r} has no category to change to {category}')
+        return self._propose({'type': 'category', 'skill': target.name, 'category': category},
+                             f'{target.name!r}: {target.category} -> {category}', confidence)
+
+    def _learned(self, name: str) -> Skill:
+        skill = self._skill(name)
+        if skill.origin in ('seed', 'manual'):
+            raise ToolError(f'{skill.name!r} comes from the seed or was set by hand: it is not changed here')
+        if self.db.get(ProfileSkill, skill.id):
+            raise ToolError(f'{skill.name!r} is in the profile')
+        return skill
+
+    def propose_merge(self, skill: str, into: str, confidence: float):
+        source, target = self._learned(skill), self._skill(into)
+        if source.id == target.id:
+            raise ToolError('a skill cannot be merged into itself')
+        return self._propose({'type': 'merge', 'skill': source.name, 'into': target.name}, f'{source.name!r} -> {target.name!r}', confidence)
+
+    def propose_remove(self, skill: str, confidence: float):
+        target = self._learned(skill)
+        return self._propose({'type': 'remove', 'skill': target.name}, f'remove {target.name!r}', confidence)
+
     def call(self, name: str, args: dict):
         if name not in {t['name'] for t in TOOLS}:
             raise ToolError(f'unknown tool {name}')
@@ -222,6 +266,14 @@ def apply_proposal(db, proposal: dict, decided_by: str, status: str = 'applied')
         skill.kind = proposal['kind']
         skill.category = None if skill.kind == 'soft' else skill.category or 'other'
         return True
+    if kind in ('merge', 'remove'):
+        return _fold(db, proposal)
+    if kind == 'category':
+        skill = find_skill(db, proposal['skill'])
+        if skill is None or skill.origin == 'seed' or skill.kind == 'soft':
+            return False
+        skill.category = proposal['category']
+        return True
     if kind == 'alias':
         skill, terms = find_skill(db, proposal['skill']), [proposal['term']]
     else:
@@ -242,6 +294,27 @@ def apply_proposal(db, proposal: dict, decided_by: str, status: str = 'applied')
     return True
 
 
+def _fold(db, proposal: dict) -> bool:
+    """Merges a learned skill into another or deletes it; a removed spelling is remembered as noise."""
+    source = find_skill(db, proposal['skill'])
+    if source is None or source.origin in ('seed', 'manual') or db.get(ProfileSkill, source.id):
+        return False
+    if proposal['type'] == 'merge':
+        target = find_skill(db, proposal['into'])
+        if target is None or target.id == source.id:
+            return False
+        db.execute(SkillAlias.__table__.update().where(SkillAlias.skill_id == source.id).values(skill_id=target.id))
+        db.execute(delete(PostingSkill).where(PostingSkill.skill_id == source.id))
+    else:
+        for alias in db.scalars(select(SkillAlias.alias).where(SkillAlias.skill_id == source.id)):
+            db.execute(insert(SkillDecision).values(term=alias.lower(), display=alias, verdict='noise', target=alias, confidence=proposal['confidence'],
+                                                    postings=0, status='applied', decided_by='llm').on_conflict_do_nothing(index_elements=['term']))
+    db.execute(delete(Skill).where(Skill.id == source.id))
+    db.flush()
+    db.expire_all()
+    return True
+
+
 def settle(db, proposals: list[dict], decided_by: str = 'llm') -> tuple[list[dict], int]:
     """Batch run: confident proposals apply, the others wait in Review. Returns what was applied and the number waiting."""
     applied, waiting = [], 0
@@ -250,7 +323,7 @@ def settle(db, proposals: list[dict], decided_by: str = 'llm') -> tuple[list[dic
         changed = apply_proposal(db, proposal, decided_by, 'applied' if sure else 'pending')
         if sure and changed:
             applied.append(proposal)
-        elif proposal['type'] != 'kind':
+        elif proposal['type'] in ('alias', 'skill'):
             waiting += not sure
     if applied:
         bump_version(db)
@@ -275,23 +348,38 @@ def read_sparse_job(db, settings, posting: Posting) -> dict:
 
 
 # ---------------------------------------------------------------- kinds
-def review_kinds(db, settings, limit: int = 60, batch: int = 20) -> dict:
-    """Checks the kind of learned skills against the rules, oldest unchecked first. Returns what changed."""
-    checked = set(db.scalars(select(AgentLog.subject).where(AgentLog.purpose == 'kinds')))
-    names = [n for n in db.scalars(select(Skill.name).where(Skill.origin == 'llm', Skill.kind != 'soft', Skill.active)
-                                   .order_by(Skill.id)) if n not in checked][:limit]
+def _review(db, settings, marker: str, task: str, candidates, limit: int, batch: int) -> dict:
+    checked = set(db.scalars(select(AgentLog.subject).where(AgentLog.purpose == marker)))
+    names = [n for n in candidates if n not in checked][:limit]
     totals = Counter()
     for start in range(0, len(names), batch):
         part = names[start:start + batch]
         turn = Turn(db)
-        _, tokens = converse(db, settings, KIND_REVIEW, json.dumps({'skills': part}, ensure_ascii=False), turn)
+        _, tokens = converse(db, settings, task, json.dumps({'skills': part}, ensure_ascii=False), turn)
         applied, _ = settle(db, turn.proposals)
-        for name in part:
-            db.add(AgentLog(purpose='kinds', subject=name, tokens=0))
-        _log(db, 'kinds_batch', f'{len(part)} skills', turn, applied, tokens)
+        db.add_all(AgentLog(purpose=marker, subject=name) for name in part)
+        _log(db, f'{marker}_batch', f'{len(part)} skills', turn, applied, tokens)
         totals.update(checked=len(part), changed=len(applied), tokens=tokens)
         db.flush()
     return dict(totals)
+
+
+def review_kinds(db, settings, limit: int = 60, batch: int = 20) -> dict:
+    """Checks the kind of learned skills against the rules. Returns what changed."""
+    names = db.scalars(select(Skill.name).where(Skill.origin == 'llm', Skill.kind != 'soft', Skill.active).order_by(Skill.id))
+    return _review(db, settings, 'kinds', KIND_REVIEW, names, limit, batch)
+
+
+def review_dictionary(db, settings, limit: int = 200, batch: int = 40) -> dict:
+    """Merges, removes and corrects learned skills, going through them by name."""
+    names = db.scalars(select(Skill.name).where(Skill.origin == 'llm', Skill.active).order_by(func.lower(Skill.name)))
+    return _review(db, settings, 'cleanup', CLEAN_REVIEW, names, limit, batch)
+
+
+def review_platforms(db, settings, limit: int = 100, batch: int = 25) -> dict:
+    """Checks the learned skills filed as platform."""
+    names = db.scalars(select(Skill.name).where(Skill.origin == 'llm', Skill.category == 'platform', Skill.active).order_by(Skill.id))
+    return _review(db, settings, 'platforms', CATEGORY_REVIEW, names, limit, batch)
 
 
 # ---------------------------------------------------------------- chat
@@ -308,7 +396,7 @@ def chat(db, settings, messages: list[dict], posting_id: int | None = None) -> d
 
 def _check(proposal: dict) -> None:
     kind = proposal.get('type')
-    texts = {'alias': ('term', 'skill'), 'skill': ('name', 'kind'), 'kind': ('skill', 'kind')}.get(kind)
+    texts = {'alias': ('term', 'skill'), 'skill': ('name', 'kind'), 'kind': ('skill', 'kind'), 'category': ('skill', 'category'), 'merge': ('skill', 'into'), 'remove': ('skill',)}.get(kind)
     if texts is None or not all(isinstance(proposal.get(k), str) and proposal[k].strip() for k in texts):
         raise ValueError(f'unknown or incomplete proposal {kind!r}')
     if proposal.get('kind', 'technical') not in KINDS or proposal.get('category') not in (*CATEGORIES, None):

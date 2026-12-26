@@ -61,6 +61,9 @@ def test_overview_counts_every_day_and_places_cities(client, db):
     moved = client.get('/api/overview').json()
     assert [c['name'] for c in moved['cities']] == ['Luxembourg'] and moved['without_place'] == data['without_place'] + 1, 'off the map'
     assert 'AWS' in [p['name'] for p in data['platforms']] and 'AWS' not in [s['name'] for s in data['skills']]
+    names = {k: {s['name'] for s in data[k]} for k in ('skills', 'tools', 'methods')}
+    assert 'Python' in names['skills'] and 'Python' not in names['tools'] | names['methods']
+    assert not names['skills'] & names['tools'] and not names['tools'] & names['methods']
 
 
 def test_deepdive_separates_technical_and_general_skills(client):

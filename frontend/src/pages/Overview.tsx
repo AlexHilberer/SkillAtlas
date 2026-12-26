@@ -120,6 +120,8 @@ function Market({ d }: { d: Overview }) {
       <Card title={t('Postings per day')}><DailyLine daily={d.daily} since={d.kpis.tracking_since} /></Card>
       <div className="grid gap-10 lg:grid-cols-2">
         <Card open title={t('Main technical skills')} sub={t('Share of {jobs} with a description', { jobs: plural(d.sample, 'job') })}><Bars ranks bars={bars(d.skills)} total={d.sample} /><RequiredLegend /></Card>
+        <Card open title={t('Main tools')} sub={t('Products and libraries')}><Bars ranks bars={bars(d.tools)} total={d.sample} /><RequiredLegend /></Card>
+        <Card open title={t('Main methods')} sub={t('Practices and disciplines')}><Bars ranks bars={bars(d.methods)} total={d.sample} /><RequiredLegend /></Card>
         <Card open title={t('Platforms in demand')} sub={t('Cloud, data and business platforms')}><Bars ranks bars={bars(d.platforms)} total={d.sample} /><RequiredLegend /></Card>
       </div>
       <p className="text-center"><Link to="/deep-dive" search={onlyFilters} className="btn-light">{t('Continue in the deep dive')}</Link></p>

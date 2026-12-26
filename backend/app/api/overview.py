@@ -39,7 +39,9 @@ def overview(f: JobFilter = Depends(), db: Session = Depends(get_db)):
             SELECT d.date, count(j.id) AS jobs FROM generate_series(current_date - :days + 1, current_date, interval '1 day') AS d(date)
             LEFT JOIN (SELECT p.id, p.posted_on FROM {jobs} WHERE {f.where}) j ON j.posted_on = d.date::date
             GROUP BY 1 ORDER BY 1""", **f.params),
-        'skills': skill_demand(db, ids, "s.kind <> 'soft' AND s.category <> 'platform'", 10),
+        'skills': skill_demand(db, ids, "s.kind = 'technical' AND s.category <> 'platform'", 10),
+        'tools': skill_demand(db, ids, "s.kind = 'tool' AND s.category <> 'platform'", 10),
+        'methods': skill_demand(db, ids, "s.kind = 'methodology' AND s.category <> 'platform'", 10),
         'platforms': skill_demand(db, ids, "s.category = 'platform'", 8),
         'cities': rows(db, f"""
             SELECT ci.id, ci.name, ci.country, ci.lat, ci.lon, count(*) AS jobs, count(DISTINCT p.company_id) AS companies,

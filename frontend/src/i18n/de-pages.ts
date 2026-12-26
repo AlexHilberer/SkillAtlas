@@ -35,7 +35,8 @@ export const DE_PAGES: Record<string, string> = {
     'Höchste Werte unter den Jobs der letzten {days} Tage, für die du qualifiziert oder knapp dran bist, gewichtet nach deinen Leveln und Fokus-Skills',
   'No job matches your filters. Remove one or choose a longer period.': 'Kein Job passt zu deinen Filtern. Entferne einen oder wähle einen längeren Zeitraum.',
   'Company not named': 'Firma nicht genannt', 'Postings per day': 'Anzeigen pro Tag', 'Main technical skills': 'Wichtigste technische Skills',
-  'Share of {jobs} with a description': 'Anteil an {jobs} mit Beschreibung', 'Platforms in demand': 'Gefragte Plattformen',
+  'Share of {jobs} with a description': 'Anteil an {jobs} mit Beschreibung', 'Platforms in demand': 'Gefragte Plattformen', 'Main tools': 'Wichtigste Tools', 'Products and libraries': 'Produkte und Bibliotheken',
+  'Main methods': 'Wichtigste Methoden', 'Practices and disciplines': 'Praktiken und Disziplinen',
   'Cloud, data and business platforms': 'Cloud-, Daten- und Business-Plattformen', 'Continue in the deep dive': 'Weiter in der Analyse',
   // Deep dive and tabs
   'Deep dive': 'Analyse', 'Something is selected here': 'Hier ist etwas ausgewählt',
