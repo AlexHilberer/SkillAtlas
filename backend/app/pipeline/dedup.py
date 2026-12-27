@@ -236,7 +236,7 @@ def _company(db, payload: dict) -> Company | None:
             setattr(company, field, str(payload[source]))
     if named := industry_from_name(company.name):
         company.industry, company.industry_source = named, 'name'
-    elif payload.get('company_industry') and not UNKNOWN_VALUE.match(payload['company_industry']) and company.industry_source != 'source':
+    elif payload.get('company_industry') and not UNKNOWN_VALUE.match(payload['company_industry']) and company.industry_source not in ('source', 'llm'):
         company.industry_raw = payload['company_industry']
         industry = map_industry(payload['company_industry'])
         if industry:

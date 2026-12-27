@@ -129,6 +129,18 @@ def test_manual_industry_survives_the_next_scrape(db, fake):
     assert db.scalar(text('SELECT industry FROM dim_company WHERE id = :id'), {'id': company.id}) == 'Automotive'
 
 
+def test_the_model_checks_the_industry_a_board_names_and_a_scrape_keeps_its_answer(db, fake):
+    fake.rows = [payload(60, company='Firma 60', title='Data Analyst', company_industry='Banks'),
+                 payload(61, company='Firma 61', title='Data Engineer', company_industry='Banks')]
+    daily.run_daily(get_settings())
+    companies = {c.name: c for c in db.scalars(select(Company))}
+    assert {c.industry for c in companies.values()} == {'Insurance'} and {c.industry_source for c in companies.values()} == {'llm'}
+    fake.rows = [payload(62, company='Firma 60', title='Cloud Engineer', company_industry='Banks')]
+    daily.run_daily(get_settings())
+    db.expire_all()
+    assert (db.get(Company, companies['Firma 60'].id).industry, db.get(Company, companies['Firma 60'].id).industry_source) == ('Insurance', 'llm')
+
+
 def test_failing_foundry_does_not_block_the_purge(db, fake, monkeypatch):
     def broken(*a, **kw):
         raise RuntimeError('down')
@@ -280,8 +292,8 @@ def test_the_model_gives_it_titles_their_job_type(db, fake):
     engineer = db.scalar(select(Posting).where(Posting.title == 'Data Engineer'))
     assert signals.job_type(engineer.title) == 'data_engineering' and engineer.job_type == 'software'
     assert db.get(TitleDecision, engineer.title_key).job_type == 'software'
-    assert db.scalar(select(TitleDecision.job_type).where(TitleDecision.title == 'Kanzleiassistenz (m/w/d)')) is None, 'hidden titles are not asked'
-    assert asked(fake, 'job_types') == [['Data Analyst', 'DevOps Engineer', 'Data Engineer']] or len(asked(fake, 'job_types')) == 1
+    assert db.scalar(select(TitleDecision.job_type).where(TitleDecision.title == 'Kanzleiassistenz (m/w/d)')) == 'other', 'hidden titles too'
+    assert len(asked(fake, 'job_types')) == 1
     signals.sync_job_types(db)
     db.commit()
     assert db.get(Posting, engineer.id).job_type == 'software', 'the rules do not overwrite the model'

@@ -14,7 +14,7 @@ from .clean import parse_lines
 
 log = logging.getLogger('app.judge')
 BATCH = 25
-MAX_TITLES, MAX_LEVELS, MAX_COMPANIES = 150, 100, 20
+MAX_TITLES, MAX_LEVELS, MAX_COMPANIES = 150, 100, 100
 SURE, UNSURE = 0.7, 0.4  # from SURE a verdict applies, between UNSURE and SURE it waits for review
 INDUSTRY_SURE = 0.6
 REQUIREMENTS = 400
@@ -103,9 +103,9 @@ def _settle_obvious_titles(db, title_keys: list[str] | None = None) -> None:
 
 
 def _judge_job_types(db, settings, usage: Tokens, title_keys: list[str] | None = None) -> None:
-    """The model gives every title that is IT work its job type; the rules' type stays where the model has not answered yet."""
+    """The model gives every title its job type, hidden ones too; the rules' type stays where it has not answered yet."""
     open_titles = db.execute(select(TitleDecision.title_key, TitleDecision.title).where(
-        TitleDecision.on_topic.is_(True), TitleDecision.job_type.is_(None),
+        TitleDecision.job_type.is_(None),
         TitleDecision.title_key.in_(title_keys) if title_keys is not None else True).limit(MAX_TITLES)).all()
     verdicts = ask(settings, usage, 'job_types', JOB_TYPES, [{'id': i, 'title': title} for i, (_, title) in enumerate(open_titles)],
                    JOB_TYPE_FIELDS)
@@ -166,7 +166,7 @@ def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | No
 
 
 def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:
-    companies = db.scalars(select(Company).where(Company.industry_source.is_(None))
+    companies = db.scalars(select(Company).where(Company.industry_source.is_(None) | (Company.industry_source == 'source'))
                            .join(Posting, Posting.company_id == Company.id)
                            .group_by(Company.id).order_by(func.count().desc(), Company.id).limit(MAX_COMPANIES)).all()
     verdicts = ask(settings, usage, 'companies', COMPANIES,
@@ -175,7 +175,7 @@ def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(companies):
             company = companies[verdict['id']]
-            company.industry_source = 'llm'  # also when unsure, so that it is not asked again
+            company.industry_source = 'llm'  # also when unsure, so that it is not asked again; an unsure answer keeps the board's label
             if verdict['confidence'] >= INDUSTRY_SURE:
                 company.industry = verdict['industry']
                 counts['companies_classified'] += 1
