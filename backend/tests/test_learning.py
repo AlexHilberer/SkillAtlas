@@ -81,7 +81,7 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
-    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements'}, 'IT titles with a level in years are not asked'
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles'}, 'every title is asked once'
 
 
 def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
@@ -203,7 +203,8 @@ def test_jobs_outside_the_field_are_hidden_until_shown_again(db, fake):
     daily.run_daily(get_settings())
     titles = [j['title'] for j in client.get('/api/jobs').json()['jobs']]
     assert 'Kanzleiassistenz (m/w/d)' not in titles and len(titles) == 3
-    assert asked(fake, 'titles') == [['Kanzleiassistenz (m/w/d)']], 'IT titles and known titles are not asked'
+    assert sorted(asked(fake, 'titles')[0]) == ['Data Analyst', 'Data Engineer', 'DevOps Engineer', 'Kanzleiassistenz (m/w/d)']
+    assert len(asked(fake, 'titles')) == 1, 'known titles are not asked again'
     [hidden] = client.get('/api/review').json()['off_topic']
     client.post(f"/api/titles/{hidden['title_key']}/on-topic")
     assert len(client.get('/api/jobs').json()['jobs']) == 4
@@ -239,7 +240,7 @@ def test_obvious_titles_and_levels_are_settled_without_the_llm(db, fake):
     assert decisions['Sekretär (m/w/d)'] == (False, 'rule') and decisions['IT Consultant'] == (True, 'llm')
     consultant = db.scalar(select(Posting).where(Posting.title == 'IT Consultant'))
     assert (consultant.seniority, consultant.seniority_source) == ('junior', 'text')
-    assert asked(fake, 'titles') == [['IT Consultant']] and asked(fake, 'levels') == []
+    assert 'IT Consultant' in asked(fake, 'titles')[0] and asked(fake, 'levels') == []
     assert not signals.OFF_TOPIC_TITLES.search('IT Consultant') and signals.IT_WORDS.search('Consultant Microsoft Dynamics 365 Finance')
 
 
@@ -248,7 +249,7 @@ def test_titles_are_asked_in_small_batches(db, fake, monkeypatch):
     monkeypatch.setattr(judge, 'BATCH', 2)
     fake.rows += [payload(10 + n, company=f'Kanzlei {n}', title=f'Kanzleiassistenz {n}', description=OFFICE) for n in range(5)]
     daily.run_daily(get_settings())
-    assert [len(batch) for batch in asked(fake, 'titles')] == [2, 2, 1]
+    assert [len(batch) for batch in asked(fake, 'titles')] == [2, 2, 2, 2]
     assert all(len(items) <= 2 for task, items in fake.llm_calls if task != 'terms')
 
 
@@ -270,6 +271,23 @@ def test_unsure_titles_and_levels_wait_for_review(db, fake):
     db.expire_all()
     cloud = db.get(Posting, suggestion['id'])
     assert (cloud.seniority, cloud.seniority_source) == ('lead', 'manual')
+
+
+def test_a_job_outside_it_gets_the_job_type_other(db, fake):
+    fake.rows += [payload(7, company='Kanzlei', title='Projektmanager Kanzlei (m/w/d)', description=OFFICE)]
+    daily.run_daily(get_settings())
+    office = db.scalar(select(Posting).where(Posting.title.like('Projektmanager Kanzlei%')))
+    assert signals.job_type(office.title) == 'consulting' and office.job_type == 'other'
+    signals.sync_job_types(db)
+    db.commit()
+    assert db.get(Posting, office.id).job_type == 'other'
+    client = _client()
+    client.post(f'/api/titles/{office.title_key}/on-topic')
+    db.expire_all()
+    assert db.get(Posting, office.id).job_type == 'consulting'
+    client.post(f'/api/titles/{office.title_key}/hide')
+    db.expire_all()
+    assert db.get(Posting, office.id).job_type == 'other'
 
 
 def test_a_manual_level_survives_the_years_rule(db, fake):

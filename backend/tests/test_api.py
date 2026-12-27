@@ -206,7 +206,7 @@ def test_a_term_comes_with_the_ads_that_contain_it(client, db):
 def test_a_title_comes_with_its_jobs(client, db):
     key = db.scalar(select(Posting.title_key).order_by(Posting.id))
     from app.models import TitleDecision
-    db.add(TitleDecision(title_key=key, title='Data Engineer', on_topic=False, confidence=.9, decided_by='llm'))
+    db.merge(TitleDecision(title_key=key, title='Data Engineer', on_topic=False, confidence=.9, decided_by='llm'))
     db.commit()
     [job] = client.get(f'/api/titles/{key}/jobs').json()
     assert job['start'] and job['sources'] and client.get('/api/titles/none/jobs').status_code == 404
