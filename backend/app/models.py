@@ -374,6 +374,7 @@ class TitleDecision(Base):
     on_topic: Mapped[bool] = mapped_column(Boolean)
     confidence: Mapped[float] = mapped_column(Float)
     decided_by: Mapped[str] = mapped_column(Text)  # rule | llm | manual
+    job_type: Mapped[str | None] = mapped_column(Text)  # the model's, for every title that is IT work
     status: Mapped[str] = mapped_column(Text, server_default='applied')  # applied | pending (maybe outside, waits for review)
     decided_at: Mapped[datetime] = timestamp(server_default=func.now())
 

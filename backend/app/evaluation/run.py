@@ -16,7 +16,7 @@ from .labels import load_labels
 from .sample import NO_INDUSTRY, NO_LEVEL
 
 TASKS = ['on_topic', 'job_type', 'level', 'industry']
-LLM_TASKS = ['on_topic', 'level', 'industry']  # the tasks the model decides, alone or after the rules
+LLM_TASKS = ['on_topic', 'job_type', 'level', 'industry']  # the tasks the model decides, alone or after the rules
 THRESHOLDS = Path(__file__).with_name('thresholds.yaml')
 
 
@@ -30,7 +30,9 @@ def predictions(db, task: str, keys: list[str]) -> dict[str, tuple[str, str, flo
         rows = db.execute(select(Posting.id, Posting.seniority, Posting.seniority_source).where(Posting.id.in_(ids))).all()
         return {str(i): (level or NO_LEVEL, source or 'none', 1.0) for i, level, source in rows}
     if task == 'job_type':
-        return {str(i): (job_type, 'rule', 1.0) for i, job_type in db.execute(select(Posting.id, Posting.job_type).where(Posting.id.in_(ids))).all()}
+        rows = db.execute(select(Posting.id, Posting.job_type, TitleDecision.job_type).outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key)
+                          .where(Posting.id.in_(ids))).all()
+        return {str(i): (job_type, 'llm' if decided else 'rule', 1.0) for i, job_type, decided in rows}
     rows = db.execute(select(Posting.id, TitleDecision.on_topic, TitleDecision.decided_by, TitleDecision.confidence)
                       .outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key).where(Posting.id.in_(ids))).all()
     return {str(i): ('no' if on_topic is False else 'yes', decided_by or 'rule', 1.0 if confidence is None else confidence)
@@ -79,6 +81,9 @@ def llm_answers(db, settings, task: str, keys: list[str]) -> tuple[dict[str, str
         verdicts = judge.ask(settings, usage, 'levels', judge.LEVELS, items, judge.LEVEL_FIELDS)
         return {str(v['id']): v['level'] for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
     items = [{'id': p.id, 'title': p.title} for p in rows]
+    if task == 'job_type':
+        verdicts = judge.ask(settings, usage, 'job_types', judge.JOB_TYPES, items, judge.JOB_TYPE_FIELDS)
+        return {str(v['id']): v['job_type'] for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
     verdicts = judge.ask(settings, usage, 'titles', judge.TITLES, items, judge.TITLE_FIELDS)
     return {str(v['id']): 'yes' if v['on_topic'] else 'no' for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
 
@@ -134,7 +139,7 @@ def rules_hash() -> str:
 
 
 def prompt_hash(model: str) -> str:
-    return hashlib.sha1('\n'.join([judge.TITLES, judge.LEVELS, judge.COMPANIES, model]).encode()).hexdigest()[:10]
+    return hashlib.sha1('\n'.join([judge.TITLES, judge.JOB_TYPES, judge.LEVELS, judge.COMPANIES, model]).encode()).hexdigest()[:10]
 
 
 def check_thresholds(report: dict) -> list[str]:

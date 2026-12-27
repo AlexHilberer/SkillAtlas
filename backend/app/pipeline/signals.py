@@ -3,7 +3,7 @@ import re
 
 from sqlalchemy import select, text, update
 
-from ..models import Posting
+from ..models import Posting, TitleDecision
 from ..scales import EDUCATION
 from .clean import Line, cue
 
@@ -94,9 +94,11 @@ def job_type(title: str) -> str:
 
 
 def sync_job_types(db) -> None:
-    """Stored jobs follow a change of the rules."""
-    for posting_id, title, stored in db.execute(select(Posting.id, Posting.title, Posting.job_type)).all():
-        if (current := job_type(title)) != stored:
+    """Stored jobs follow a change of the rules; a type the model gave the title stays."""
+    rows = db.execute(select(Posting.id, Posting.title, Posting.job_type, TitleDecision.job_type)
+                      .outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key)).all()
+    for posting_id, title, stored, decided in rows:
+        if (current := decided or job_type(title)) != stored:
             db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
 
 

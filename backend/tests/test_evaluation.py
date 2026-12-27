@@ -166,11 +166,13 @@ def test_the_model_is_asked_again_without_storing_anything(db, monkeypatch):
         flip = len(calls) % 2 == 0
         if task == 'titles':
             return [{'id': i['id'], 'on_topic': not (i['title'].startswith('Sales') or (flip and i['id'] == jobs[0].id)), 'confidence': 0.9} for i in items]
+        if task == 'job_types':
+            return [{'id': i['id'], 'job_type': 'software', 'confidence': 0.8} for i in items]
         return [{'id': i['id'], 'level': 'senior', 'confidence': 0.8} for i in items]
 
     monkeypatch.setattr(judge, 'ask', ask)
     report = run.evaluate(db, get_settings(), rerun=True, runs=2)
-    assert calls.count('titles') == 2 and calls.count('levels') == 2
+    assert calls.count('titles') == 2 and calls.count('levels') == 2 and calls.count('job_types') == 2
     assert report['llm']['on_topic']['tokens'] == 20 and report['llm']['on_topic']['flip_rate'] == 0.25
     level = report['llm']['level']
     assert {s: level[s]['n'] for s in ('dev', 'test') if s in level} and level['flip_rate'] == 0

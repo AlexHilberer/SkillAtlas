@@ -6,7 +6,7 @@ from .pipeline import signals
 from .pipeline.certify import ask_certifications, certify
 from .pipeline.embed import embed_new
 from .pipeline.extract import extract
-from .pipeline.judge import Tokens, _judge_levels, _judge_titles, _settle_obvious_titles
+from .pipeline.judge import Tokens, _judge_job_types, _judge_levels, _judge_titles, _settle_obvious_titles
 
 KEPT_LEVELS, MODEL_LEVELS = ('title', 'manual'), ('llm', 'suggested')
 
@@ -38,6 +38,7 @@ def regrade(db, settings, posting_id: int) -> dict:
         _, tokens = embed_new(db, settings, ids)
         usage, counts = Tokens(), {'titles_off_topic': 0, 'titles_to_review': 0, 'levels_inferred': 0, 'levels_to_review': 0}
         _judge_titles(db, settings, usage, counts, title_keys)
+        _judge_job_types(db, settings, usage, title_keys)
         _judge_levels(db, settings, usage, counts, ids)
         ask_certifications(db, settings, usage, ids)
         tokens += usage.spent

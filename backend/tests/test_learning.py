@@ -38,6 +38,7 @@ def fake(monkeypatch):
         answer = {
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
+            'job_types': lambda i: {'job_type': 'other' if 'Kanzlei' in i['title'] else 'software', 'confidence': sure},
             'levels': lambda i: {'level': 'lead', 'confidence': sure},
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
@@ -81,7 +82,7 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
-    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles'}, 'every title is asked once'
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types'}, 'every title is asked once'
 
 
 def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
@@ -271,6 +272,22 @@ def test_unsure_titles_and_levels_wait_for_review(db, fake):
     db.expire_all()
     cloud = db.get(Posting, suggestion['id'])
     assert (cloud.seniority, cloud.seniority_source) == ('lead', 'manual')
+
+
+def test_the_model_gives_it_titles_their_job_type(db, fake):
+    fake.rows += [payload(7, company='Kanzlei', title='Kanzleiassistenz (m/w/d)', description=OFFICE)]
+    daily.run_daily(get_settings())
+    engineer = db.scalar(select(Posting).where(Posting.title == 'Data Engineer'))
+    assert signals.job_type(engineer.title) == 'data_engineering' and engineer.job_type == 'software'
+    assert db.get(TitleDecision, engineer.title_key).job_type == 'software'
+    assert db.scalar(select(TitleDecision.job_type).where(TitleDecision.title == 'Kanzleiassistenz (m/w/d)')) is None, 'hidden titles are not asked'
+    assert asked(fake, 'job_types') == [['Data Analyst', 'DevOps Engineer', 'Data Engineer']] or len(asked(fake, 'job_types')) == 1
+    signals.sync_job_types(db)
+    db.commit()
+    assert db.get(Posting, engineer.id).job_type == 'software', 'the rules do not overwrite the model'
+    calls = len(fake.llm_calls)
+    daily.run_daily(get_settings())
+    assert len([c for c in fake.llm_calls[calls:] if c[0] == 'job_types']) == 0, 'a title is asked once'
 
 
 def test_a_manual_level_survives_the_years_rule(db, fake):

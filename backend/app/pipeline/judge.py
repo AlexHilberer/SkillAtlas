@@ -3,7 +3,7 @@ import json
 import logging
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from .. import foundry
 from ..models import Company, Posting, TitleDecision
@@ -19,6 +19,19 @@ SURE, UNSURE = 0.7, 0.4  # from SURE a verdict applies, between UNSURE and SURE 
 INDUSTRY_SURE = 0.6
 REQUIREMENTS = 400
 
+JOB_TYPES = """Choose the job type of every IT job by what the person mainly does.
+data_engineering: builds data pipelines, ETL, data platforms, warehouses or lakehouses.
+ai: machine learning, data science, LLM or NLP, AI engineering.
+analytics: business intelligence, reporting, data or business analysis.
+engineering: engineering outside software: mechanical, electrical, process, civil, aerospace.
+cloud: devops, SRE, platform, cloud, network, system or infrastructure engineering, IT operations and support.
+data: database administration, data modelling, data governance and other data management.
+software: software, web and app development, testing and QA, embedded software.
+consulting: IT or management consulting, architects, project, product and programme management, scrum.
+other: anything that fits none, including jobs outside IT.
+Judge by the duties, not by single words of the title.
+confidence: 0 to 1."""
+
 TITLES = """Decide for every job title whether it is IT work.
 on_topic true: data, analytics, AI, software, cloud, infrastructure, IT support, IT consulting, business intelligence, IT studies.
 on_topic false: sales, marketing, HR, finance, office work, mechanical or electrical engineering, building architecture, natural science.
@@ -29,6 +42,7 @@ lead only when the job leads people or a team. junior for first experience or gr
 senior for many years or expert knowledge.
 Examples: "erste Erfahrung mit Python" junior, "mehrjährige Erfahrung" mid, "führst ein Team von 5" lead.
 confidence: 0 to 1, low when title and text give no hint."""
+JOB_TYPE_FIELDS = {'job_type': {'type': 'string', 'enum': [name for name, _ in signals.JOB_TYPES] + ['other']}, 'confidence': {'type': 'number'}}
 TITLE_FIELDS = {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}}
 LEVEL_FIELDS = {'level': {'type': 'string', 'enum': list(SENIORITY)}, 'confidence': {'type': 'number'}}
 COMPANIES = """Choose the industry of every company from its name and text.
@@ -65,6 +79,7 @@ def judge_jobs(db, settings, usage: Tokens) -> dict:
     counts = {'titles_off_topic': 0, 'titles_to_review': 0, 'levels_inferred': 0, 'levels_to_review': 0}
     _settle_obvious_titles(db)
     _judge_titles(db, settings, usage, counts)
+    _judge_job_types(db, settings, usage)
     _judge_levels(db, settings, usage, counts)
     db.flush()
     return counts
@@ -85,6 +100,28 @@ def _settle_obvious_titles(db, title_keys: list[str] | None = None) -> None:
         if signals.OFF_TOPIC_TITLES.search(title) and not signals.IT_WORDS.search(title):
             db.add(TitleDecision(title_key=key, title=title, on_topic=False, confidence=1, decided_by='rule'))
     db.flush()
+
+
+def _judge_job_types(db, settings, usage: Tokens, title_keys: list[str] | None = None) -> None:
+    """The model gives every title that is IT work its job type; the rules' type stays where the model has not answered yet."""
+    open_titles = db.execute(select(TitleDecision.title_key, TitleDecision.title).where(
+        TitleDecision.on_topic.is_(True), TitleDecision.job_type.is_(None),
+        TitleDecision.title_key.in_(title_keys) if title_keys is not None else True).limit(MAX_TITLES)).all()
+    verdicts = ask(settings, usage, 'job_types', JOB_TYPES, [{'id': i, 'title': title} for i, (_, title) in enumerate(open_titles)],
+                   JOB_TYPE_FIELDS)
+    for verdict in verdicts:
+        if 0 <= verdict['id'] < len(open_titles):
+            db.execute(update(TitleDecision).where(TitleDecision.title_key == open_titles[verdict['id']][0]).values(job_type=verdict['job_type']))
+    db.flush()
+    apply_job_types(db, title_keys)
+
+
+def apply_job_types(db, title_keys: list[str] | None = None) -> None:
+    """Every posting takes the job type its title got from the model."""
+    where = [Posting.title_key == TitleDecision.title_key, TitleDecision.job_type.is_not(None), Posting.job_type != TitleDecision.job_type]
+    if title_keys is not None:
+        where.append(Posting.title_key.in_(title_keys))
+    db.execute(update(Posting).where(*where).values(job_type=TitleDecision.job_type))
 
 
 def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[str] | None = None) -> None:
