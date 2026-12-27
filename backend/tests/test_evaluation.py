@@ -11,7 +11,7 @@ from app.evaluation import agent_suite, commands, metrics, run, sample, tracking
 from app.evaluation.labels import import_labels, load_labels
 from app.models import Company, EvaluationLabel, Posting, PostingSkill, Skill, SkillDecision, TitleDecision
 from app.pipeline import judge
-from app.taxonomy import add_skill
+from app.taxonomy import add_skill, find_skill
 
 
 def _job(db, title, job_type='software', level='senior', source='title', text='Build things with Python.', company=None, key=None):
@@ -290,7 +290,8 @@ def test_agent_labels_are_checked(db):
 
 
 def test_the_agent_is_scored_on_verdict_target_and_kind(db, monkeypatch):
-    add_skill(db, 'Python', 'tool', origin='seed')
+    add_skill(db, 'Python', 'tool', ['Python', 'Phyton'], origin='seed')
+    add_skill(db, 'Zorblax', 'tool', ['Zorblax', 'Zorb'], origin='llm')
     now = datetime.now(timezone.utc)
     for term in ('phyton', 'zorb', 'teamwork', 'wobble'):
         db.add(Posting(title='Job', title_key='job', text=f'We need {term} experience here.', first_seen=now, last_seen=now))
@@ -301,6 +302,7 @@ def test_the_agent_is_scored_on_verdict_target_and_kind(db, monkeypatch):
     db.commit()
 
     def converse(db, settings, instructions, message, turn, history=None):
+        assert find_skill(db, 'phyton') is None and find_skill(db, 'zorb') is None, 'the labelled terms are unknown while the agent is asked'
         turn.rounds, turn.errors, turn.steps = 2, 1, ['search_skills(x)']
         turn.proposals = [{'type': 'alias', 'term': 'Phyton', 'skill': 'Python'}, {'type': 'skill', 'name': 'Zorblax', 'kind': 'tool', 'aliases': ['Zorb']},
                           {'type': 'skill', 'name': 'Wobble', 'kind': 'tool', 'aliases': ['Wobble']}]
@@ -308,6 +310,7 @@ def test_the_agent_is_scored_on_verdict_target_and_kind(db, monkeypatch):
 
     monkeypatch.setattr(agent_suite, 'converse', converse)
     result = agent_suite.run_agent(db, get_settings(), runs=2)
+    assert find_skill(db, 'phyton').name == 'Python' and find_skill(db, 'zorb').name == 'Zorblax', 'rolled back afterwards'
     assert result['cases'] == 4 and result['verdict_accuracy'] == 1.0
     assert result['alias_target_accuracy'] == 1.0 and result['skill_kind_accuracy'] == 0.5
     assert (result['tokens'], result['rounds'], result['tool_errors'], result['tool_calls']) == (100, 2, 1, 1) and result['flip_rate'] == 0

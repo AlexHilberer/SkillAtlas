@@ -4,9 +4,9 @@ import random
 import statistics
 from collections import defaultdict
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 
-from ..models import Posting, SkillDecision
+from ..models import Posting, ProfileSkill, Skill, SkillAlias, SkillDecision
 from ..pipeline import discover
 from ..pipeline.skill_agent import Turn, converse
 from . import metrics
@@ -49,6 +49,27 @@ def run_agent(db, settings, runs: int = 1) -> dict:
     terms = sorted(labelled)
     contexts = _contexts(db, terms)
     runs_out, usage = [], defaultdict(list)
+    savepoint = db.begin_nested()
+    try:
+        _forget(db, terms)
+        _ask(db, settings, terms, contexts, runs, runs_out, usage)
+    finally:
+        savepoint.rollback()
+    return score(labelled, runs_out) | {'cases': len(terms), 'runs': runs} | {k: statistics.mean(v) for k, v in usage.items()}
+
+
+def _forget(db, terms: list[str]) -> None:
+    """Inside the savepoint, the dictionary does not know the labelled terms yet, as when the agent first met them."""
+    db.execute(delete(SkillAlias).where(SkillAlias.key.in_(terms)))
+    has_alias = select(SkillAlias.skill_id)
+    in_profile = select(ProfileSkill.skill_id)
+    db.execute(delete(Skill).where(Skill.origin == 'llm', Skill.id.not_in(in_profile),
+                                   or_(Skill.id.not_in(has_alias), func.lower(Skill.name).in_(terms))))
+    db.flush()
+    db.expire_all()
+
+
+def _ask(db, settings, terms, contexts, runs, runs_out, usage) -> None:
     for _ in range(runs):
         said = {}
         tokens = rounds = errors = calls = 0
@@ -62,7 +83,6 @@ def run_agent(db, settings, runs: int = 1) -> dict:
         runs_out.append(said)
         for name, value in (('tokens', tokens), ('rounds', rounds), ('tool_errors', errors), ('tool_calls', calls)):
             usage[name].append(value)
-    return score(labelled, runs_out) | {'cases': len(terms), 'runs': runs} | {k: statistics.mean(v) for k, v in usage.items()}
 
 
 def _contexts(db, terms: list[str]) -> dict[str, str]:
