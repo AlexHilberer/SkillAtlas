@@ -108,5 +108,6 @@ def score(labelled: dict, runs: list[dict]) -> dict:
         sum(said[t].get('target', '').lower() == truth[t]['target'].lower() for t in aliases) / len(aliases) for said in runs) if aliases else None
     out['skill_kind_accuracy'] = statistics.mean(
         sum(said[t].get('kind') == truth[t]['kind'] for t in skills) / len(skills) for said in runs) if skills else None
+    out['dev_errors'] = [{'term': t, 'label': truth[t], 'said': runs[0][t]} for t in terms if labelled[t][1] == 'dev' and runs[0][t]['verdict'] != truth[t]['verdict']]
     out['flip_rate'] = metrics.flip_rate([{t: said[t]['verdict'] for t in terms} for said in runs]) if len(runs) > 1 else None
     return out

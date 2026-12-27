@@ -38,8 +38,9 @@ on_topic false: sales, marketing, HR, finance, office work, mechanical or electr
 Examples: "Salesforce Solution Architect" true, "Marketingleitung" false, "Kooperatives Studium Informatik" true.
 confidence: 0 to 1, low when the title alone does not tell."""
 LEVELS = """Choose the level of every job from its title and requirements: intern, junior, mid, senior or lead.
-lead only when the job leads people or a team. junior for first experience or graduates, mid for several years,
-senior for many years or expert knowledge.
+intern: internship, working student, thesis, trainee programme. junior: up to about 2 years or first experience.
+mid: about 2 to 5 years. senior: about 5 or more years, expert, owns architecture or decisions.
+lead: leads people or a team (head of, manager of people). Use the years of experience the ad asks for; a senior title wins over years.
 Examples: "erste Erfahrung mit Python" junior, "mehrjährige Erfahrung" mid, "führst ein Team von 5" lead.
 confidence: 0 to 1, low when title and text give no hint."""
 JOB_TYPE_FIELDS = {'job_type': {'type': 'string', 'enum': [name for name, _ in signals.JOB_TYPES] + ['other']}, 'confidence': {'type': 'number'}}
