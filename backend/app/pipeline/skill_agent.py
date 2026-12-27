@@ -32,14 +32,15 @@ other languages), get_skill shows one skill with its aliases and the postings it
 Kinds, decided in this order:
 1. tool: something concrete you use to solve problems: a programming, query or markup language, an operating system, a product, framework
    or library (Python, SQL, Java, JSON, Linux, Windows, Excel, Docker, Kubernetes, PostgreSQL, Power BI, React, SAP, Jira, Microsoft Teams).
-2. technical: a general field or concept, not a thing you use (Machine Learning, Cybersecurity, Networking, DNS, REST APIs, Cloud Computing,
-   Statistics, Data Engineering, ERP and CRM as classes of systems).
+2. technical: a general field or concept, not a thing you use (Machine Learning, Cybersecurity, Networking, DNS, Cloud Computing, Statistics,
+   Data Engineering, ERP and CRM as classes of systems). Interface and protocol standards are technical too (REST APIs, SOAP, gRPC,
+   TCP/IP, OAuth); concrete software and languages are tools.
 3. methodology: a practice, discipline or way of working, also a technical one (Agile, CI/CD, Software Architecture, Software Testing,
    Security Monitoring, Incident Management, Technical Documentation, ITIL, Data Governance).
 4. soft: personal traits and business, legal, finance or industry knowledge outside IT (Communication, Compliance, Accounting, Sales, IFRS,
    FinTech, Payment Processing, KPI).
 Categories (not for soft): platform (one concrete cloud, data or business platform such as Azure, SAP, Salesforce or ServiceNow; operating systems,
-  office and collaboration suites such as Microsoft 365 and Microsoft Office, and infrastructure concepts are not platforms), database, bi, pipeline,
+  office and collaboration suites such as Microsoft 365, Microsoft Office, OneDrive and Google Workspace, and infrastructure concepts are not platforms), database, bi, pipeline,
   ai, devops, language, other.
 
 Rules:

@@ -1,7 +1,7 @@
 # Category of seed skills. Everything not listed here is "other"; general skills have no category.
 platform: [Microsoft Azure, AWS, Google Cloud, STACKIT, Oracle Cloud, Databricks, Microsoft Fabric, Snowflake, BigQuery, Amazon Redshift, Azure Synapse,
     SAP, SAP BW, SAP Datasphere, Salesforce, ServiceNow, Cloudera, Dataiku, Dremio, Teradata, OpenShift, Power Platform, ERP, Funds Management
-      (SAP FM), Microsoft 365, Microsoft Dynamics 365, Microsoft Dynamics NAV, Microsoft Entra ID, Microsoft Office, Microsoft OneDrive, Odoo,
+      (SAP FM), Microsoft Dynamics 365, Microsoft Dynamics NAV, Microsoft Entra ID, Odoo,
     Red Hat, SAP FI/CO, SAP Materials Management (SAP MM), ServiceNow IntegrationHub, ServiceNow Service Catalog, Temenos T24, YouTube]
 database: [PostgreSQL, MySQL, MariaDB, Microsoft SQL Server, Oracle Database, MongoDB, Cassandra, Redis, Elasticsearch, OpenSearch, Neo4j, ClickHouse,
     DuckDB, Trino, Exasol, IBM Db2, Azure Cosmos DB, TimescaleDB, pgvector, Pinecone, Qdrant, Weaviate, NoSQL, Relational Databases, Vector
