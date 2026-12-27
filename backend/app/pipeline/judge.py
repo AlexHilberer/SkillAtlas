@@ -37,15 +37,15 @@ on_topic true: data, analytics, AI, software, cloud, infrastructure, IT support,
 on_topic false: sales, marketing, HR, finance, office work, mechanical or electrical engineering, building architecture, natural science.
 Examples: "Salesforce Solution Architect" true, "Marketingleitung" false, "Kooperatives Studium Informatik" true.
 confidence: 0 to 1, low when the title alone does not tell."""
-LEVELS = """Choose the level of every job from its title and requirements: intern, junior, mid, senior or lead.
+LEVELS = """Choose the level of every job from its title and requirements: intern, junior, mid, senior, lead or none.
 intern: internship, working student, thesis, trainee programme. junior: up to about 2 years or first experience.
 mid: about 2 to 5 years. senior: about 5 or more years, expert, owns architecture or decisions.
-lead: leads people or a team (head of, manager of people). Use the years of experience the ad asks for; a senior title wins over years.
+lead: leads people or a team (head of, manager of people). none: neither the title nor the requirements give any hint of the level. Use the years of experience the ad asks for; a senior title wins over years.
 Examples: "erste Erfahrung mit Python" junior, "mehrjährige Erfahrung" mid, "führst ein Team von 5" lead.
 confidence: 0 to 1, low when title and text give no hint."""
 JOB_TYPE_FIELDS = {'job_type': {'type': 'string', 'enum': [name for name, _ in signals.JOB_TYPES] + ['other']}, 'confidence': {'type': 'number'}}
 TITLE_FIELDS = {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}}
-LEVEL_FIELDS = {'level': {'type': 'string', 'enum': list(SENIORITY)}, 'confidence': {'type': 'number'}}
+LEVEL_FIELDS = {'level': {'type': 'string', 'enum': [*SENIORITY, 'none']}, 'confidence': {'type': 'number'}}
 COMPANIES = """Choose the industry of every company from its name and text.
 confidence: 0 to 1, low when you are guessing."""
 
@@ -156,7 +156,9 @@ def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | No
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(postings):
             posting = postings[verdict['id']]
-            if verdict['confidence'] >= SURE:
+            if verdict['level'] == 'none':
+                posting.seniority_source = 'llm'  # no hint in the ad, asked once
+            elif verdict['confidence'] >= SURE:
                 posting.seniority, posting.seniority_source = verdict['level'], 'llm'
                 counts['levels_inferred'] += 1
             elif verdict['confidence'] >= UNSURE:

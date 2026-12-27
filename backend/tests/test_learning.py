@@ -39,7 +39,7 @@ def fake(monkeypatch):
             'companies': lambda i: {'industry': 'Insurance', 'confidence': 0.9},
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'job_types': lambda i: {'job_type': 'other' if 'Kanzlei' in i['title'] else 'software', 'confidence': sure},
-            'levels': lambda i: {'level': 'lead', 'confidence': sure},
+            'levels': lambda i: {'level': 'none' if 'Unklar' in i['title'] else 'lead', 'confidence': sure},
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
@@ -300,6 +300,17 @@ def test_the_model_gives_it_titles_their_job_type(db, fake):
     calls = len(fake.llm_calls)
     daily.run_daily(get_settings())
     assert len([c for c in fake.llm_calls[calls:] if c[0] == 'job_types']) == 0, 'a title is asked once'
+
+
+def test_an_ad_without_a_hint_gets_no_level_and_is_not_asked_again(db, fake):
+    no_years = NEW_SKILL.replace('Mindestens 3 Jahre Erfahrung', 'Erfahrung')
+    fake.rows += [payload(9, company='Firma 9', title='Cloud Engineer Unklar', description=no_years)]
+    daily.run_daily(get_settings())
+    posting = db.scalar(select(Posting).where(Posting.title == 'Cloud Engineer Unklar'))
+    assert (posting.seniority, posting.seniority_source) == (None, 'llm')
+    calls = len(fake.llm_calls)
+    daily.run_daily(get_settings())
+    assert 'Cloud Engineer Unklar' not in [t for batch in asked(fake, 'levels')[len([1 for c in fake.llm_calls[:calls] if c[0] == 'levels']):] for t in batch]
 
 
 def test_a_manual_level_survives_the_years_rule(db, fake):
