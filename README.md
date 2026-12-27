@@ -96,6 +96,7 @@ flowchart LR
 | [Data model](docs/data-model.md) | Layers, star schema, lineage, example queries |
 | [Analysis](docs/analysis.md) | Questions, findings, statistical methods, limits |
 | [Design decisions](docs/design-decisions.md) | What was decided, why, and at what price |
+| [Evaluation](docs/evaluation.md) | Hand-made reference labels, the evaluation run, MLflow history; the yardstick for every change to rules and prompts |
 | [Operations](docs/operations.md) | Database, first load, schedule, settings, login |
 
 ## Tech stack
@@ -135,6 +136,7 @@ cd frontend && npm ci && npm run dev
 |---|---|
 | Backend tests | `cd backend && .venv/bin/python -m pytest -q` (needs the test database, scraper and model are faked) |
 | Lint and build | `cd frontend && npm run lint && npm run build` |
+| Evaluation | `docker compose --profile jobs run --rm jobs python -m app.cli evaluate [--rerun-llm] [--agent]`; run it before and after every change to rules or prompts and keep the change only if it scores better (see [Evaluation](docs/evaluation.md)) |
 | Browser test | `cd frontend && node e2e/smoke.mjs http://localhost:8020` |
 | Screenshots | `cd frontend && node e2e/screenshots.mjs http://localhost:8020` (use a made-up profile) |
 

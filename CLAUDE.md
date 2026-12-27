@@ -186,6 +186,10 @@ Bias: caution over speed. For trivial tasks, use judgment.
 - Inputs use 16 px text on phones (`.input` in `index.css`); smaller text makes iOS zoom in on focus. `e2e/smoke.mjs` reports any element that sticks out on the right (`sticksOut`).
 - The CSP allows no outside resources. Fonts and map are bundled.
 
+## Evaluation first
+
+- Every change to classification (rules in `signals.py`, prompts in `judge.py`/`skill_agent.py`, model, splitting or merging a step) is judged by the evaluation (`docs/evaluation.md`): run `evaluate --rerun-llm [--agent]` before and after, tune only on dev errors, keep the change only if the test part does not get worse against the `baseline` run, and raise `labelset_version` plus a new baseline when labels change.
+
 ## Conventions
 
 - **Language specifics:** Follow the path-scoped rules for each language (Python, JS/TS, Bash, Java, C#). Where they are silent, follow the language's standard style guide and the patterns already in the file.

@@ -2,6 +2,14 @@
 
 SkillAtlas decides several things per job by rules and, where the rules leave a gap, by a language model: whether a job is IT work, its job type, its level, the industry of its company and the skills it asks for. The evaluation measures how often these decisions agree with a reference made by hand. It only runs when someone starts it, never in the daily run, and it never changes the pipeline's data.
 
+## Using it for changes
+
+Every change to the classification (rules in `signals.py`, prompts in `judge.py` or `skill_agent.py`, the model, splitting or merging a step) is decided by this evaluation, not by feel:
+
+1. Run `evaluate --rerun-llm [--agent]` before the change (the run tagged `baseline` is the reference) and look at the errors of the dev part only.
+2. Change one thing, run it again, and compare per task with the baseline: keep the change only if the test part improves or stays equal, outside the noise (interval of the difference, flip rate), and nothing falls under `thresholds.yaml`.
+3. Never tune on test errors. When the labels change, raise `labelset_version` and make a new baseline.
+
 ## The reference
 
 - **What is labelled:** IT relevance (`yes`/`no`), job type, level (`intern` to `lead`, or `none` when the ad gives no hint), industry of the company, and for a smaller set of jobs the skills the ad asks for (`required`) and names (`preferred`).
