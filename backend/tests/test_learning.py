@@ -273,23 +273,6 @@ def test_unsure_titles_and_levels_wait_for_review(db, fake):
     assert (cloud.seniority, cloud.seniority_source) == ('lead', 'manual')
 
 
-def test_a_job_outside_it_gets_the_job_type_other(db, fake):
-    fake.rows += [payload(7, company='Kanzlei', title='Projektmanager Kanzlei (m/w/d)', description=OFFICE)]
-    daily.run_daily(get_settings())
-    office = db.scalar(select(Posting).where(Posting.title.like('Projektmanager Kanzlei%')))
-    assert signals.job_type(office.title) == 'consulting' and office.job_type == 'other'
-    signals.sync_job_types(db)
-    db.commit()
-    assert db.get(Posting, office.id).job_type == 'other'
-    client = _client()
-    client.post(f'/api/titles/{office.title_key}/on-topic')
-    db.expire_all()
-    assert db.get(Posting, office.id).job_type == 'consulting'
-    client.post(f'/api/titles/{office.title_key}/hide')
-    db.expire_all()
-    assert db.get(Posting, office.id).job_type == 'other'
-
-
 def test_a_manual_level_survives_the_years_rule(db, fake):
     from app.pipeline.signals import sync_levels
     daily.run_daily(get_settings())

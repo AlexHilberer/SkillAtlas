@@ -4,13 +4,11 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..dictionary import apply_decision, reject_decision
 from ..models import Posting, SkillDecision, TitleDecision
-from ..pipeline import signals
 from .common import row_or_404, rows
 from .review_hints import duplicate_hint, level_hint, term_hint, title_hint
 
@@ -126,12 +124,6 @@ def hide(title_key: str, db: Session = Depends(get_db)):
 def _decide_title(db, title_key: str, on_topic: bool):
     decision = row_or_404(db, TitleDecision, title_key)
     decision.on_topic, decision.decided_by, decision.status = on_topic, 'manual', 'applied'
-    db.flush()
-    if on_topic:
-        for posting in db.scalars(select(Posting).where(Posting.title_key == title_key)):
-            posting.job_type = signals.job_type(posting.title)
-    else:
-        signals.park_hidden(db, [title_key])
     db.commit()
     return review(db)
 

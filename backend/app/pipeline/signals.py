@@ -3,7 +3,7 @@ import re
 
 from sqlalchemy import select, text, update
 
-from ..models import Posting, TitleDecision
+from ..models import Posting
 from ..scales import EDUCATION
 from .clean import Line, cue
 
@@ -93,21 +93,11 @@ def job_type(title: str) -> str:
     return next((name for name, pattern in JOB_TYPES if pattern.search(title)), 'other')
 
 
-def park_hidden(db, title_keys: list[str] | None = None) -> None:
-    """A job outside IT has no IT job type, whatever words its title holds."""
-    hidden = select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))
-    where = [Posting.title_key.in_(hidden), Posting.job_type != 'other']
-    if title_keys is not None:
-        where.append(Posting.title_key.in_(title_keys))
-    db.execute(update(Posting).where(*where).values(job_type='other'))
-
-
 def sync_job_types(db) -> None:
     """Stored jobs follow a change of the rules."""
     for posting_id, title, stored in db.execute(select(Posting.id, Posting.title, Posting.job_type)).all():
         if (current := job_type(title)) != stored:
             db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
-    park_hidden(db)
 
 
 def level_from_text(lines: list[Line]) -> str | None:

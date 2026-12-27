@@ -85,7 +85,6 @@ def _settle_obvious_titles(db, title_keys: list[str] | None = None) -> None:
         if signals.OFF_TOPIC_TITLES.search(title) and not signals.IT_WORDS.search(title):
             db.add(TitleDecision(title_key=key, title=title, on_topic=False, confidence=1, decided_by='rule'))
     db.flush()
-    signals.park_hidden(db, title_keys)
 
 
 def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[str] | None = None) -> None:
@@ -105,7 +104,6 @@ def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[st
             counts['titles_off_topic'] += hidden
             counts['titles_to_review'] += outside and not hidden
     db.flush()
-    signals.park_hidden(db, title_keys)
 
 
 def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | None = None) -> None:
