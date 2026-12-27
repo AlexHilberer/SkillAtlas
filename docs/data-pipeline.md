@@ -70,6 +70,7 @@ flowchart TB
     W -- no --> R["Review in the app"]
 ```
 
+- **Ads located only as "Germany"** are not stored, because they say nothing about where the job is (Luxembourg-wide ads stay).
 - **Text similarity** is the share of equal values in two MinHash signatures (128 permutations over three-word shingles). The signature is stored with the job, so the comparison still works after the text is deleted.
 - **Title similarity** is a token-sort ratio after removing gender suffixes, city names and punctuation.
 - **If a text is missing**, the same title in the same city is required.
