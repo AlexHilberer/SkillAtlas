@@ -9,6 +9,7 @@ from ..models import Company, Posting, TitleDecision
 
 PER_CLASS = 50
 SKILL_JOBS = 40
+SKILL_JOBS_V2 = 120
 TEXT_CHARS = 3000
 NO_LEVEL = 'none'
 NO_INDUSTRY = '(none)'
@@ -69,9 +70,28 @@ def draw_skill_jobs(posting_ids: list[int], count: int = SKILL_JOBS, seed: int =
     return sorted(random.Random(seed).sample(posting_ids, min(count, len(posting_ids))))
 
 
-def export_postings(db, ids: list[int]) -> list[dict]:
-    """Title, company and the start of the text, nothing the system decided."""
-    rows = db.execute(select(Posting.id, Posting.title, Company.name, func.left(Posting.text, TEXT_CHARS))
+def draw_skill_jobs_by_type(db, count: int = SKILL_JOBS_V2, keep: list[int] = (), seed: int = 11) -> list[int]:
+    """IT jobs spread evenly over the job types, the already labelled ones kept, so that the skills are measured on every kind of ad."""
+    hidden = select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))
+    rows = db.execute(select(Posting.id, Posting.job_type).where(Posting.text.is_not(None), Posting.title_key.not_in(hidden))).all()
+    by_type = defaultdict(list)
+    for i, job_type in rows:
+        if i not in keep:
+            by_type[job_type].append(i)
+    rng = random.Random(seed)
+    for ids in by_type.values():
+        rng.shuffle(ids)
+    chosen = list(keep)
+    while len(chosen) < count and any(by_type.values()):
+        for ids in by_type.values():
+            if ids and len(chosen) < count:
+                chosen.append(ids.pop())
+    return sorted(chosen)
+
+
+def export_postings(db, ids: list[int], chars: int | None = TEXT_CHARS) -> list[dict]:
+    """Title, company and the start of the text (all of it for chars=None), nothing the system decided."""
+    rows = db.execute(select(Posting.id, Posting.title, Company.name, func.left(Posting.text, chars) if chars else Posting.text)
                       .outerjoin(Company, Company.id == Posting.company_id).where(Posting.id.in_(ids)).order_by(Posting.id)).all()
     return [{'id': i, 'title': title, 'company': company, 'text': text} for i, title, company, text in rows]
 

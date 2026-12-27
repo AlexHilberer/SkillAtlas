@@ -6,11 +6,12 @@ from sqlalchemy import select
 
 from ..config import get_settings
 from ..db import session_scope
-from ..models import DictionaryState
+from ..models import DictionaryState, SkillDecision
 from . import agent_suite, run, sample, tracking
 from .labels import import_labels
 
 BATCH = 25
+SKILL_CONTEXT = 300
 
 
 def eval_sample(directory: str, per_class: int = sample.PER_CLASS) -> int:
@@ -29,6 +30,26 @@ def eval_sample(directory: str, per_class: int = sample.PER_CLASS) -> int:
         for n, start in enumerate(range(0, len(rows), BATCH), 1):
             (out / f'{name}-{n:02d}.json').write_text(json.dumps(rows[start:start + BATCH], ensure_ascii=False, indent=1))
     print(f'{len(parts["postings"])} jobs, {len(parts["companies"])} companies, {len(skill_jobs)} of the jobs also for skills, {len(cases)} skill agent terms, in {out}')
+    return 0
+
+
+def eval_sample_skills(directory: str, jobs: int = sample.SKILL_JOBS_V2, terms: int = 60) -> int:
+    """Blind batches for the second skills reference: whole texts, spread over the job types, and the agent terms with more context."""
+    from .labels import load_labels
+    out = Path(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    with session_scope() as db:
+        old_jobs = [int(k) for k in load_labels(db, 'skills')]
+        old_terms = set(load_labels(db, 'agent'))
+        ids = sample.draw_skill_jobs_by_type(db, jobs, old_jobs)
+        postings = sample.export_postings(db, ids, chars=None)
+        shown = agent_suite._contexts(db, sorted(old_terms), SKILL_CONTEXT)
+        cases = [{'term': t, 'display': db.scalar(select(SkillDecision.display).where(SkillDecision.term == t)) or t, 'context': shown[t]} for t in sorted(old_terms)]
+        cases += agent_suite.draw_cases(db, terms, seed=13, verdicts=('skill',), skip=old_terms, context=SKILL_CONTEXT)
+    for n, start in enumerate(range(0, len(postings), 10), 1):
+        (out / f'skills-{n:02d}.json').write_text(json.dumps(postings[start:start + 10], ensure_ascii=False, indent=1))
+    (out / 'agent-02.json').write_text(json.dumps(cases, ensure_ascii=False, indent=1))
+    print(f'{len(postings)} jobs with the whole text ({len(old_jobs)} labelled before), {len(cases)} skill agent terms, in {out}')
     return 0
 
 

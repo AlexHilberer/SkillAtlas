@@ -179,7 +179,10 @@ def test_the_model_is_asked_again_without_storing_anything(db, monkeypatch):
     assert db.get(Posting, jobs[3].id).seniority is None, 'nothing is written back'
 
 
-def test_a_task_below_its_threshold_is_reported(db):
+def test_a_task_below_its_threshold_is_reported(db, tmp_path, monkeypatch):
+    minimums = tmp_path / 'thresholds.yaml'
+    minimums.write_text('level:\n  accuracy: 0.5\n')
+    monkeypatch.setattr(run, 'THRESHOLDS', minimums)
     _labelled(db)
     report = run.evaluate(db, get_settings())
     assert report['problems'] == []
@@ -325,3 +328,31 @@ def test_agent_cases_hide_the_old_verdict(db):
     db.commit()
     cases = agent_suite.draw_cases(db, n=3)
     assert cases == [{'term': 'zorblax', 'display': 'Zorblax', 'context': cases[0]['context']}] and 'Zorblax' in cases[0]['context']
+
+
+def test_the_skills_export_has_whole_texts_spread_over_the_types_and_keeps_labelled_jobs(db, tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    long_text = 'Python and SQL. ' * 400
+    kept = _job(db, 'Kept Developer', 'software', text=long_text)
+    for i in range(4):
+        _job(db, f'Software Developer {i}', 'software')
+    _job(db, 'Cloud Engineer', 'cloud')
+    _job(db, 'Data Analyst', 'analytics')
+    db.add(SkillDecision(term='zorblax', display='Zorblax', verdict='skill', kind='tool', confidence=0.9, postings=3, status='applied', decided_by='llm'))
+    db.add(SkillDecision(term='quuxlib', display='Quuxlib', verdict='skill', kind='tool', confidence=0.9, postings=3, status='applied', decided_by='llm'))
+    db.commit()
+    import_labels(db, [{'task': 'skills', 'key': kept.id, 'label': {'required': ['Python'], 'preferred': []}},
+                       {'task': 'agent', 'key': 'zorblax', 'label': {'verdict': 'noise'}}])
+    ids = sample.draw_skill_jobs_by_type(db, count=4, keep=[kept.id])
+    assert kept.id in ids and len(ids) == 4
+    assert {p.job_type for p in db.scalars(select(Posting).where(Posting.id.in_(ids)))} == {'software', 'cloud', 'analytics'}
+    assert len(sample.export_postings(db, [kept.id], chars=None)[0]['text']) == len(long_text)
+
+    @contextmanager
+    def same_session():
+        yield db
+        db.flush()
+
+    monkeypatch.setattr(commands, 'session_scope', same_session)
+    assert commands.eval_sample_skills(str(tmp_path), jobs=4, terms=1) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['agent-02.json', 'skills-01.json']

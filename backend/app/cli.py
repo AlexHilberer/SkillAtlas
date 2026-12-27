@@ -8,6 +8,7 @@
   python -m app.cli review-dictionary            the skill agent merges and removes learned skills, 200 at a time
   python -m app.cli review-platforms             the skill agent checks the learned skills filed as platform
   python -m app.cli eval-sample DIR              write jobs and companies to label by hand (blind, 50 per class)
+  python -m app.cli eval-sample-skills DIR       whole ads and agent terms with more context, for a better skills reference
   python -m app.cli eval-import FILE.jsonl       store hand-made labels
   python -m app.cli evaluate [--rerun-llm] [--runs N] [--agent] [--tag-baseline] [--baseline RUN_ID]   compare the classification with the labels, log to MLflow
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
@@ -69,6 +70,9 @@ def main(args: list[str]) -> int:
     if args[:1] == ['eval-sample'] and len(args) == 2:
         from .evaluation.commands import eval_sample
         return eval_sample(args[1])
+    if args[:1] == ['eval-sample-skills'] and len(args) == 2:
+        from .evaluation.commands import eval_sample_skills
+        return eval_sample_skills(args[1])
     if args[:1] == ['eval-import'] and len(args) == 2:
         from .evaluation.commands import eval_import
         return eval_import(args[1])

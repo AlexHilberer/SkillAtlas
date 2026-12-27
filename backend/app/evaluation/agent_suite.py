@@ -15,20 +15,22 @@ from .labels import load_labels
 CONTEXT = 45
 
 
-def draw_cases(db, n: int = 100, seed: int = 7) -> list[dict]:
-    """Earlier verdicts, a third each of alias, skill and noise, as term and a stretch of text around it. No verdict is shown."""
+def draw_cases(db, n: int = 100, seed: int = 7, verdicts: tuple = ('alias', 'skill', 'noise'), skip: set = frozenset(), context: int = CONTEXT) -> list[dict]:
+    """Earlier verdicts, an equal share of each, as term and a stretch of text around it. No verdict is shown."""
     rng = random.Random(seed)
     cases = []
-    for verdict in ('alias', 'skill', 'noise'):
+    for verdict in verdicts:
         terms = list(db.scalars(select(SkillDecision).where(SkillDecision.verdict == verdict, SkillDecision.status == 'applied')))
         rng.shuffle(terms)
         found = 0
         for decision in terms:
+            if decision.term in skip:
+                continue
             text = db.scalar(select(Posting.text).where(Posting.text.is_not(None), func.lower(Posting.text).contains(decision.term, autoescape=True)).limit(1))
             if text and (at := text.lower().find(decision.term)) >= 0:
-                cases.append({'term': decision.term, 'display': decision.display, 'context': text[max(0, at - CONTEXT):at + len(decision.term) + CONTEXT]})
+                cases.append({'term': decision.term, 'display': decision.display, 'context': text[max(0, at - context):at + len(decision.term) + context]})
                 found += 1
-            if found >= n // 3:
+            if found >= n // len(verdicts):
                 break
     return cases
 
@@ -85,12 +87,12 @@ def _ask(db, settings, terms, contexts, runs, runs_out, usage) -> None:
             usage[name].append(value)
 
 
-def _contexts(db, terms: list[str]) -> dict[str, str]:
+def _contexts(db, terms: list[str], context: int = CONTEXT) -> dict[str, str]:
     out = {}
     for term in terms:
         text = db.scalar(select(Posting.text).where(Posting.text.is_not(None), func.lower(Posting.text).contains(term, autoescape=True)).limit(1)) or term
         at = max(text.lower().find(term), 0)
-        out[term] = text[max(0, at - CONTEXT):at + len(term) + CONTEXT]
+        out[term] = text[max(0, at - context):at + len(term) + context]
     return out
 
 
