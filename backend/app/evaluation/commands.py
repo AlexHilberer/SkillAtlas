@@ -1,0 +1,65 @@
+"""The commands behind `eval-sample`, `eval-import` and `evaluate` (see cli.py)."""
+import json
+from pathlib import Path
+
+from sqlalchemy import select
+
+from ..config import get_settings
+from ..db import session_scope
+from ..models import DictionaryState
+from . import agent_suite, run, sample, tracking
+from .labels import import_labels
+
+BATCH = 25
+
+
+def eval_sample(directory: str, per_class: int = sample.PER_CLASS) -> int:
+    """Writes blind batches of jobs and companies to label as JSON files; the files hold ad text, keep them out of the repo."""
+    out = Path(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    with session_scope() as db:
+        postings = sample.draw_postings(db, per_class)
+        companies = sample.draw_companies(db, per_class)
+        skill_jobs = sample.draw_skill_jobs(postings)
+        cases = agent_suite.draw_cases(db)
+        parts = {'postings': sample.export_postings(db, postings), 'companies': sample.export_companies(db, companies)}
+    (out / 'skill_jobs.json').write_text(json.dumps(skill_jobs))
+    (out / 'agent-01.json').write_text(json.dumps(cases, ensure_ascii=False, indent=1))
+    for name, rows in parts.items():
+        for n, start in enumerate(range(0, len(rows), BATCH), 1):
+            (out / f'{name}-{n:02d}.json').write_text(json.dumps(rows[start:start + BATCH], ensure_ascii=False, indent=1))
+    print(f'{len(parts["postings"])} jobs, {len(parts["companies"])} companies, {len(skill_jobs)} of the jobs also for skills, {len(cases)} skill agent terms, in {out}')
+    return 0
+
+
+def eval_import(path: str, labelled_by: str = 'claude', version: int = 1) -> int:
+    rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    with session_scope() as db:
+        print(f'{import_labels(db, rows, labelled_by, version)} labels written')
+    return 0
+
+
+def evaluate(rerun: bool = False, runs: int = 3, tag_baseline: bool = False, baseline: str | None = None, agent: bool = False) -> int:
+    settings = get_settings()
+    with session_scope() as db:
+        report = run.evaluate(db, settings, rerun, runs)
+        if agent:
+            report['agent'] = agent_suite.run_agent(db, settings, runs)
+        params = {'dictionary_version': db.scalar(select(DictionaryState.version)), 'rules_hash': run.rules_hash(),
+                  'prompt_hash': run.prompt_hash(settings.model_name), 'model': settings.model_name, 'rerun_llm': rerun,
+                  'llm_runs': runs if rerun else 0, 'n_labels': sum(p['n'] for t in report['tasks'].values() for p in t.values())}
+    for task, splits in report['tasks'].items():
+        for split, part in splits.items():
+            line = f"{part['n']} jobs, required F1 {part['required']['f1']:.2f}" if task == 'skills' else \
+                f"{part['n']} items, accuracy {part['accuracy']:.2f} ({part['accuracy_low']:.2f} to {part['accuracy_high']:.2f}), macro F1 {part['macro_f1']:.2f}"
+            print(f'{task:9} {split:5} {line}')
+    for task, part in report['llm'].items():
+        print(f"{task:9} model alone: flip rate {part['flip_rate']:.2f}, {part['tokens']} tokens, {part['seconds']:.0f} s")
+    if 'agent' in report:
+        a = report['agent']
+        print(f"skill agent {a['cases']} terms: verdict {a['verdict_accuracy']:.2f}, {a['tokens']:.0f} tokens, {a['tool_errors']:.1f} tool errors")
+    run_id = tracking.log_report(settings, report, params, tag_baseline, baseline)
+    print(f'MLflow run {run_id}' if run_id else 'MLFLOW_TRACKING_URI is empty: nothing logged')
+    for problem in report['problems']:
+        print('BELOW THRESHOLD:', problem)
+    return 1 if report['problems'] else 0

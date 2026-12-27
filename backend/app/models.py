@@ -335,6 +335,21 @@ class AgentLog(Base):
     tokens: Mapped[int] = mapped_column(Integer, server_default=sql('0'))
 
 
+class EvaluationLabel(Base):
+    """Reference answer for the evaluation, written by hand. Only ids and answers, never ad text."""
+    __tablename__ = 'evaluation_label'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject: Mapped[str] = mapped_column(Text)  # posting | company | term
+    subject_key: Mapped[str] = mapped_column(Text)
+    task: Mapped[str] = mapped_column(Text)  # on_topic | job_type | level | industry | skills | agent
+    label: Mapped[dict | list | str | bool | None] = mapped_column(JSONB)
+    split: Mapped[str] = mapped_column(Text)  # dev | test, fixed by the key
+    labelset_version: Mapped[int] = mapped_column(Integer, server_default=sql('1'))
+    labelled_by: Mapped[str] = mapped_column(Text)
+    labelled_at: Mapped[datetime] = timestamp(server_default=func.now())
+    __table_args__ = (UniqueConstraint('subject', 'subject_key', 'task'),)
+
+
 class SkillDecision(Base):
     """One verdict per term, kept forever so that no term is sent to the LLM twice."""
     __tablename__ = 'skill_decision'

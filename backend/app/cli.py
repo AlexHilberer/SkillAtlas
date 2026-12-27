@@ -7,6 +7,9 @@
   python -m app.cli review-kinds                 the skill agent checks the kind of 60 learned skills
   python -m app.cli review-dictionary            the skill agent merges and removes learned skills, 200 at a time
   python -m app.cli review-platforms             the skill agent checks the learned skills filed as platform
+  python -m app.cli eval-sample DIR              write jobs and companies to label by hand (blind, 50 per class)
+  python -m app.cli eval-import FILE.jsonl       store hand-made labels
+  python -m app.cli evaluate [--rerun-llm] [--runs N] [--agent] [--tag-baseline] [--baseline RUN_ID]   compare the classification with the labels, log to MLflow
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
 import logging
 import sys
@@ -63,6 +66,18 @@ def main(args: list[str]) -> int:
         with session_scope() as db:
             print(export(db), end='')
         return 0
+    if args[:1] == ['eval-sample'] and len(args) == 2:
+        from .evaluation.commands import eval_sample
+        return eval_sample(args[1])
+    if args[:1] == ['eval-import'] and len(args) == 2:
+        from .evaluation.commands import eval_import
+        return eval_import(args[1])
+    if args[:1] == ['evaluate']:
+        from .evaluation.commands import evaluate
+        rest = args[1:]
+        runs = int(rest[rest.index('--runs') + 1]) if '--runs' in rest else 3
+        baseline = rest[rest.index('--baseline') + 1] if '--baseline' in rest else None
+        return evaluate('--rerun-llm' in rest, runs, '--tag-baseline' in rest, baseline, '--agent' in rest)
     if args in (['review-kinds'], ['review-platforms'], ['review-dictionary']):
         from .pipeline import skill_agent
         migrate()

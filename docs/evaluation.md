@@ -1,0 +1,27 @@
+# Evaluation of the classification
+
+SkillAtlas decides several things per job by rules and, where the rules leave a gap, by a language model: whether a job is IT work, its job type, its level, the industry of its company and the skills it asks for. The evaluation measures how often these decisions agree with a reference made by hand. It only runs when someone starts it, never in the daily run, and it never changes the pipeline's data.
+
+## The reference
+
+- **What is labelled:** IT relevance (`yes`/`no`), job type, level (`intern` to `lead`, or `none` when the ad gives no hint), industry of the company, and for a smaller set of jobs the skills the ad asks for (`required`) and names (`preferred`).
+- **Sample:** up to 50 jobs per class of IT relevance, job type and level, and up to 50 companies per industry, drawn at random by what the system said (`cli eval-sample`). One job serves all three job tasks, so far fewer than classes times 50 jobs are labelled. The export holds title, company and the start of the text, never a prediction, so the labeller is blind.
+- **Dev and test:** the key of every item fixes its part (`split_of`: two fifths test). Prompts and rules are tuned on dev only; test is the acceptance check, and its errors are not looked at.
+- **Storage:** table `evaluation_label` in the database (ids and answers only; the repository is public and holds no ad text). `cli eval-import` checks every answer against the allowed classes and replaces an older label. A new label set gets a higher `labelset_version`; runs are only comparable within one version.
+- **Who labels:** the first set was labelled by Claude (a language model, like the system under test), so shared blind spots stay invisible. Labels the system disagrees with can be checked and corrected by hand (`labelled_by='manual'`), which overrides the first label.
+
+## The run
+
+`cli evaluate` reads the stored decisions of every labelled item and reports, per task and part: accuracy with a 95 % interval (Wilson), macro F1, precision, recall and F1 per class, the confusion matrix, Cohen's kappa, accuracy by who decided (rule, model, manual), and how well the model's confidence matches its hit rate (expected calibration error). Skills are scored as sets: precision, recall and F1 of the required skills, and recall of everything the ad names. A skill missing from the dictionary counts as missed.
+
+- `--rerun-llm [--runs N]` asks the model about every labelled item again, alone and without storing anything, N times (default 3): accuracy per run, how often an item gets a different answer (flip rate), tokens and time. It shows how good the model is independent of the rules, and makes a changed prompt or model comparable.
+- `--agent` also runs the skill agent on hand-labelled terms (earlier verdicts, a third each alias, skill and noise, shown as term and surrounding text) in chunks of 20 like the pipeline does, and applies nothing: share of right verdicts, right target of aliases, right kind of new skills, tool calls, rounds and tool errors per run, and how often a verdict flips between runs.
+- Every run is logged to MLflow (experiment `skillatlas-classification`, address in `MLFLOW_TRACKING_URI`) with the dictionary version, a hash of the rules, a hash of the prompts and the model as parameters, so each change shows up as a step in the chart. A run tagged `--tag-baseline` is the reference; later runs log the paired difference to it per task (change in accuracy with a bootstrap interval, McNemar's p value). MLflow holds only ids, labels and numbers.
+- `app/evaluation/thresholds.yaml` holds the lowest accepted values on the test part. A run below them prints the reason and exits with 1, so cronn shows it red.
+- Start it with `docker compose --profile jobs run --rm jobs python -m app.cli evaluate`, or with "Run now" on the entry "Classification evaluation" in the cronn dashboard.
+
+## Limits
+
+- Stratifying by the system's answer measures precision per class well, recall per class only roughly (a job the system put in the wrong class could not be drawn for the right one).
+- 50 items per class give wide intervals for single classes; read the interval, not only the point.
+- The labels follow the definitions in the rules and prompts (`signals.py`, `judge.py`); an unclear definition shows up as disagreement, not as a wrong label.

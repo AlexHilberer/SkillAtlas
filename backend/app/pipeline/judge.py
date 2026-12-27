@@ -31,6 +31,8 @@ lead only when the job leads people or a team. junior for first experience or gr
 senior for many years or expert knowledge.
 Examples: "erste Erfahrung mit Python" junior, "mehrjährige Erfahrung" mid, "führst ein Team von 5" lead.
 confidence: 0 to 1, low when title and text give no hint."""
+TITLE_FIELDS = {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}}
+LEVEL_FIELDS = {'level': {'type': 'string', 'enum': list(SENIORITY)}, 'confidence': {'type': 'number'}}
 COMPANIES = """Choose the industry of every company from its name and text.
 confidence: 0 to 1, low when you are guessing."""
 
@@ -39,6 +41,10 @@ confidence: 0 to 1, low when you are guessing."""
 class Tokens:
     """LLM tokens used by the calls of one processing pass, stored with the run."""
     spent: int = 0
+
+
+def company_fields() -> dict:
+    return {'industry': {'type': 'string', 'enum': list(load('industries'))}, 'confidence': {'type': 'number'}}
 
 
 def ask(settings, usage: Tokens, task: str, instructions: str, items: list[dict], fields: dict) -> list[dict]:
@@ -89,7 +95,7 @@ def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[st
         Posting.title_key.in_(title_keys) if title_keys is not None else True)
         .group_by(Posting.title_key).order_by(func.max(Posting.first_seen).desc()).limit(MAX_TITLES)).all()
     verdicts = ask(settings, usage, 'titles', TITLES, [{'id': i, 'title': title} for i, (_, title) in enumerate(titles)],
-                   {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}})
+                   TITLE_FIELDS)
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(titles):
             key, title = titles[verdict['id']]
@@ -110,7 +116,7 @@ def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | No
         .order_by(Posting.first_seen.desc()).limit(MAX_LEVELS)).all()
     verdicts = ask(settings, usage, 'levels', LEVELS,
                    [{'id': i, 'title': p.title, 'requirements': _requirements(p.text)} for i, p in enumerate(postings)],
-                   {'level': {'type': 'string', 'enum': list(SENIORITY)}, 'confidence': {'type': 'number'}})
+                   LEVEL_FIELDS)
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(postings):
             posting = postings[verdict['id']]
@@ -130,7 +136,7 @@ def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:
                            .group_by(Company.id).order_by(func.count().desc(), Company.id).limit(MAX_COMPANIES)).all()
     verdicts = ask(settings, usage, 'companies', COMPANIES,
                    [{'id': i, 'name': c.name, 'text': (c.industry_raw or c.description or '')[:120]} for i, c in enumerate(companies)],
-                   {'industry': {'type': 'string', 'enum': list(load('industries'))}, 'confidence': {'type': 'number'}})
+                   company_fields())
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(companies):
             company = companies[verdict['id']]

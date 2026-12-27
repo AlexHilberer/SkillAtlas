@@ -1,0 +1,5 @@
+# Lowest accepted values on the test part; the first run only sets a floor, tighten them after a baseline is known.
+on_topic: {accuracy: 0.6}
+job_type: {accuracy: 0.5}
+level: {accuracy: 0.5}
+industry: {accuracy: 0.5}

@@ -18,6 +18,7 @@ Priority: explicit user instruction > this file > agent defaults.
 - **Install:** `cd backend && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`; `cd frontend && npm ci`
 - **Test database:** `docker compose -f docker-compose.dev-db.yml up -d` (port 5442, databases `skillatlas` and `skillatlas_test`)
 - **Dev:** `cd backend && .venv/bin/uvicorn app.main:app --port 8021`; `cd frontend && npm run dev`
+- **Evaluation (by hand):** `docker compose --profile jobs run --rm jobs python -m app.cli evaluate [--rerun-llm] [--agent] [--runs 3] [--tag-baseline]`; `eval-sample DIR` and `eval-import FILE` prepare the labels. Needs `MLFLOW_TRACKING_URI` in `.env` to log (the homelab address is `http://host.docker.internal:8130`); cronn has the entry "Classification evaluation" for "Run now".
 - **Daily run:** `cd backend && .venv/bin/python -m app.cli run` (`process` skips scraping, `backfill 90` reaches back 90 days). Export `.env` first.
 - **Test:** `cd backend && .venv/bin/python -m pytest -q -n 0 ../packages/*/tests` (our scraper packages, offline); the backend venv holds installed copies, so after changing a package run `.venv/bin/pip install ../packages/<name>` again; `cd backend && .venv/bin/python -m pytest -q` (needs the test database, about 20 s in 8 processes, each with its own copy `skillatlas_test_gw*`; `-n 0` for a debugger); `cd frontend && CHROME=<chrome> node e2e/smoke.mjs http://localhost:8020`
 - **Screenshots:** `cd frontend && CHROME=<chrome> node e2e/screenshots.mjs <url>` writes `docs/screenshots/`. Only against a database copy with a made-up profile, the repo is public.
@@ -136,6 +137,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/pipeline/certify.py` | Named certifications: rules from `taxonomy/certifications.yaml` plus learned names in every job, the LLM once per job with a certificate sentence (`certif`/`zertifi`) |
 | `backend/app/pipeline/discover.py`, `terms.py` | Finds unknown terms and has the skill agent judge them (chunks of 20; terms without a proposal are stored as noise). Jobs with at most 3 required skills are read once by the skill agent (`requirements_asked`, `discover_from_sparse_jobs`) |
 | `backend/app/pipeline/skill_agent.py`, `api/skill_agent.py` | Skill agent: an LLM with a tool loop (Responses API, at most 8 rounds). Read tools `search_skills`, `get_skill`; write tools `propose_alias`, `propose_skill`, `propose_kind`, `propose_category`, `propose_merge`, `propose_remove` only check (term stands in the posting, not already an alias, not in more than 100 postings, seed kinds stay) and return proposals. A batch run applies them from confidence 0.8 (`settle`), the rest waits in Review; `POST /api/skill-agent` chats and applies nothing, `/apply` confirms. `cli review-kinds`, `review-platforms` and `review-dictionary` (merge, remove, correct) go through learned skills; relevant learned skills (in 10 or more jobs) are copied by hand into `taxonomy/skills.yaml` and `categories.yaml`, the taxonomy only initialises a database. Seed and manual skills are never merged or removed by the agent. Every conversation is in `agent_log` |
+| `backend/app/evaluation/` | Evaluation of the classification against hand-made labels (`evaluation_label`: only ids and answers, never ad text): `sample.py` draws 50 jobs or companies per class and exports them without any prediction, `labels.py` checks and stores labels, `run.py` scores IT relevance, job type, level, industry and skills on a fixed dev and test part, by who decided (rule, model, manual), with calibration and, with `--rerun-llm`, the model alone several times (flip rate, tokens). `tracking.py` logs a run to MLflow (experiment `skillatlas-classification`, paired comparison with the run tagged `baseline`); `thresholds.yaml` holds the lowest accepted values. Only started by hand, see `docs/evaluation.md` |
 | `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, limits per run, no token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/review.py`, `review_hints.py` | Review tab: cases with a recommendation (plain rules, reason code the frontend words), links to the ads, evidence endpoints `/api/decisions/{term}/examples` and `/api/titles/{key}/jobs` |
@@ -195,6 +197,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
   - `authlib`, `itsdangerous`: optional OIDC login. `httpx`: HTTP client for Foundry.
   - `@fontsource-variable/geist`, `@fontsource-variable/geist-mono`: bundled fonts.
   - `echarts`: network and line charts. Other charts are HTML or SVG. `d3-geo`, `d3-contour`: map projection and density contours. `d3-force`: fixed layout of the skill network.
+  - `mlflow-skinny` (jobs only): client for the evaluation log on the MLflow server of the homelab.
   - `pytest-xdist` (dev): runs the tests in parallel.
   - `playwright-core` (dev): browser smoke test.
 
@@ -242,6 +245,5 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 - [ ] Recognise a region without a country, such as "Saarland" or "Trier Region" (reason: 19 jobs have it stored as their country)
 - [ ] Compare jobs of one company and title across towns (reason: two Hornbach jobs are counted twice)
-- [ ] Measure the precision of the extraction on labelled ads
 - [ ] Tune duplicate thresholds on about 100 hand-labelled pairs (reason: current values come from about 100 jobs)
 - [ ] Set up the external schedule and the `central_postgres` role (reason: done outside this repo)

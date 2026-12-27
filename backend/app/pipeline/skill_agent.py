@@ -106,6 +106,7 @@ class Turn:
         self.db, self.text = db, (posting_text or '').lower() or None
         self.proposals: list[dict] = []
         self.steps: list[str] = []
+        self.rounds = self.errors = 0
         self._index: list[tuple[str, str, int]] | None = None
 
     def _aliases(self) -> list[tuple[str, str, int]]:
@@ -238,6 +239,7 @@ def converse(db, settings, instructions: str, message: str, turn: Turn, history:
     """The tool loop. Returns the reply and the tokens used."""
     items, tokens = (history or []) + [{'role': 'user', 'content': message}], 0
     for _ in range(MAX_ROUNDS):
+        turn.rounds += 1
         res = foundry.respond(settings, instructions=f'{INSTRUCTIONS}\n\n{instructions}', input=items, tools=TOOLS)
         tokens += (res.get('usage') or {}).get('total_tokens', 0)
         output = res.get('output') or []
@@ -251,6 +253,7 @@ def converse(db, settings, instructions: str, message: str, turn: Turn, history:
                 result = turn.call(call['name'], args)
                 turn.steps.append(f"{call['name']}({', '.join(str(v) for v in args.values() if isinstance(v, str))})")
             except (ToolError, TypeError, json.JSONDecodeError) as e:
+                turn.errors += 1
                 result = {'error': str(e)}
             items.append({'type': 'function_call_output', 'call_id': call['call_id'],
                           'output': json.dumps(result, ensure_ascii=False, default=str)})
