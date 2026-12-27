@@ -34,7 +34,7 @@ def similarity(a: list[int] | None, b: list[int] | None) -> float:
 def build_silver(db) -> dict:
     """Processes new and re-sighted bronze rows. Rows still waiting for their text are left for later."""
     give_up = datetime.now(timezone.utc) - timedelta(days=GIVE_UP_AFTER_DAYS)
-    counts = {'new_jobs': 0, 'duplicates': 0}
+    counts = {'new_jobs': 0, 'duplicates': 0, 'germany_wide': 0}
     rows = db.scalars(select(BronzePosting).where(BronzePosting.processed.is_(False), BronzePosting.payload.is_not(None))
                       .order_by(BronzePosting.id)).all()
     _note_languages(db)
@@ -44,6 +44,10 @@ def build_silver(db) -> dict:
         if not bronze.payload.get('description') and bronze.first_seen > give_up:
             continue
         source = db.get(PostingSource, bronze.id)
+        if not source and _germany_wide(bronze.payload):
+            bronze.processed = True
+            counts['germany_wide'] += 1
+            continue
         if source:
             _refresh(db, db.get(Posting, source.posting_id), bronze)
         else:
@@ -51,6 +55,12 @@ def build_silver(db) -> dict:
         bronze.processed = True
         db.flush()
     return counts
+
+
+def _germany_wide(payload: dict) -> bool:
+    """An ad located only as "Germany" says nothing about where the job is."""
+    place = parse_location(payload.get('location'))
+    return bool(place) and place['name'] == UNKNOWN_CITY and place['country'] == 'Germany'
 
 
 def _note_languages(db) -> None:

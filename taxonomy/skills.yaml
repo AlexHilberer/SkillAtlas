@@ -65,7 +65,6 @@ technical:
   - Emerging Technologies | technologies émergentes
   - Energy Transition | transition énergétique
   - Engineering Simulation | ~simulations
-  - ERP | Enterprise Resource Planning (ERP)
   - Front-End Development | front-end
   - GPO | Group Policy Objects (GPO)
   - GPU | GPUs
@@ -224,7 +223,7 @@ tool:
   - Pinecone
   - Qdrant
   - Weaviate
-  - SAP | SAP HANA | S/4HANA | SAP S/4HANA | HANA | SAP Business Technology Platform | SAP BTP
+  - SAP | SAP HANA | S/4HANA | SAP S/4HANA | HANA | SAP Business Technology Platform | SAP BTP | ERP | Enterprise Resource Planning (ERP)
   - SAP BW | BW/4HANA | SAP BW/4HANA
   - SAP Analytics Cloud | SAC
   - SAP Datasphere | Datasphere
@@ -467,7 +466,6 @@ methodology:
   - CISM
   - COBIT
   - Code Review
-  - Continuous Improvement | constantly improving
   - Corrective Action Management | actions correctives
   - Customer Satisfaction | hochzufriedene Kunden
   - Data Architecture | Data and AI Architecture | ~Datenarchitekturen | Daten- und KI-Architektur
@@ -558,6 +556,7 @@ methodology:
   - Workflow Automation | automatisations | Workflow-Automatisierung
   - Workflow Design | ~workflows
   - Workshop Facilitation | Animation d'ateliers | ateliers métiers et IT | Business and IT Workshop Facilitation
+  - Continuous Improvement | constantly improving
 soft:
   - Communication | Kommunikationsfähigkeit | Kommunikationsstärke | kommunikationsstark | communication skills | Kommunikationsgeschick | compétences en communication | kommunikativ | communicative | communicator | Kommunikationsvermögen | Kommunikationstalent | communicate effectively | ability to communicate | compétences relationnelles | aisance relationnelle | sens relationnel | aisance avec les interlocuteurs | compétences rédactionnelles | Ausdrucksvermögen | verbal and written | oral and written
   - Teamwork | Teamfähigkeit | Teamgeist | Teamplayer | team player | teamfähig | esprit d'équipe | travail en équipe | work in a team | working in a team | team environment | Arbeit im Team | Zusammenarbeit im Team | travail d'équipe | sens du travail en équipe | aptitude au travail en équipe | team spirit

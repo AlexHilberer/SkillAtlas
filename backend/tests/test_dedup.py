@@ -29,6 +29,12 @@ def test_same_job_on_both_platforms_counts_once(db):
     assert db.scalar(select(func.count()).select_from(PostingSource)) == 2
 
 
+def test_an_ad_located_only_as_germany_is_not_stored(db):
+    assert jobs(db, ('glassdoor', payload(7, location='Germany')), ('indeed', payload(8, location='Luxembourg'))) == 1
+    assert db.scalar(select(City.country)) == 'Luxembourg'
+    assert db.scalar(select(BronzePosting.processed).where(BronzePosting.source_id == 'indeed-7')) is True
+
+
 def test_repost_after_the_text_was_deleted_counts_once(db):
     jobs(db, ('indeed', payload()))
     posting = db.scalar(select(Posting))
@@ -211,16 +217,16 @@ def test_same_title_with_a_clearly_different_text_in_another_town_stays_separate
 
 def test_same_title_without_a_town_is_one_job_whatever_the_text(db):
     other = 'Sie betreuen Kunden im Außendienst, planen Termine und schreiben Angebote. ' * 12
-    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Germany', description=other))) == 1
+    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Luxembourg', description=other))) == 1
 
 
 def test_same_title_in_another_language_waits_for_the_check_by_meaning(db):
-    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Germany', description=ENGLISH))) == 2
+    assert jobs(db, ('indeed', payload()), ('linkedin', payload(2, site='linkedin', location='Trier, Germany', description=ENGLISH))) == 2
 
 
 def test_a_similar_but_not_equal_title_is_not_enough(db):
     assert jobs(db, ('indeed', payload(title='Senior Data Engineer (m/w/d)')),
-                ('indeed', payload(2, title='Senior Data Engineer - Cloud (m/w/d)', location='Germany', description=ENGLISH))) == 2
+                ('indeed', payload(2, title='Senior Data Engineer - Cloud (m/w/d)', location='Trier, Germany', description=ENGLISH))) == 2
 
 
 def test_the_later_ad_gives_the_text_and_the_date(db):
