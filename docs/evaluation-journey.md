@@ -1,62 +1,92 @@
 # The evaluation journey
 
-How the classification got better, step by step, 27 and 28 December 2026. Every row is one MLflow run in the experiment `skillatlas-classification` (run id in brackets), measured against the hand-made labels described in [evaluation.md](evaluation.md). Numbers are accuracy on dev / test unless noted. Dev was used for tuning, test only to accept or reject a change.
+How the classification got better, step by step, 27 and 28 December 2026. Each step is one or more runs in the MLflow experiment `skillatlas-classification` (run id in brackets), measured with the method of [evaluation.md](evaluation.md).
+
+Read the numbers with three limits in mind:
+
+- **The labels are made by a language model**, not by people: fresh model instances label blind from the whole ad with a written guide. They are reproducible (see "How reliable are the labels") but share a model family and a guide with the system, so a shared blind spot would stay invisible.
+- **Dev and test are small** (185 to 261 jobs per task, 49 and 71 for skills): a 95 % interval is about plus or minus 0.06, a difference of 0.02 is noise. A paired test is given where it matters.
+- **Dev and test were used for about a dozen accept or reject decisions**, so they are no longer untouched. The last section reports a sealed holdout that was drawn afterwards and scored once.
 
 ## Overview
 
-| Task | Start | Now | Gain (test) |
+Accuracy dev / test, except skills (F1 of the required skills). Labelset 3 is the current reference; the first two columns changed meaning when labels were corrected, see steps 5 and 9.
+
+| Task | First baseline | Now | Change on test |
 |---|---|---|---|
 | IT relevance | 0.85 / 0.85 | 0.95 / 0.94 | +0.09 |
-| Job type | 0.54 / 0.58 | 0.81 / 0.78 | +0.20 |
-| Level | 0.70 / 0.69 | 0.72 / 0.73 | +0.04 |
+| Job type | 0.54 / 0.58 | 0.87 / 0.82 | +0.24 |
+| Level | 0.70 / 0.69 (old labels) | 0.75 / 0.78 (corrected labels) | see step 9 |
 | Company industry | 0.71 / 0.71 | 0.76 / 0.75 | +0.04 |
-| Skills, required F1 (reference v2) | 0.47 / 0.52 | 0.47 / 0.51 | 0 |
-| Skill agent, share right of applied answers | 0.78 | 0.83 | +0.05 |
+| Skills, required F1 (reference v2) | 0.47 / 0.52 | 0.63 / 0.70 | +0.18 |
+| Skill agent, answers it applied | 0.78 (all terms) | 0.81 (27 % wait in Review) | not comparable |
 
-The biggest wins came from one idea: let the model look at every case instead of trusting the rules first.
+The largest wins came from one idea: let the model look at every case, and give it more of the ad, instead of trusting rules first.
 
 ## Steps
 
-### 0. First baseline (`c2a3404b`)
+### 1. First baseline (`c2a3404b`)
 Rules plus a model for the unclear cases. Weak spots: IT relevance 0.85 (many titles never reached the model), job type 0.54, industry 0.71. Skills F1 0.41 / 0.42 on the first, small reference (labelset 1).
 
-### 1. Ask the model about every job title (`407ebc69`, commit "Ask the model about every job title…")
-IT relevance 0.85 to 0.95 dev and 0.85 to 0.94 test, the largest single step for that task. In the same run, giving hidden jobs the type `other` cost job type accuracy (0.51 dev), so that part was reverted ("no gain" commit).
+### 2. Every job title goes to the model (`407ebc69`)
+IT relevance 0.85 to 0.95 dev, 0.85 to 0.94 test. Giving hidden jobs the type `other` in the same change lowered job type (0.51 dev) and was reverted.
 
-### 2. The model gives every IT title its job type (`f8dc8253`)
+### 3. The model gives every IT title its job type (`f8dc8253`)
 Job type 0.54 to 0.64 dev, 0.58 to 0.67 test.
 
-### 3. Industry by the model and typing of hidden titles (`fef7cfa6`)
-Industry 0.71 to 0.76 dev, 0.71 to 0.75 test. Job type 0.64 to 0.81 dev, 0.67 to 0.78 test, because hidden titles now get a real type instead of `other`.
+### 4. Industry by the model, hidden titles typed too (`fef7cfa6`)
+Industry 0.71 to 0.76 dev, 0.71 to 0.75 test. Job type 0.64 to 0.81 dev, 0.67 to 0.78 test.
 
-### 4. Level prompt with years per level and `none` (`f43a7833`, `660611d8`)
-No gain: level stayed at 0.70 / 0.69 (dev / test 0.69 after the `none` answer). Kept for consistency with the label guide, thresholds tightened to the measured level. The skill agent measure changed here because labelled terms were hidden from it (fairer, lower numbers).
+### 5. Level prompt with years and `none` (`f43a7833`, `660611d8`)
+No gain: level stayed at 0.69 to 0.70 on old labels. Kept because it matches the label guide.
 
-### 5. New skills reference, labelset 2 (`8de796d3`)
-120 jobs with the whole ad text instead of 40 with 3000 characters, 159 terms with 300 characters of context. Skills F1 rose from 0.41 to 0.47 dev (0.42 to 0.52 test) only because the reference is better, not because the pipeline changed. Numbers before and after this point are not comparable.
+### 6. A better skills reference, labelset 2 (`8de796d3`)
+120 jobs with the whole text instead of 40 with 3000 characters, 159 agent terms with 300 characters of context. Skills F1 moved from 0.41 to 0.47 dev (0.42 to 0.52 test) only because the reference changed. Numbers before and after this point are not comparable.
 
-### 6. New agent prompt (`90e95aea`)
-Technical fields and translations count as skills or aliases. Fair single-run measure: verdict 0.696 to 0.746 (dev 0.725 to 0.777, test 0.657 to 0.706). The baseline run shows verdict 0.78, alias target 0.48, kind 0.52.
+### 7. New agent prompt, two-run consensus, dictionary clean-up (`90e95aea`, `751a5efc`)
+Technical fields and translations count as skills or aliases; a term is applied only when two runs of the agent propose it alike. In a single-run measure the verdict accuracy rose from 0.70 to 0.75 (test 0.66 to 0.71). With consensus 0.81 to 0.83 of the applied answers are right, but only about 72 % of the terms are applied, so this is precision at a lower coverage, not a like-for-like gain over the 0.78 of one run over all terms. Merging duplicate soft skills (Autonomy into Independence) and the alias `API` did not move skills F1.
 
-### 7. Dictionary cleaning, `API` alias, Autonomy merged into Independence (`04c9be10`)
-Skills F1 stayed at 0.47 / 0.51. Kept because the entries are plainly duplicates, not because of a gain.
+### 8. A sure model verdict wins for the level (`c878e566`, `751a5efc`)
+Level 0.69 to 0.72 dev and 0.69 to 0.73 test on the old labels (paired difference about +0.03, inside the noise).
 
-### 8. A sure model verdict wins for the level (`c878e566`)
-Level 0.69 to 0.71 dev, 0.69 to 0.71 test. The model alone was better than the title (0.74) and the wording (0.70) in the pipeline, so its verdict now comes first, then title, years, wording.
+### 9. Level labels corrected against the whole text
+The first level labels saw only the first 3000 characters of each ad, the system saw all of it. 327 of the 446 labelled ads are longer; labelling them again with the whole text (two labellers, the old label as tiebreaker) changed 42 labels, 31 of them from `none` to a level because the years requirement sat late in the ad. Against the corrected labels the unchanged pipeline scores 0.75 dev and 0.78 test (`b12565b4`). So part of what looked like a system error was a label error. Testing seven orders of title, years, model and wording on the corrected dev labels moved accuracy by at most 0.012 (three jobs); the remaining errors are mostly neighbouring levels (mid against junior, lead against senior). The order was left as it is.
 
-### 9. The model asks about hidden jobs too, plus two-run consensus for the agent (`751a5efc`, current baseline)
-Level 0.72 dev, 0.73 test. The skill agent now asks every chunk twice and applies only what both runs propose alike. Of the applied answers 0.83 are right (0.78 with one run). 28 % of the terms wait in Review, so the overall verdict number looks lower (0.60) because Review cases count as not decided.
+### 10. The job type per job, from title, company and text (`8e8cc2b7`)
+Until now one type was decided per title. Asking per job with the company and the first 1200 characters raised dev accuracy from 0.81 to 0.87 and test from 0.78 to 0.82. Cost: about 330 tokens per job, 0.8 million tokens for the whole backlog.
+
+### 11. A measurement error in the skills score (`65142b40`)
+Labels written before the dictionary changed (`Autonomy`, `APIs`) were counted as misses and the merged skill as a false positive. Labels are now resolved through today's dictionary: F1 0.47 to 0.49 dev, 0.51 to 0.52 test without any change to the pipeline.
+
+### 12. The model reads the skills of every ad (`65142b40`, baseline `25bb67f8`)
+Decomposing the dev errors showed that most missed skills were soft skills the ad implies and skills the dictionary does not have, which a matcher cannot find. A model reading the first 6000 characters and naming required and preferred skills, resolved through the dictionary, raised required F1 from 0.49 to 0.63 on dev and from 0.52 to 0.70 on test. A fresh model run on the same ads scores 0.54 dev and 0.63 test, so the run-to-run spread is about 0.08 and the gain is better stated as plus 0.05 to plus 0.15. Cost: about 1000 tokens per job, 2.3 million tokens for the backlog. Names the dictionary does not know (11,000 distinct ones, many of them non-IT skills or spoken languages) stay in `skills_model` for later use.
 
 ## Tried and rejected
-- Hidden jobs get `other` as job type: no gain, reverted.
-- A model step that decides required, preferred or none per skill and ad: skills F1 0.474 to 0.518 dev and 0.515 to 0.534 test, but about 3 million tokens for the backlog. Not built.
-- Judging old noise terms again: 100 most frequent terms gave 4 applied and 7 waiting changes, several dubious. A full run would cost about 2.7 million tokens, so only the command `rejudge-noise` stays.
-- Tuning on test errors: never done.
+- Hidden jobs get `other` as job type: no gain.
+- A model step deciding required, preferred or none per skill on top of the matcher: F1 0.474 to 0.518 dev, 0.515 to 0.534 test for about 3 million tokens. Replaced by step 12, which gains more for less.
+- Judging old noise terms again: the 100 most frequent gave 4 applied and 7 waiting changes, several dubious; a full run would cost about 2.7 million tokens. Only the command `rejudge-noise` stays.
+- Other level orders (model first, years first, sure `none` wins, title only for intern and lead): within three jobs of the current one.
+- Never done: tuning on test errors.
 
 ## How reliable are the labels
-A second labeller (fresh model instances, same guide, no sight of the first labels) re-labelled 100 jobs. Agreement with the first round: IT relevance 0.98 (kappa 0.96), job type 0.92 (0.91), level 0.90 (0.87). The remaining gaps to the system are larger than this noise. Both rounds come from a model with the same guide, so this measures how reproducible the labels are, not whether the guide is right. A spot check of 30 disagreeing labels by a human is still open.
+- IT relevance, job type and level: a second labeller re-labelled 100 jobs, agreement 0.98, 0.92 and 0.90 (kappa 0.96, 0.91, 0.87). On the 400 holdout jobs two labellers agreed on 99.3 %, 95.5 % and 95.0 %; a third decided the 41 disagreements.
+- Skills: on 40 jobs two labellers agree with F1 0.88 for required skills, and each agrees with my labels with F1 0.83 to 0.84. That is the ceiling a system can be measured against, compared with 0.63 to 0.70 now.
+- All of this is one model family and one guide, so it measures reproducibility, not whether the guide is right. A human spot check of 30 disagreeing labels is still open.
+
+## The sealed holdout
+400 jobs drawn uniformly at random (one per title, none whose title was labelled before), labelled by two blind labellers and a third for disagreements, 60 of the IT jobs also for skills. Its labels are kept outside the database, were never looked at for tuning and were scored once, against a snapshot of the stored answers taken before the job type and skills steps (`cli eval-holdout`):
+
+| Task | Before | After | Paired difference |
+|---|---|---|---|
+| IT relevance | 0.965 | 0.965 | 0 |
+| Job type | 0.853 (0.81 to 0.88) | 0.885 (0.85 to 0.91) | +0.033 (-0.007 to +0.070), McNemar p 0.13 |
+| Level | 0.787 (0.74 to 0.82) | 0.787 | 0 |
+| Skills, required F1 (60 jobs) | 0.51 (P 0.68, R 0.40) | 0.65 (P 0.79, R 0.56) | +0.15 |
+
+Two honest readings: the job type gain on fresh jobs (+0.03) is smaller than on dev (+0.06) and not significant on its own; the skills gain holds up and comes from recall. The holdout follows the natural mix of ads (most are easy), so its accuracies are higher than the class-balanced dev and test numbers.
 
 ## Open
-- Level: rules for title and years still turn silence into a level (for example `mid`) where the ad names none.
-- Job type at 0.78 test against 0.92 label agreement is the largest remaining gap.
-- Skills F1 0.47 / 0.51 is limited by the rule-based importance and by dictionary gaps.
+- Level 0.79: the mistakes are neighbouring levels; the label definitions, not the pipeline, are the limit.
+- Job type: the biggest confusions are `other` against `analytics` and `consulting`.
+- Skills: names the model finds that the dictionary lacks could go through the skill agent; the run-to-run spread of the model reading could be cut by asking twice and keeping what both runs name.
+- A human check of the labels (30 cases) would turn "reproducible" into "right".

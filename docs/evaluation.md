@@ -21,6 +21,9 @@ Every change to the classification (rules in `signals.py`, prompts in `judge.py`
 - **Storage:** table `evaluation_label` in the database (ids and answers only; the repository is public and holds no ad text). `cli eval-import` checks every answer against the allowed classes and replaces an older label. A new label set gets a higher `labelset_version`; runs are only comparable within one version.
 - **Who labels:** the first set was labelled by Claude (a language model, like the system under test), so shared blind spots stay invisible. Labels the system disagrees with can be checked and corrected by hand (`labelled_by='manual'`), which overrides the first label.
 
+- **Labelset 3 and the sealed holdout:** the level labels of ads longer than 3000 characters were redone with the whole text (labelset 3, `labelled_by` `claude-full`). A uniform random draw of 400 further jobs (`cli eval-sample-random`, one per title, none already labelled) is labelled by two blind labellers and a third for disagreements; its labels stay in a file outside the database and the repo and are scored once, against a snapshot of the stored answers, with `cli eval-holdout LABELS SNAPSHOT [SKILLS_SNAPSHOT]`. Do not look at its errors and do not tune on it.
+- **Skills labels count under today's names:** `skills_score` resolves every label through the dictionary at scoring time, so a merge or a new alias does not turn a label into a miss.
+
 ## The run
 
 `cli evaluate` reads the stored decisions of every labelled item and reports, per task and part: accuracy with a 95 % interval (Wilson), macro F1, precision, recall and F1 per class, the confusion matrix, Cohen's kappa, accuracy by who decided (rule, model, manual), and how well the model's confidence matches its hit rate (expected calibration error). Skills are scored as sets: precision, recall and F1 of the required skills, and recall of everything the ad names. A skill missing from the dictionary counts as missed.

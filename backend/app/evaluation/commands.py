@@ -67,15 +67,18 @@ def eval_sample_random(directory: str, count: int = 400, size: int = 20) -> int:
     return 0
 
 
-def eval_holdout(labels_path: str, snapshot_path: str) -> int:
+def eval_holdout(labels_path: str, snapshot_path: str, skills_snapshot: str | None = None) -> int:
     """Scores the sealed holdout against the snapshot taken before the changes; meant to be run once, at the end."""
     from . import holdout
     with session_scope() as db:
         result = holdout.score_holdout(db, labels_path, snapshot_path)
+        skills = holdout.score_holdout_skills(db, labels_path, skills_snapshot) if skills_snapshot else None
     for task, part in result.items():
         print(f"{task:9} n {part['n']}  before {part['before']:.3f} ({part['before_ci'][0]:.2f} to {part['before_ci'][1]:.2f})  "
               f"after {part['after']:.3f} ({part['after_ci'][0]:.2f} to {part['after_ci'][1]:.2f})  "
               f"difference {part['difference']:+.3f} ({part['difference_ci'][0]:+.3f} to {part['difference_ci'][1]:+.3f}), McNemar p {part['mcnemar_p']:.3f}")
+    if skills and skills['n']:
+        print(f"skills    n {skills['n']}  required F1 before {skills['before']['f1']:.3f} (P {skills['before']['precision']:.2f} R {skills['before']['recall']:.2f})  after {skills['after']['f1']:.3f} (P {skills['after']['precision']:.2f} R {skills['after']['recall']:.2f})")
     return 0
 
 

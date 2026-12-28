@@ -424,7 +424,22 @@ def test_the_holdout_is_scored_against_the_snapshot_without_touching_the_labels(
     labels = tmp_path / 'holdout.jsonl'
     labels.write_text(''.join(f'{{"task":"job_type","key":{j.id},"label":"software"}}\n{{"task":"level","key":{j.id},"label":"senior"}}\n'
                               f'{{"task":"on_topic","key":{j.id},"label":"yes"}}\n' for j in jobs))
+    labels.write_text(labels.read_text() + '{"task":"skills","key":1,"label":{"required":[],"preferred":[]}}\n')
     result = holdout.score_holdout(db, str(labels), str(snapshot))
     assert result['job_type']['before'] == 0.5 and result['job_type']['after'] == 1.0 and result['job_type']['difference'] == pytest.approx(0.5)
     assert result['level']['after'] == 1.0 and result['on_topic']['n'] == 4
     assert db.scalar(select(func.count()).select_from(EvaluationLabel)) == 0
+
+
+def test_holdout_skills_are_scored_against_the_snapshot_rows(db, tmp_path):
+    python, sql = add_skill(db, 'Python', 'tool', origin='seed'), add_skill(db, 'SQL', 'tool', origin='seed')
+    job = _job(db, 'Data Engineer')
+    db.add(PostingSkill(posting_id=job.id, skill_id=python.id, importance='required', dictionary_version=1))
+    db.add(PostingSkill(posting_id=job.id, skill_id=sql.id, importance='required', dictionary_version=1))
+    db.commit()
+    snapshot = tmp_path / 'skills.csv'
+    snapshot.write_text(f'posting_id,skill_id,importance\n{job.id},{python.id},required\n')
+    labels = tmp_path / 'h.jsonl'
+    labels.write_text(f'{{"task":"skills","key":{job.id},"label":{{"required":["Python","SQL"],"preferred":[]}}}}\n')
+    result = holdout.score_holdout_skills(db, str(labels), str(snapshot))
+    assert result['before']['recall'] == 0.5 and result['after']['recall'] == 1.0 and result['after']['precision'] == 1.0
