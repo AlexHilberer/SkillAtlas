@@ -335,6 +335,19 @@ def settle(db, proposals: list[dict], decided_by: str = 'llm') -> tuple[list[dic
     return applied, waiting
 
 
+def _terms(proposal: dict) -> set[str]:
+    return {proposal['term'].lower()} if proposal['type'] == 'alias' else {a.lower() for a in [proposal['name'], *proposal['aliases']]}
+
+
+def agree(first: list[dict], second: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Proposals both of two runs make (same type, a shared term, same target or kind) and those only one of them makes."""
+    def alike(a, b):
+        return (a['type'] == b['type'] and _terms(a) & _terms(b)
+                and (a['skill'].lower() == b['skill'].lower() if a['type'] == 'alias' else a['kind'] == b['kind']))
+    agreed = [p for p in first if any(alike(p, q) for q in second)]
+    return agreed, [p for p in first if p not in agreed] + [q for q in second if not any(alike(p, q) for p in first)]
+
+
 def _log(db, purpose: str, subject: str, turn: Turn, applied: list[dict], tokens: int) -> None:
     db.add(AgentLog(purpose=purpose, subject=subject[:200], steps=turn.steps, proposals=turn.proposals,
                     applied=[p['label'] for p in applied], tokens=tokens))

@@ -323,7 +323,26 @@ def test_the_agent_is_scored_on_verdict_target_and_kind(db, monkeypatch):
     assert result['cases'] == 5 and result['verdict_accuracy'] == 1.0
     assert sum(result[split]['n'] for split in ('dev', 'test') if split in result) == 5
     assert result['alias_target_accuracy'] == 1.0 and result['skill_kind_accuracy'] == 2 / 3
-    assert (result['tokens'], result['rounds'], result['tool_errors'], result['tool_calls']) == (100, 2, 1, 1) and result['flip_rate'] == 0
+    assert (result['tokens'], result['rounds'], result['tool_errors'], result['tool_calls']) == (200, 4, 2, 2) and result['flip_rate'] == 0
+    assert result['review_share'] == 0 and result['applied_accuracy'] == 1.0
+
+
+def test_a_term_the_two_runs_disagree_on_is_counted_as_review(db, monkeypatch):
+    add_skill(db, 'Python', 'tool', ['Python'], origin='seed')
+    now = datetime.now(timezone.utc)
+    db.add(Posting(title='Job', title_key='job', text='We need zorb experience here.', first_seen=now, last_seen=now))
+    import_labels(db, [{'task': 'agent', 'key': 'zorb', 'label': {'verdict': 'skill', 'kind': 'tool'}}])
+    db.commit()
+    calls = []
+
+    def converse(db, settings, instructions, message, turn, history=None):
+        calls.append(1)
+        turn.proposals = [{'type': 'skill', 'name': 'Zorb', 'kind': 'tool' if len(calls) % 2 else 'technical', 'aliases': ['Zorb']}]
+        return 'ok', 10
+
+    monkeypatch.setattr(agent_suite, 'converse', converse)
+    result = agent_suite.run_agent(db, get_settings(), runs=1)
+    assert result['review_share'] == 1.0 and result['verdict_accuracy'] == 0.0 and result['applied_accuracy'] == 0.0
 
 
 def test_agent_cases_hide_the_old_verdict(db):

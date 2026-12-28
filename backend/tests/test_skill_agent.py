@@ -128,3 +128,13 @@ def test_chat_endpoints_propose_and_apply(db, monkeypatch):
     assert client.post('/api/skill-agent/apply', json={'proposals': [{'type': 'dance'}]}).status_code == 400
     assert client.post('/api/skill-agent/apply', json={'proposals': [proposal]}).json() == {'applied': ['new tool']}
     assert db.scalar(select(Skill.kind).where(Skill.name == 'Zorblax')) == 'tool'
+
+
+def test_two_runs_agree_on_a_proposal_with_the_same_type_term_and_target_or_kind():
+    from app.pipeline.skill_agent import agree
+    alias = {'type': 'alias', 'term': 'Phyton', 'skill': 'Python'}
+    skill = {'type': 'skill', 'name': 'Zorb', 'kind': 'tool', 'aliases': ['Zorb']}
+    same, other = agree([alias, skill], [dict(alias, skill='python'), dict(skill, aliases=['zorb', 'Zorblax'])])
+    assert same == [alias, skill] and other == []
+    agreed, disputed = agree([alias, skill], [{'type': 'alias', 'term': 'Phyton', 'skill': 'Java'}, dict(skill, kind='technical')])
+    assert agreed == [] and len(disputed) == 4

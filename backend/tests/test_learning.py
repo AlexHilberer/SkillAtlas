@@ -28,7 +28,7 @@ def fake(monkeypatch):
     state = SimpleNamespace(llm_calls=[], rows=[
         payload(n, company=f'Firma {n}', title=title, description=NEW_SKILL)
         for n, title in enumerate(('Data Engineer', 'Data Analyst', 'DevOps Engineer'))],
-                            confidence=0.95, judge_confidence=0.9)
+                            confidence=0.95, judge_confidence=0.9, disagree=False, conversations=0)
 
     def structured(settings, *, instructions, content, schema):
         import json
@@ -50,7 +50,9 @@ def fake(monkeypatch):
         step = sum(o.get('type') == 'function_call_output' for o in input)
         if isinstance(first, list):
             state.llm_calls.append(('terms', [{'term': t['term']} for t in first]))
-            name, args, wanted = 'propose_skill', {'name': 'Zorblax', 'kind': 'tool', 'category': 'bi', 'aliases': ['Zorblax'],
+            state.conversations += step == 0
+            kind = 'technical' if state.disagree and state.conversations % 2 == 0 else 'tool'
+            name, args, wanted = 'propose_skill', {'name': 'Zorblax', 'kind': kind, 'category': 'bi', 'aliases': ['Zorblax'],
                                                    'confidence': state.confidence}, any(t['term'] == 'Zorblax' for t in first) and step == 0
         else:
             state.llm_calls.append(('requirements', [{'title': first['title']}]))
@@ -83,6 +85,15 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
     assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types'}, 'every title is asked once'
+
+
+def test_a_term_is_only_applied_when_two_runs_of_the_agent_agree(db, fake):
+    fake.disagree = True
+    assert daily.run_daily(get_settings()) == 'ok'
+    db.expire_all()
+    assert find_skill(db, 'zorblax') is None, 'the two runs name different kinds, so nothing is applied'
+    decision = db.get(SkillDecision, 'zorblax')
+    assert decision.status == 'pending' and db.scalar(select(Run)).counts['terms_to_review'] >= 1
 
 
 def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):

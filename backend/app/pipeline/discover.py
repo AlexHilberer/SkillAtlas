@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from ..models import Posting, PostingSkill, SkillDecision, TitleDecision
 from .clean import parse_lines
 from .judge import Tokens
-from .skill_agent import Turn, _log, converse, read_sparse_job, settle
+from .skill_agent import Turn, _log, _terms, agree, apply_proposal, converse, read_sparse_job, settle
 from .skills import build_matcher
 from .terms import candidate_terms
 
@@ -32,13 +32,22 @@ def discover(db, settings, usage: Tokens) -> dict:
     counts = {'terms_judged': 0, 'new_skills': 0, 'terms_to_review': 0}
     for start in range(0, len(terms), CHUNK):
         chunk = terms[start:start + CHUNK]
-        turn = Turn(db, ' '.join(t['snippet'] for t in chunk))
         message = json.dumps([{'term': t['display'], 'context': t['snippet']} for t in chunk], ensure_ascii=False)
-        _, tokens = converse(db, settings, TERMS, message, turn)
+        turns, tokens = [], 0
+        for _ in range(2):
+            turns.append(Turn(db, ' '.join(t['snippet'] for t in chunk)))
+            tokens += converse(db, settings, TERMS, message, turns[-1])[1]
         usage.spent += tokens
-        applied, waiting = settle(db, turn.proposals)
-        _log(db, 'terms', f'{len(chunk)} terms', turn, applied, tokens)
-        proposed = {a.lower() for p in turn.proposals for a in ([p['term']] if p['type'] == 'alias' else p.get('aliases', []))}
+        agreed, disputed = agree(turns[0].proposals, turns[1].proposals)
+        applied, waiting = settle(db, agreed)
+        seen: set[str] = set()
+        for proposal in disputed:
+            if not _terms(proposal) & seen:
+                apply_proposal(db, proposal, 'llm', 'pending')
+                waiting += 1
+            seen |= _terms(proposal)
+        _log(db, 'terms', f'{len(chunk)} terms', turns[0], applied, tokens)
+        proposed = {t for turn in turns for p in turn.proposals for t in _terms(p)}
         for term in chunk:
             if term['term'] in proposed:
                 decision = db.get(SkillDecision, term['term'])
