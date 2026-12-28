@@ -34,3 +34,9 @@ Every change to the classification (rules in `signals.py`, prompts in `judge.py`
 - Stratifying by the system's answer measures precision per class well, recall per class only roughly (a job the system put in the wrong class could not be drawn for the right one).
 - 50 items per class give wide intervals for single classes; read the interval, not only the point.
 - The labels follow the definitions in the rules and prompts (`signals.py`, `judge.py`); an unclear definition shows up as disagreement, not as a wrong label.
+
+## What it decided so far
+
+- Kept: every title to the model (IT relevance 0.85 to 0.94 on test), a model step for the job type (0.58 to 0.78), the model checks board industries (0.71 to 0.75), the level prompt with years and `none`.
+- Kept: the skill agent prompt for new terms names technical and professional fields ("GIS", "APIs", "Asset Management") and translations as skills (verdict 0.70 to 0.75, dev and test both up about 0.05; the old prompt called "APIs" generic and gave it no proposal). Measured with 3 runs each on labelset 2, after the suite learned to forget the skills the agent had made from the labelled terms (before, such a term looked like an alias of an existing skill).
+- Rejected: parking hidden jobs as `other` (no gain), more text or definitions in the company prompt (within noise), a longer text for the level alone, and a model step that decides required, preferred or none for every skill found in an ad (F1 of required skills 0.52 to 0.53 on test for about 1.3k tokens per ad, so about 3 million tokens for the backlog). Most skills the labels name and the rules miss are verb forms ("communicate", "troubleshoot") or soft skills the labeller inferred, or dictionary gaps for the skill agent.

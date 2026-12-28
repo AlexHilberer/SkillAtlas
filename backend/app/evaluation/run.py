@@ -10,7 +10,7 @@ import yaml
 from sqlalchemy import select
 
 from ..models import Company, Posting, PostingSkill, Skill, TitleDecision
-from ..pipeline import judge, signals
+from ..pipeline import discover, judge, signals
 from . import metrics
 from .labels import load_labels
 from .sample import NO_INDUSTRY, NO_LEVEL
@@ -139,7 +139,7 @@ def rules_hash() -> str:
 
 
 def prompt_hash(model: str) -> str:
-    return hashlib.sha1('\n'.join([judge.TITLES, judge.JOB_TYPES, judge.LEVELS, judge.COMPANIES, model]).encode()).hexdigest()[:10]
+    return hashlib.sha1('\n'.join([judge.TITLES, judge.JOB_TYPES, judge.LEVELS, judge.COMPANIES, discover.TERMS, model]).encode()).hexdigest()[:10]
 
 
 def check_thresholds(report: dict) -> list[str]:

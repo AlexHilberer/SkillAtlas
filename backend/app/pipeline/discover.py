@@ -17,9 +17,11 @@ MAX_TERMS = 40
 SNIPPET = 45
 
 TERMS = """Task: the terms below occur in the job part of postings of at least three companies and are not in the dictionary. For every
-term that is a concrete skill, technology, product, method or certification that a person can have, look it up and propose an alias of an
-existing skill or a new skill (the term goes into its aliases). Terms that are job titles, degrees, fields of study, spoken languages,
-companies, places, generic nouns ("Management", "Cloud", "API", "Entwicklung"), verbs, parts of a longer name or boilerplate get no proposal."""
+term that is a skill a person can have, look it up and propose an alias of an existing skill or a new skill (the term goes into its aliases).
+A skill is a concrete tool, product, language, framework, method or certification, or a technical or professional field a person works in
+("GIS", "Asset Management", "APIs", "Data Centre"). An abbreviation, a spelling or a translation (French, German) of a skill is an alias of it.
+When a term is a skill but you doubt its kind or name, still propose it. Only these get no proposal: job titles, degrees, spoken languages,
+companies, places, the bare generic words ("Management", "Cloud", "Entwicklung"), verbs, parts of a longer name and boilerplate."""
 CHUNK = 20
 MAX_SPARSE, SPARSE_SKILLS = 100, 3
 

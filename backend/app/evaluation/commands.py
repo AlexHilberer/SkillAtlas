@@ -78,7 +78,7 @@ def evaluate(rerun: bool = False, runs: int = 3, tag_baseline: bool = False, bas
         print(f"{task:9} model alone: flip rate {part['flip_rate']:.2f}, {part['tokens']} tokens, {part['seconds']:.0f} s")
     if 'agent' in report:
         a = report['agent']
-        print(f"skill agent {a['cases']} terms: verdict {a['verdict_accuracy']:.2f}, {a['tokens']:.0f} tokens, {a['tool_errors']:.1f} tool errors")
+        print(f"skill agent {a['cases']} terms: verdict {a['verdict_accuracy']:.2f} (dev {a.get('dev', {}).get('verdict_accuracy', float('nan')):.2f}, test {a.get('test', {}).get('verdict_accuracy', float('nan')):.2f}), {a['tokens']:.0f} tokens, {a['tool_errors']:.1f} tool errors")
     run_id = tracking.log_report(settings, report, params, tag_baseline, baseline)
     print(f'MLflow run {run_id}' if run_id else 'MLFLOW_TRACKING_URI is empty: nothing logged')
     for problem in report['problems']:

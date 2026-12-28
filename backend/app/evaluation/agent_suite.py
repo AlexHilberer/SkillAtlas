@@ -53,20 +53,20 @@ def run_agent(db, settings, runs: int = 1) -> dict:
     runs_out, usage = [], defaultdict(list)
     savepoint = db.begin_nested()
     try:
-        _forget(db, terms)
+        _forget(db, terms, [t for t in terms if labelled[t][0]['verdict'] == 'skill'])
         _ask(db, settings, terms, contexts, runs, runs_out, usage)
     finally:
         savepoint.rollback()
     return score(labelled, runs_out) | {'cases': len(terms), 'runs': runs} | {k: statistics.mean(v) for k, v in usage.items()}
 
 
-def _forget(db, terms: list[str]) -> None:
-    """Inside the savepoint, the dictionary does not know the labelled terms yet, as when the agent first met them."""
+def _forget(db, terms: list[str], new_skills: list[str] = ()) -> None:
+    """Inside the savepoint, the dictionary knows neither the labelled terms nor the learned skills made from those labelled as a new skill."""
+    learned = select(Skill.id).where(Skill.origin == 'llm', Skill.id.not_in(select(ProfileSkill.skill_id)))
+    made_from_terms = list(db.scalars(select(SkillAlias.skill_id).where(SkillAlias.key.in_(new_skills), SkillAlias.skill_id.in_(learned))))
     db.execute(delete(SkillAlias).where(SkillAlias.key.in_(terms)))
-    has_alias = select(SkillAlias.skill_id)
-    in_profile = select(ProfileSkill.skill_id)
-    db.execute(delete(Skill).where(Skill.origin == 'llm', Skill.id.not_in(in_profile),
-                                   or_(Skill.id.not_in(has_alias), func.lower(Skill.name).in_(terms))))
+    db.execute(delete(Skill).where(Skill.id.in_(made_from_terms)))
+    db.execute(delete(Skill).where(Skill.id.in_(learned), or_(Skill.id.not_in(select(SkillAlias.skill_id)), func.lower(Skill.name).in_(terms))))
     db.flush()
     db.expire_all()
 
@@ -111,5 +111,9 @@ def score(labelled: dict, runs: list[dict]) -> dict:
     out['skill_kind_accuracy'] = statistics.mean(
         sum(said[t].get('kind') == truth[t]['kind'] for t in skills) / len(skills) for said in runs) if skills else None
     out['dev_errors'] = [{'term': t, 'label': truth[t], 'said': runs[0][t]} for t in terms if labelled[t][1] == 'dev' and runs[0][t]['verdict'] != truth[t]['verdict']]
+    for split in ('dev', 'test'):
+        part = [i for i, t in enumerate(terms) if labelled[t][1] == split]
+        if part:
+            out[split] = {'n': len(part), 'verdict_accuracy': statistics.mean(metrics.accuracy([wanted[i] for i in part], [v[i] for i in part]) for v in verdict)}
     out['flip_rate'] = metrics.flip_rate([{t: said[t]['verdict'] for t in terms} for said in runs]) if len(runs) > 1 else None
     return out

@@ -297,27 +297,32 @@ def test_agent_labels_are_checked(db):
 def test_the_agent_is_scored_on_verdict_target_and_kind(db, monkeypatch):
     add_skill(db, 'Python', 'tool', ['Python', 'Phyton'], origin='seed')
     add_skill(db, 'Zorblax', 'tool', ['Zorblax', 'Zorb'], origin='llm')
+    add_skill(db, 'Autodesk Zed 3D', 'tool', ['Autodesk Zed 3D', 'zed 3d'], origin='llm')
     now = datetime.now(timezone.utc)
-    for term in ('phyton', 'zorb', 'teamwork', 'wobble'):
+    for term in ('phyton', 'zorb', 'teamwork', 'wobble', 'zed 3d'):
         db.add(Posting(title='Job', title_key='job', text=f'We need {term} experience here.', first_seen=now, last_seen=now))
     import_labels(db, [{'task': 'agent', 'key': 'phyton', 'label': {'verdict': 'alias', 'target': 'Python'}},
                        {'task': 'agent', 'key': 'zorb', 'label': {'verdict': 'skill', 'kind': 'tool'}},
                        {'task': 'agent', 'key': 'teamwork', 'label': {'verdict': 'noise'}},
-                       {'task': 'agent', 'key': 'wobble', 'label': {'verdict': 'skill', 'kind': 'technical'}}])
+                       {'task': 'agent', 'key': 'wobble', 'label': {'verdict': 'skill', 'kind': 'technical'}},
+                       {'task': 'agent', 'key': 'zed 3d', 'label': {'verdict': 'skill', 'kind': 'tool'}}])
     db.commit()
 
     def converse(db, settings, instructions, message, turn, history=None):
         assert find_skill(db, 'phyton') is None and find_skill(db, 'zorb') is None, 'the labelled terms are unknown while the agent is asked'
+        assert find_skill(db, 'zed 3d') is None and find_skill(db, 'Autodesk Zed 3D') is None, 'so is the skill the agent made from one of them'
         turn.rounds, turn.errors, turn.steps = 2, 1, ['search_skills(x)']
         turn.proposals = [{'type': 'alias', 'term': 'Phyton', 'skill': 'Python'}, {'type': 'skill', 'name': 'Zorblax', 'kind': 'tool', 'aliases': ['Zorb']},
-                          {'type': 'skill', 'name': 'Wobble', 'kind': 'tool', 'aliases': ['Wobble']}]
+                          {'type': 'skill', 'name': 'Wobble', 'kind': 'tool', 'aliases': ['Wobble']},
+                          {'type': 'skill', 'name': 'Autodesk Zed 3D', 'kind': 'tool', 'aliases': ['zed 3d']}]
         return 'ok', 100
 
     monkeypatch.setattr(agent_suite, 'converse', converse)
     result = agent_suite.run_agent(db, get_settings(), runs=2)
-    assert find_skill(db, 'phyton').name == 'Python' and find_skill(db, 'zorb').name == 'Zorblax', 'rolled back afterwards'
-    assert result['cases'] == 4 and result['verdict_accuracy'] == 1.0
-    assert result['alias_target_accuracy'] == 1.0 and result['skill_kind_accuracy'] == 0.5
+    assert find_skill(db, 'phyton').name == 'Python' and find_skill(db, 'zorb').name == 'Zorblax' and find_skill(db, 'zed 3d'), 'rolled back afterwards'
+    assert result['cases'] == 5 and result['verdict_accuracy'] == 1.0
+    assert sum(result[split]['n'] for split in ('dev', 'test') if split in result) == 5
+    assert result['alias_target_accuracy'] == 1.0 and result['skill_kind_accuracy'] == 2 / 3
     assert (result['tokens'], result['rounds'], result['tool_errors'], result['tool_calls']) == (100, 2, 1, 1) and result['flip_rate'] == 0
 
 
