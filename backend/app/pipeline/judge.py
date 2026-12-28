@@ -147,8 +147,7 @@ def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[st
 def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | None = None) -> None:
     postings = db.scalars(select(Posting).where(
         Posting.level_asked.is_(False), Posting.seniority_source.is_distinct_from('manual'), Posting.extracted_version.is_not(None),
-        Posting.id.in_(ids) if ids is not None else True,
-        Posting.title_key.not_in(select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))))
+        Posting.id.in_(ids) if ids is not None else True)
         .order_by(Posting.first_seen.desc()).limit(MAX_LEVELS)).all()
     verdicts = ask(settings, usage, 'levels', LEVELS,
                    [{'id': i, 'title': p.title, 'requirements': _requirements(p.text)} for i, p in enumerate(postings)],

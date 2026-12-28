@@ -298,7 +298,7 @@ def test_obvious_titles_and_levels_are_settled_without_the_llm(db, fake):
     assert decisions['Sekretär (m/w/d)'] == (False, 'rule') and decisions['IT Consultant'] == (True, 'llm')
     consultant = db.scalar(select(Posting).where(Posting.title == 'IT Consultant'))
     assert (consultant.seniority, consultant.seniority_source) == ('lead', 'llm'), 'the model was sure, so it wins over the wording'
-    assert 'IT Consultant' in asked(fake, 'titles')[0] and 'Sekretär (m/w/d)' not in [i for batch in asked(fake, 'levels') for i in batch]
+    assert 'IT Consultant' in asked(fake, 'titles')[0] and 'Sekretär (m/w/d)' in [i for batch in asked(fake, 'levels') for i in batch], 'hidden jobs get a level too, for when they are shown'
     assert not signals.OFF_TOPIC_TITLES.search('IT Consultant') and signals.IT_WORDS.search('Consultant Microsoft Dynamics 365 Finance')
 
 
