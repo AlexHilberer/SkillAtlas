@@ -6,7 +6,7 @@ from .pipeline import signals
 from .pipeline.certify import ask_certifications, certify
 from .pipeline.embed import embed_new
 from .pipeline.extract import extract
-from .pipeline.judge import Tokens, _judge_job_types, _judge_levels, _judge_titles, _settle_obvious_titles
+from .pipeline.judge import Tokens, _judge_job_types, _judge_levels, _judge_skills, _judge_titles, _settle_obvious_titles
 
 KEPT_LEVELS, MODEL_LEVELS = ('title', 'manual'), ('llm', 'suggested')
 
@@ -27,7 +27,7 @@ def regrade(db, settings, posting_id: int) -> dict:
     if with_model:
         posting.embedding, posting.certifications_asked, posting.requirements_asked = None, False, False
         posting.seniority_model, posting.level_asked = None, False
-        posting.job_type_model, posting.job_type_asked = None, False
+        posting.job_type_model, posting.job_type_asked, posting.skills_model = None, False, None
         db.execute(delete(PostingCertification).where(PostingCertification.posting_id == posting_id, PostingCertification.source == 'llm'))
         db.execute(delete(PostingResponsibility).where(PostingResponsibility.posting_id == posting_id))
     db.flush()
@@ -43,6 +43,7 @@ def regrade(db, settings, posting_id: int) -> dict:
         _judge_titles(db, settings, usage, counts, title_keys)
         _judge_job_types(db, settings, usage, ids)
         _judge_levels(db, settings, usage, counts, ids)
+        _judge_skills(db, settings, usage, ids)
         ask_certifications(db, settings, usage, ids)
         tokens += usage.spent
     db.flush()

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.config import get_settings
-from app.evaluation import agent_suite, commands, metrics, run, sample, tracking
+from app.evaluation import agent_suite, commands, holdout, metrics, run, sample, tracking
 from app.evaluation.labels import import_labels, load_labels
 from app.models import Company, EvaluationLabel, Posting, PostingSkill, Skill, SkillDecision, TitleDecision
 from app.pipeline import judge
@@ -170,12 +170,17 @@ def test_a_skill_label_counts_under_the_name_the_dictionary_has_today(db):
 
 def test_the_model_is_asked_again_without_storing_anything(db, monkeypatch):
     jobs = _labelled(db)
+    add_skill(db, 'Python', 'tool', origin='seed')
+    import_labels(db, [{'task': 'skills', 'key': jobs[0].id, 'label': {'required': ['Python'], 'preferred': []}}])
+    db.commit()
     calls = []
 
     def ask(settings, usage, task, instructions, items, fields):
         calls.append(task)
         usage.spent += 10
         flip = len(calls) % 2 == 0
+        if task == 'skills':
+            return [{'id': i['id'], 'required': ['python'], 'preferred': []} for i in items]
         if task == 'titles':
             return [{'id': i['id'], 'on_topic': not (i['title'].startswith('Sales') or (flip and i['id'] == jobs[0].id)), 'confidence': 0.9} for i in items]
         if task == 'job_types':
@@ -189,6 +194,8 @@ def test_the_model_is_asked_again_without_storing_anything(db, monkeypatch):
     level = report['llm']['level']
     assert {s: level[s]['n'] for s in ('dev', 'test') if s in level} and level['flip_rate'] == 0
     assert db.get(Posting, jobs[3].id).seniority is None, 'nothing is written back'
+    part = next(report['skills_llm'][s] for s in ('dev', 'test') if s in report['skills_llm'])
+    assert part['required']['f1'] == 1.0 and report['skills_llm']['tokens'] == 10 and calls.count('skills') == 1, 'the dearest task is asked once'
 
 
 def test_a_task_below_its_threshold_is_reported(db, tmp_path, monkeypatch):
@@ -406,3 +413,18 @@ def test_the_random_draw_takes_one_job_per_title_and_skips_labelled_titles(db, t
     assert len(ids) == 4 and len(set(keys)) == 4 and 'data engineer' not in keys
     assert sample.draw_random_postings(db, 4) == ids
     assert len(sample.draw_random_postings(db, 100)) == 6
+
+
+def test_the_holdout_is_scored_against_the_snapshot_without_touching_the_labels(db, tmp_path):
+    jobs = [_job(db, f'Engineer {n}', job_type='software', level='senior') for n in range(4)]
+    db.commit()
+    snapshot = tmp_path / 'snap.csv'
+    snapshot.write_text('id,title_key,job_type,seniority,seniority_source,years_min,on_topic\n' + ''.join(
+        f'{j.id},k,{"cloud" if n < 2 else "software"},senior,title,,True\n' for n, j in enumerate(jobs)))
+    labels = tmp_path / 'holdout.jsonl'
+    labels.write_text(''.join(f'{{"task":"job_type","key":{j.id},"label":"software"}}\n{{"task":"level","key":{j.id},"label":"senior"}}\n'
+                              f'{{"task":"on_topic","key":{j.id},"label":"yes"}}\n' for j in jobs))
+    result = holdout.score_holdout(db, str(labels), str(snapshot))
+    assert result['job_type']['before'] == 0.5 and result['job_type']['after'] == 1.0 and result['job_type']['difference'] == pytest.approx(0.5)
+    assert result['level']['after'] == 1.0 and result['on_topic']['n'] == 4
+    assert db.scalar(select(func.count()).select_from(EvaluationLabel)) == 0

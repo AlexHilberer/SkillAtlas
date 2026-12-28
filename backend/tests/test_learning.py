@@ -28,7 +28,7 @@ def fake(monkeypatch):
     state = SimpleNamespace(llm_calls=[], rows=[
         payload(n, company=f'Firma {n}', title=title, description=NEW_SKILL)
         for n, title in enumerate(('Data Engineer', 'Data Analyst', 'DevOps Engineer'))],
-                            confidence=0.95, judge_confidence=0.9, disagree=False, conversations=0)
+                            confidence=0.95, judge_confidence=0.9, disagree=False, conversations=0, skills={'required': [], 'preferred': []})
 
     def structured(settings, *, instructions, content, schema):
         import json
@@ -40,6 +40,7 @@ def fake(monkeypatch):
             'titles': lambda i: {'on_topic': 'Kanzlei' not in i['title'], 'confidence': sure},
             'job_types': lambda i: {'job_type': 'other' if 'Kanzlei' in i['title'] else 'software', 'confidence': sure},
             'levels': lambda i: {'level': 'none' if 'Unklar' in i['title'] else 'lead', 'confidence': sure},
+            'skills': lambda i: dict(state.skills),
             'certifications': lambda i: {'names': []}}[task]
         return {task: [{'id': i['id']} | answer(i) for i in items]}, 500
     monkeypatch.setattr(foundry, 'structured', structured)
@@ -84,7 +85,7 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
-    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types', 'levels'}, 'every title is asked once'
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types', 'levels', 'skills'}, 'every title is asked once'
 
 
 def test_a_term_is_only_applied_when_two_runs_of_the_agent_agree(db, fake):
@@ -347,6 +348,25 @@ def test_the_model_gives_every_job_its_type_from_title_company_and_text(db, fake
     calls = len(fake.llm_calls)
     daily.run_daily(get_settings())
     assert len([c for c in fake.llm_calls[calls:] if c[0] == 'job_types']) == 0, 'a job is asked once'
+
+
+def test_the_skills_the_model_reads_replace_the_matchers_and_are_asked_once(db, fake):
+    fake.skills = {'required': ['SQL', 'Something Unheard Of'], 'preferred': ['python']}
+    daily.run_daily(get_settings())
+    engineer = db.scalar(select(Posting).where(Posting.title == 'Data Engineer'))
+    found = {name: importance for name, importance in db.execute(
+        select(Skill.name, PostingSkill.importance).join(Skill).where(PostingSkill.posting_id == engineer.id))}
+    assert found == {'SQL': 'required', 'Python': 'preferred'}, 'the matcher found more, the model decides'
+    assert engineer.skills_model == {'required': ['SQL', 'Something Unheard Of'], 'preferred': ['python']}, 'names stay as the model wrote them'
+    calls = len(fake.llm_calls)
+    daily.run_daily(get_settings())
+    assert not [c for c in fake.llm_calls[calls:] if c[0] == 'skills'], 'a job is asked once'
+
+
+def test_an_empty_answer_of_the_model_keeps_what_the_matcher_found(db, fake):
+    daily.run_daily(get_settings())
+    db.expire_all()
+    assert skills_of(db, 'Zorblax') == 3 and skills_of(db, 'Python') == 3
 
 
 def test_an_ad_without_a_hint_gets_no_level_and_is_not_asked_again(db, fake):

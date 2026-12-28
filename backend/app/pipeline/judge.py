@@ -3,22 +3,24 @@ import json
 import logging
 from dataclasses import dataclass
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from .. import foundry
-from ..models import Company, Posting, TitleDecision
+from ..models import Company, DictionaryState, Posting, PostingSkill, TitleDecision
 from ..scales import SENIORITY
 from ..taxonomy import load
 from . import signals
 from .clean import parse_lines
+from .skills import build_matcher, model_skills
 
 log = logging.getLogger('app.judge')
 BATCH = 25
-MAX_TITLES, MAX_LEVELS, MAX_COMPANIES, MAX_JOB_TYPES = 150, 100, 100, 150
+MAX_TITLES, MAX_LEVELS, MAX_COMPANIES, MAX_JOB_TYPES, MAX_SKILLS = 150, 100, 100, 150, 60
 SURE, UNSURE = 0.7, 0.4  # from SURE a verdict applies, between UNSURE and SURE it waits for review
 INDUSTRY_SURE = 0.6
 REQUIREMENTS = 400
 JOB_TYPE_TEXT = 1200
+SKILLS_TEXT = 6000
 
 JOB_TYPES = """Choose the job type of every IT job by what the person mainly does.
 data_engineering: builds data pipelines, ETL, data platforms, warehouses or lakehouses.
@@ -47,6 +49,10 @@ confidence: 0 to 1, low when title and text give no hint."""
 JOB_TYPE_FIELDS = {'job_type': {'type': 'string', 'enum': [name for name, _ in signals.JOB_TYPES] + ['other']}, 'confidence': {'type': 'number'}}
 TITLE_FIELDS = {'on_topic': {'type': 'boolean'}, 'confidence': {'type': 'number'}}
 LEVEL_FIELDS = {'level': {'type': 'string', 'enum': [*SENIORITY, 'none']}, 'confidence': {'type': 'number'}}
+SKILLS = """List the skills of every job ad: required = skills, technologies, tools, methods, domain skills and soft skills the ad demands, plus the core technologies of the role named in the duties; preferred = named as nice-to-have, plus or bonus.
+Use the usual short English standard name (Python, SQL, Power BI, Microsoft Azure, Docker, Machine Learning, Scrum, Communication, Teamwork). One entry per skill. Not skills: spoken languages, degrees, job titles, years of experience, benefits, company names, generic words like experience or knowledge."""
+SKILL_LIST = {'type': 'array', 'items': {'type': 'string'}}
+SKILL_FIELDS = {'required': SKILL_LIST, 'preferred': SKILL_LIST}
 COMPANIES = """Choose the industry of every company from its name and text.
 confidence: 0 to 1, low when you are guessing."""
 
@@ -83,6 +89,7 @@ def judge_jobs(db, settings, usage: Tokens) -> dict:
     _judge_titles(db, settings, usage, counts)
     _judge_job_types(db, settings, usage)
     _judge_levels(db, settings, usage, counts)
+    _judge_skills(db, settings, usage)
     db.flush()
     return counts
 
@@ -164,6 +171,28 @@ def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | No
                 counts['levels_to_review'] += 1
             else:
                 posting.seniority_source = 'llm'  # no hint or too unsure, asked once
+
+
+def skills_item(index: int, posting: Posting) -> dict:
+    return {'id': index, 'title': posting.title, 'text': (posting.text or '')[:SKILLS_TEXT]}
+
+
+def _judge_skills(db, settings, usage: Tokens, ids: list[int] | None = None) -> None:
+    """The model reads every extracted ad once; the skills it names that the dictionary knows replace the matcher's."""
+    postings = db.scalars(select(Posting).where(
+        Posting.skills_model.is_(None), Posting.text.is_not(None), Posting.extracted_version.is_not(None),
+        Posting.id.in_(ids) if ids is not None else True).order_by(Posting.first_seen.desc()).limit(MAX_SKILLS)).all()
+    verdicts = ask(settings, usage, 'skills', SKILLS, [skills_item(i, p) for i, p in enumerate(postings)], SKILL_FIELDS)
+    matcher, version = build_matcher(db), db.get(DictionaryState, 1).version
+    for verdict in verdicts:
+        if 0 <= verdict['id'] < len(postings):
+            posting = postings[verdict['id']]
+            posting.skills_model = {'required': verdict['required'], 'preferred': verdict['preferred']}
+            if named := model_skills(posting.skills_model, matcher):
+                db.execute(delete(PostingSkill).where(PostingSkill.posting_id == posting.id))
+                db.add_all(PostingSkill(posting_id=posting.id, skill_id=skill_id, importance=level, dictionary_version=version)
+                           for skill_id, level in named.items())
+    db.flush()
 
 
 def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:

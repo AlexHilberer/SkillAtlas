@@ -34,6 +34,11 @@ def flat_metrics(report: dict) -> dict[str, float]:
                 out[_key('llm', task, split, 'accuracy_mean')] = part[split]['accuracy_mean']
                 out[_key('llm', task, split, 'accuracy_sd')] = part[split]['accuracy_sd']
                 out[_key('llm', task, split, 'macro_f1')] = part[split]['majority']['macro_f1']
+    for split in ('dev', 'test'):
+        if split in report.get('skills_llm', {}):
+            out[_key('llm', 'skills', split, 'required_f1')] = report['skills_llm'][split]['required']['f1']
+    if 'skills_llm' in report:
+        out[_key('llm', 'skills', 'tokens')] = report['skills_llm']['tokens']
     for name in ('verdict_accuracy', 'applied_accuracy', 'review_share', 'alias_target_accuracy', 'skill_kind_accuracy', 'flip_rate', 'tokens', 'rounds', 'tool_calls', 'tool_errors', 'cases'):
         if report.get('agent', {}).get(name) is not None:
             out[_key('agent', name)] = report['agent'][name]

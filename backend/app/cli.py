@@ -11,6 +11,7 @@
   python -m app.cli eval-sample DIR              write jobs and companies to label by hand (blind, 50 per class)
   python -m app.cli eval-sample-skills DIR       whole ads and agent terms with more context, for a better skills reference
   python -m app.cli eval-sample-random DIR [N]   a uniform random draw with whole texts, for a sealed holdout (400 by default)
+  python -m app.cli eval-holdout LABELS.jsonl SNAPSHOT.csv   score the sealed holdout once against a snapshot taken before the changes
   python -m app.cli eval-import FILE.jsonl       store hand-made labels
   python -m app.cli evaluate [--rerun-llm] [--runs N] [--agent] [--tag-baseline] [--baseline RUN_ID]   compare the classification with the labels, log to MLflow
   python -m app.cli import-profile resume.yaml   read my skills from a Resume_Builder file"""
@@ -78,6 +79,9 @@ def main(args: list[str]) -> int:
     if args[:1] == ['eval-sample-random'] and len(args) in (2, 3):
         from .evaluation.commands import eval_sample_random
         return eval_sample_random(args[1], *(int(a) for a in args[2:]))
+    if args[:1] == ['eval-holdout'] and len(args) == 3:
+        from .evaluation.commands import eval_holdout
+        return eval_holdout(args[1], args[2])
     if args[:1] == ['eval-import'] and len(args) == 2:
         from .evaluation.commands import eval_import
         return eval_import(args[1])

@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from ..models import Company, Posting, PostingSkill, Skill, TitleDecision
 from ..pipeline import discover, judge, signals
+from ..pipeline.skills import build_matcher
 from ..taxonomy import find_skill
 from . import metrics
 from .labels import load_labels
@@ -139,6 +140,24 @@ def skills_score(db) -> dict:
     return out
 
 
+def rerun_skills(db, settings) -> dict:
+    """The model alone reads the labelled ads (once, it is the dearest task): required skills of the dictionary against the labels."""
+    labelled = load_labels(db, 'skills')
+    usage = judge.Tokens()
+    rows = db.scalars(select(Posting).where(Posting.id.in_([int(k) for k in labelled]))).all()
+    verdicts = judge.ask(settings, usage, 'skills', judge.SKILLS, [judge.skills_item(p.id, p) for p in rows], judge.SKILL_FIELDS)
+    matcher = build_matcher(db)
+    named = {str(v['id']): {matcher.skill_ids[n.strip().lower()] for n in v['required'] if n.strip().lower() in matcher.skill_ids} for v in verdicts}
+    names = dict(db.execute(select(Skill.id, Skill.name)).all())
+    out = {'tokens': usage.spent}
+    for split in ('dev', 'test'):
+        keys = [k for k, (_, s) in labelled.items() if s == split and k in named]
+        if keys:
+            truth = [{find_skill(db, n).name if find_skill(db, n) else n for n in labelled[k][0]['required']} for k in keys]
+            out[split] = {'n': len(keys), 'required': metrics.set_scores(truth, [{names[i] for i in named[k]} for k in keys])}
+    return out
+
+
 def rules_hash() -> str:
     parts = [p.pattern for _, p in signals.JOB_TYPES] + [signals.OFF_TOPIC_TITLES.pattern, signals.IT_WORDS.pattern]
     parts += [p.pattern for _, p in signals.LEVEL_CUES + signals.TITLE_SENIORITY]
@@ -146,7 +165,7 @@ def rules_hash() -> str:
 
 
 def prompt_hash(model: str) -> str:
-    return hashlib.sha1('\n'.join([judge.TITLES, judge.JOB_TYPES, judge.LEVELS, judge.COMPANIES, discover.TERMS, model]).encode()).hexdigest()[:10]
+    return hashlib.sha1('\n'.join([judge.TITLES, judge.JOB_TYPES, judge.LEVELS, judge.COMPANIES, judge.SKILLS, discover.TERMS, model]).encode()).hexdigest()[:10]
 
 
 def check_thresholds(report: dict) -> list[str]:
@@ -174,6 +193,8 @@ def evaluate(db, settings, rerun: bool = False, runs: int = 3) -> dict:
         if rerun and task in LLM_TASKS and any(items.values()):
             report['llm'][task] = rerun_llm(db, settings, task, items, runs)
     report['tasks']['skills'] = skills_score(db)
+    if rerun:
+        report['skills_llm'] = rerun_skills(db, settings)
     report['problems'] = check_thresholds(report)
     return report
 

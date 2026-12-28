@@ -207,6 +207,7 @@ class Posting(Base):
     requirements_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))  # the LLM read a job with few skills
     seniority_model: Mapped[str | None] = mapped_column(Text)  # the model's sure level, wins over the rules but not over a manual one
     level_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    skills_model: Mapped[dict | None] = mapped_column(JSONB)  # what the model read in the ad: required and preferred skill names as it wrote them
     job_type_model: Mapped[str | None] = mapped_column(Text)  # the model's type from title, company and the start of the text
     job_type_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     company: Mapped[Company | None] = relationship()

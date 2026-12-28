@@ -67,6 +67,18 @@ def eval_sample_random(directory: str, count: int = 400, size: int = 20) -> int:
     return 0
 
 
+def eval_holdout(labels_path: str, snapshot_path: str) -> int:
+    """Scores the sealed holdout against the snapshot taken before the changes; meant to be run once, at the end."""
+    from . import holdout
+    with session_scope() as db:
+        result = holdout.score_holdout(db, labels_path, snapshot_path)
+    for task, part in result.items():
+        print(f"{task:9} n {part['n']}  before {part['before']:.3f} ({part['before_ci'][0]:.2f} to {part['before_ci'][1]:.2f})  "
+              f"after {part['after']:.3f} ({part['after_ci'][0]:.2f} to {part['after_ci'][1]:.2f})  "
+              f"difference {part['difference']:+.3f} ({part['difference_ci'][0]:+.3f} to {part['difference_ci'][1]:+.3f}), McNemar p {part['mcnemar_p']:.3f}")
+    return 0
+
+
 def eval_import(path: str, labelled_by: str = 'claude', version: int = 1) -> int:
     rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
     with session_scope() as db:
@@ -88,6 +100,9 @@ def evaluate(rerun: bool = False, runs: int = 3, tag_baseline: bool = False, bas
             line = f"{part['n']} jobs, required F1 {part['required']['f1']:.2f}" if task == 'skills' else \
                 f"{part['n']} items, accuracy {part['accuracy']:.2f} ({part['accuracy_low']:.2f} to {part['accuracy_high']:.2f}), macro F1 {part['macro_f1']:.2f}"
             print(f'{task:9} {split:5} {line}')
+    if 'skills_llm' in report:
+        s = report['skills_llm']
+        print(f"skills    model alone: required F1 dev {s.get('dev', {}).get('required', {}).get('f1', float('nan')):.2f}, test {s.get('test', {}).get('required', {}).get('f1', float('nan')):.2f}, {s['tokens']} tokens")
     for task, part in report['llm'].items():
         print(f"{task:9} model alone: flip rate {part['flip_rate']:.2f}, {part['tokens']} tokens, {part['seconds']:.0f} s")
     if 'agent' in report:

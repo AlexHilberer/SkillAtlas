@@ -53,6 +53,16 @@ def importance(line: Line, position: int = 0) -> str:
     return 'unspecified'
 
 
+def model_skills(answer: dict, matcher: Matcher) -> dict[int, str]:
+    """The skills the model named that the dictionary knows; a skill it names both ways counts as required."""
+    found: dict[int, str] = {}
+    for level in ('preferred', 'required'):
+        for name in answer.get(level) or []:
+            if (skill_id := matcher.skill_ids.get(name.strip().lower())) is not None:
+                found[skill_id] = level
+    return found
+
+
 def extract_skills(lines: list[Line], matcher: Matcher) -> dict[int, str]:
     """skill id -> highest importance. Benefits and company presentation do not describe the job."""
     found: dict[int, str] = {}

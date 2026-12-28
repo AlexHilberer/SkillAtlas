@@ -9,7 +9,7 @@ from ..models import DictionaryState, Posting, PostingLanguage, PostingSkill, Te
 from ..postings import require_ad_languages
 from . import signals
 from .clean import detect_language, parse_lines
-from .skills import build_matcher, extract_skills
+from .skills import build_matcher, extract_skills, model_skills
 from .terms import candidate_terms
 
 
@@ -24,8 +24,11 @@ def extract(db, ids: list[int] | None = None) -> dict:
         lines = parse_lines(posting.text)
         _set_signals(posting, lines)
         db.execute(delete(PostingSkill).where(PostingSkill.posting_id == posting.id))
+        skills = extract_skills(lines, matcher)
+        if posting.skills_model and (named := model_skills(posting.skills_model, matcher)):
+            skills = named
         db.add_all(PostingSkill(posting_id=posting.id, skill_id=skill_id, importance=level, dictionary_version=version)
-                   for skill_id, level in extract_skills(lines, matcher).items())
+                   for skill_id, level in skills.items())
         db.execute(delete(PostingLanguage).where(PostingLanguage.posting_id == posting.id))
         db.add_all(PostingLanguage(posting_id=posting.id, language=language, level=level, importance=kind)
                    for language, (level, kind) in signals.languages(lines).items())
