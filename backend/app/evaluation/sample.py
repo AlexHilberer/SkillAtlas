@@ -51,6 +51,17 @@ def draw_postings(db, per_class: int = PER_CLASS, seed: int = 7) -> list[int]:
     return sorted(chosen)
 
 
+def draw_random_postings(db, count: int, seed: int = 21) -> list[int]:
+    """A uniform draw over all jobs with a text, one per title and none whose title is labelled yet: the sealed holdout."""
+    from ..models import EvaluationLabel
+    keys = [k for (k,) in db.execute(select(EvaluationLabel.subject_key).where(EvaluationLabel.subject == 'posting'))]
+    labelled = select(Posting.title_key).where(Posting.id.in_([int(k) for k in keys]))
+    rows = db.execute(select(Posting.title_key, func.min(Posting.id)).where(Posting.text.is_not(None), Posting.title_key.not_in(labelled))
+                      .group_by(Posting.title_key)).all()
+    ids = sorted(i for _, i in rows)
+    return sorted(random.Random(seed).sample(ids, min(count, len(ids))))
+
+
 def draw_companies(db, per_class: int = PER_CLASS, seed: int = 7) -> list[int]:
     """Up to per_class companies for every industry the system assigned (or none), among those with a job."""
     rows = db.execute(select(Company.id, Company.industry).join(Posting, Posting.company_id == Company.id)

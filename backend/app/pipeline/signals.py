@@ -94,11 +94,11 @@ def job_type(title: str) -> str:
 
 
 def sync_job_types(db) -> None:
-    """Stored jobs follow a change of the rules; a type the model gave the title stays."""
-    rows = db.execute(select(Posting.id, Posting.title, Posting.job_type, TitleDecision.job_type)
+    """Stored jobs follow a change of the rules; a type the model gave the job (or, before that, its title) stays."""
+    rows = db.execute(select(Posting.id, Posting.title, Posting.job_type, Posting.job_type_model, TitleDecision.job_type)
                       .outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key)).all()
-    for posting_id, title, stored, decided in rows:
-        if (current := decided or job_type(title)) != stored:
+    for posting_id, title, stored, asked, decided in rows:
+        if (current := asked or decided or job_type(title)) != stored:
             db.execute(update(Posting).where(Posting.id == posting_id).values(job_type=current))
 
 

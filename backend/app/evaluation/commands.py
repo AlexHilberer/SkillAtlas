@@ -53,6 +53,20 @@ def eval_sample_skills(directory: str, jobs: int = sample.SKILL_JOBS_V2, terms: 
     return 0
 
 
+def eval_sample_random(directory: str, count: int = 400, size: int = 20) -> int:
+    """Blind batches of a uniform random draw with the whole texts; the labels of these jobs stay out of the database (holdout)."""
+    out = Path(directory)
+    out.mkdir(parents=True, exist_ok=True)
+    with session_scope() as db:
+        ids = sample.draw_random_postings(db, count)
+        rows = sample.export_postings(db, ids, chars=None)
+    (out / 'ids.json').write_text(json.dumps(ids))
+    for n, start in enumerate(range(0, len(rows), size), 1):
+        (out / f'holdout-{n:02d}.json').write_text(json.dumps(rows[start:start + size], ensure_ascii=False, indent=1))
+    print(f'{len(rows)} jobs with the whole text in {out}')
+    return 0
+
+
 def eval_import(path: str, labelled_by: str = 'claude', version: int = 1) -> int:
     rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
     with session_scope() as db:

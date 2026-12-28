@@ -156,6 +156,18 @@ def test_skills_are_scored_on_required_and_named(db):
     assert part['named']['recall'] == 1.0
 
 
+def test_a_skill_label_counts_under_the_name_the_dictionary_has_today(db):
+    zorbing = add_skill(db, 'Zorbing', 'tool', origin='seed', category='other')
+    job = _job(db, 'Data Engineer')
+    db.add(PostingSkill(posting_id=job.id, skill_id=zorbing.id, importance='required', dictionary_version=1))
+    import_labels(db, [{'task': 'skills', 'key': job.id, 'label': {'required': ['Zorb'], 'preferred': []}}])
+    db.commit()
+    assert next(iter(run.skills_score(db).values()))['required']['f1'] == 0
+    add_skill(db, 'Zorbing', 'tool', ['Zorb'], origin='seed')
+    db.commit()
+    assert next(iter(run.skills_score(db).values()))['required']['f1'] == 1.0
+
+
 def test_the_model_is_asked_again_without_storing_anything(db, monkeypatch):
     jobs = _labelled(db)
     calls = []
@@ -380,3 +392,17 @@ def test_the_skills_export_has_whole_texts_spread_over_the_types_and_keeps_label
     monkeypatch.setattr(commands, 'session_scope', same_session)
     assert commands.eval_sample_skills(str(tmp_path), jobs=4, terms=1) == 0
     assert sorted(p.name for p in tmp_path.iterdir()) == ['agent-02.json', 'skills-01.json']
+
+
+def test_the_random_draw_takes_one_job_per_title_and_skips_labelled_titles(db, tmp_path, monkeypatch):
+    labelled = _job(db, 'Data Engineer', key='data engineer')
+    _job(db, 'Data Engineer', key='data engineer')
+    for n in range(6):
+        _job(db, f'Analyst {n}', key=f'analyst {n}')
+        _job(db, f'Analyst {n}', key=f'analyst {n}')
+    import_labels(db, [{'task': 'level', 'key': labelled.id, 'label': 'senior'}])
+    ids = sample.draw_random_postings(db, 4)
+    keys = [db.get(Posting, i).title_key for i in ids]
+    assert len(ids) == 4 and len(set(keys)) == 4 and 'data engineer' not in keys
+    assert sample.draw_random_postings(db, 4) == ids
+    assert len(sample.draw_random_postings(db, 100)) == 6

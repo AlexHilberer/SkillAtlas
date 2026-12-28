@@ -207,6 +207,8 @@ class Posting(Base):
     requirements_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))  # the LLM read a job with few skills
     seniority_model: Mapped[str | None] = mapped_column(Text)  # the model's sure level, wins over the rules but not over a manual one
     level_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
+    job_type_model: Mapped[str | None] = mapped_column(Text)  # the model's type from title, company and the start of the text
+    job_type_asked: Mapped[bool] = mapped_column(Boolean, server_default=sql('false'))
     company: Mapped[Company | None] = relationship()
 
     @classmethod
@@ -376,7 +378,7 @@ class TitleDecision(Base):
     on_topic: Mapped[bool] = mapped_column(Boolean)
     confidence: Mapped[float] = mapped_column(Float)
     decided_by: Mapped[str] = mapped_column(Text)  # rule | llm | manual
-    job_type: Mapped[str | None] = mapped_column(Text)  # the model's, for every title that is IT work
+    job_type: Mapped[str | None] = mapped_column(Text)  # an older model verdict per title, the fallback for jobs not asked per job yet
     status: Mapped[str] = mapped_column(Text, server_default='applied')  # applied | pending (maybe outside, waits for review)
     decided_at: Mapped[datetime] = timestamp(server_default=func.now())
 

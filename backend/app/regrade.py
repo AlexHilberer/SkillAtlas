@@ -20,13 +20,14 @@ def regrade(db, settings, posting_id: int) -> dict:
     if posting.seniority_source not in KEPT_LEVELS + (() if with_model else MODEL_LEVELS):
         posting.seniority = signals.seniority(posting.title)
         posting.seniority_source, posting.seniority_suggested = 'title' if posting.seniority else None, None
-    posting.job_type = signals.job_type(posting.title)
+    posting.job_type = posting.job_type_model if posting.job_type_model and not with_model else signals.job_type(posting.title)
     # The verdict belongs to the title, so it is decided again for every job with this title.
     db.execute(delete(TitleDecision).where(TitleDecision.title_key == posting.title_key,
                                            TitleDecision.decided_by.in_(('rule', 'llm') if with_model else ('rule',))))
     if with_model:
         posting.embedding, posting.certifications_asked, posting.requirements_asked = None, False, False
         posting.seniority_model, posting.level_asked = None, False
+        posting.job_type_model, posting.job_type_asked = None, False
         db.execute(delete(PostingCertification).where(PostingCertification.posting_id == posting_id, PostingCertification.source == 'llm'))
         db.execute(delete(PostingResponsibility).where(PostingResponsibility.posting_id == posting_id))
     db.flush()
@@ -40,7 +41,7 @@ def regrade(db, settings, posting_id: int) -> dict:
         _, tokens = embed_new(db, settings, ids)
         usage, counts = Tokens(), {'titles_off_topic': 0, 'titles_to_review': 0, 'levels_inferred': 0, 'levels_to_review': 0}
         _judge_titles(db, settings, usage, counts, title_keys)
-        _judge_job_types(db, settings, usage, title_keys)
+        _judge_job_types(db, settings, usage, ids)
         _judge_levels(db, settings, usage, counts, ids)
         ask_certifications(db, settings, usage, ids)
         tokens += usage.spent

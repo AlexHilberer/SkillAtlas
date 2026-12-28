@@ -14,10 +14,11 @@ from .clean import parse_lines
 
 log = logging.getLogger('app.judge')
 BATCH = 25
-MAX_TITLES, MAX_LEVELS, MAX_COMPANIES = 150, 100, 100
+MAX_TITLES, MAX_LEVELS, MAX_COMPANIES, MAX_JOB_TYPES = 150, 100, 100, 150
 SURE, UNSURE = 0.7, 0.4  # from SURE a verdict applies, between UNSURE and SURE it waits for review
 INDUSTRY_SURE = 0.6
 REQUIREMENTS = 400
+JOB_TYPE_TEXT = 1200
 
 JOB_TYPES = """Choose the job type of every IT job by what the person mainly does.
 data_engineering: builds data pipelines, ETL, data platforms, warehouses or lakehouses.
@@ -29,7 +30,7 @@ data: database administration, data modelling, data governance and other data ma
 software: software, web and app development, testing and QA, embedded software.
 consulting: IT or management consulting, architects, project, product and programme management, scrum.
 other: anything that fits none, including jobs outside IT.
-Judge by the duties, not by single words of the title.
+Judge by the duties described in the ad, not by single words of the title. The company only helps when the duties are unclear.
 confidence: 0 to 1."""
 
 TITLES = """Decide for every job title whether it is IT work.
@@ -103,26 +104,22 @@ def _settle_obvious_titles(db, title_keys: list[str] | None = None) -> None:
     db.flush()
 
 
-def _judge_job_types(db, settings, usage: Tokens, title_keys: list[str] | None = None) -> None:
-    """The model gives every title its job type, hidden ones too; the rules' type stays where it has not answered yet."""
-    open_titles = db.execute(select(TitleDecision.title_key, TitleDecision.title).where(
-        TitleDecision.job_type.is_(None),
-        TitleDecision.title_key.in_(title_keys) if title_keys is not None else True).limit(MAX_TITLES)).all()
-    verdicts = ask(settings, usage, 'job_types', JOB_TYPES, [{'id': i, 'title': title} for i, (_, title) in enumerate(open_titles)],
-                   JOB_TYPE_FIELDS)
+def job_type_item(index: int, posting: Posting, company: str | None) -> dict:
+    return {'id': index, 'title': posting.title, 'company': company, 'text': (posting.text or '')[:JOB_TYPE_TEXT]}
+
+
+def _judge_job_types(db, settings, usage: Tokens, ids: list[int] | None = None) -> None:
+    """The model gives every job its type from title, company and the start of the text, hidden jobs too."""
+    rows = db.execute(select(Posting, Company.name).outerjoin(Company, Company.id == Posting.company_id).where(
+        Posting.job_type_asked.is_(False), Posting.id.in_(ids) if ids is not None else True)
+        .order_by(Posting.first_seen.desc()).limit(MAX_JOB_TYPES)).all()
+    verdicts = ask(settings, usage, 'job_types', JOB_TYPES, [job_type_item(i, p, company) for i, (p, company) in enumerate(rows)], JOB_TYPE_FIELDS)
     for verdict in verdicts:
-        if 0 <= verdict['id'] < len(open_titles):
-            db.execute(update(TitleDecision).where(TitleDecision.title_key == open_titles[verdict['id']][0]).values(job_type=verdict['job_type']))
+        if 0 <= verdict['id'] < len(rows):
+            posting = rows[verdict['id']][0]
+            posting.job_type_model = posting.job_type = verdict['job_type']
+            posting.job_type_asked = True
     db.flush()
-    apply_job_types(db, title_keys)
-
-
-def apply_job_types(db, title_keys: list[str] | None = None) -> None:
-    """Every posting takes the job type its title got from the model."""
-    where = [Posting.title_key == TitleDecision.title_key, TitleDecision.job_type.is_not(None), Posting.job_type != TitleDecision.job_type]
-    if title_keys is not None:
-        where.append(Posting.title_key.in_(title_keys))
-    db.execute(update(Posting).where(*where).values(job_type=TitleDecision.job_type))
 
 
 def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[str] | None = None) -> None:

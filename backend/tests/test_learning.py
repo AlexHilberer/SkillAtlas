@@ -331,20 +331,22 @@ def test_unsure_titles_and_levels_wait_for_review(db, fake):
     assert (cloud.seniority, cloud.seniority_source) == ('lead', 'manual')
 
 
-def test_the_model_gives_it_titles_their_job_type(db, fake):
+def test_the_model_gives_every_job_its_type_from_title_company_and_text(db, fake):
     fake.rows += [payload(7, company='Kanzlei', title='Kanzleiassistenz (m/w/d)', description=OFFICE)]
     daily.run_daily(get_settings())
     engineer = db.scalar(select(Posting).where(Posting.title == 'Data Engineer'))
     assert signals.job_type(engineer.title) == 'data_engineering' and engineer.job_type == 'software'
-    assert db.get(TitleDecision, engineer.title_key).job_type == 'software'
-    assert db.scalar(select(TitleDecision.job_type).where(TitleDecision.title == 'Kanzleiassistenz (m/w/d)')) == 'other', 'hidden titles too'
-    assert len(asked(fake, 'job_types')) == 1
+    assert (engineer.job_type_model, engineer.job_type_asked) == ('software', True)
+    office = db.scalar(select(Posting).where(Posting.title == 'Kanzleiassistenz (m/w/d)'))
+    assert office.job_type == 'other' and office.job_type_asked, 'hidden jobs too'
+    items = [i for task, batch in fake.llm_calls if task == 'job_types' for i in batch]
+    assert {i['company'] for i in items} >= {'Kanzlei'} and all(i['text'] for i in items), 'the model sees the company and the text'
     signals.sync_job_types(db)
     db.commit()
     assert db.get(Posting, engineer.id).job_type == 'software', 'the rules do not overwrite the model'
     calls = len(fake.llm_calls)
     daily.run_daily(get_settings())
-    assert len([c for c in fake.llm_calls[calls:] if c[0] == 'job_types']) == 0, 'a title is asked once'
+    assert len([c for c in fake.llm_calls[calls:] if c[0] == 'job_types']) == 0, 'a job is asked once'
 
 
 def test_an_ad_without_a_hint_gets_no_level_and_is_not_asked_again(db, fake):

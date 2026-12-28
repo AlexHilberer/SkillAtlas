@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from ..models import Company, Posting, PostingSkill, Skill, TitleDecision
 from ..pipeline import discover, judge, signals
+from ..taxonomy import find_skill
 from . import metrics
 from .labels import load_labels
 from .sample import NO_INDUSTRY, NO_LEVEL
@@ -30,9 +31,9 @@ def predictions(db, task: str, keys: list[str]) -> dict[str, tuple[str, str, flo
         rows = db.execute(select(Posting.id, Posting.seniority, Posting.seniority_source).where(Posting.id.in_(ids))).all()
         return {str(i): (level or NO_LEVEL, source or 'none', 1.0) for i, level, source in rows}
     if task == 'job_type':
-        rows = db.execute(select(Posting.id, Posting.job_type, TitleDecision.job_type).outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key)
-                          .where(Posting.id.in_(ids))).all()
-        return {str(i): (job_type, 'llm' if decided else 'rule', 1.0) for i, job_type, decided in rows}
+        rows = db.execute(select(Posting.id, Posting.job_type, Posting.job_type_asked, TitleDecision.job_type)
+                          .outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key).where(Posting.id.in_(ids))).all()
+        return {str(i): (job_type, 'llm' if asked or decided else 'rule', 1.0) for i, job_type, asked, decided in rows}
     rows = db.execute(select(Posting.id, TitleDecision.on_topic, TitleDecision.decided_by, TitleDecision.confidence)
                       .outerjoin(TitleDecision, TitleDecision.title_key == Posting.title_key).where(Posting.id.in_(ids))).all()
     return {str(i): ('no' if on_topic is False else 'yes', decided_by or 'rule', 1.0 if confidence is None else confidence)
@@ -80,10 +81,12 @@ def llm_answers(db, settings, task: str, keys: list[str]) -> tuple[dict[str, str
         items = [{'id': p.id, 'title': p.title, 'requirements': judge._requirements(p.text)} for p in rows]
         verdicts = judge.ask(settings, usage, 'levels', judge.LEVELS, items, judge.LEVEL_FIELDS)
         return {str(v['id']): v['level'] for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
-    items = [{'id': p.id, 'title': p.title} for p in rows]
     if task == 'job_type':
+        names = dict(db.execute(select(Company.id, Company.name).where(Company.id.in_([p.company_id for p in rows if p.company_id]))).all())
+        items = [{**judge.job_type_item(p.id, p, names.get(p.company_id))} for p in rows]
         verdicts = judge.ask(settings, usage, 'job_types', judge.JOB_TYPES, items, judge.JOB_TYPE_FIELDS)
         return {str(v['id']): v['job_type'] for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
+    items = [{'id': p.id, 'title': p.title} for p in rows]
     verdicts = judge.ask(settings, usage, 'titles', judge.TITLES, items, judge.TITLE_FIELDS)
     return {str(v['id']): 'yes' if v['on_topic'] else 'no' for v in verdicts}, {str(v['id']): v['confidence'] for v in verdicts}, usage.spent
 
@@ -119,13 +122,17 @@ def skills_score(db) -> dict:
                                             .join(Skill, Skill.id == PostingSkill.skill_id)
                                             .where(PostingSkill.posting_id.in_([int(k) for k in labelled]))):
         found.setdefault(str(pid), {}).setdefault(importance, set()).add(name)
-    out = {}
+    out, current = {}, {}
+
+    def canon(names):
+        """A label written before the dictionary changed (merged skill, new alias) counts under today's name."""
+        return {current.setdefault(n, find_skill(db, n).name if find_skill(db, n) else n) for n in names}
     for split in ('dev', 'test'):
         keys = [k for k, (_, s) in labelled.items() if s == split]
         if not keys:
             continue
-        truth = [set(labelled[k][0]['required']) for k in keys]
-        named = [set(labelled[k][0]['required']) | set(labelled[k][0]['preferred']) for k in keys]
+        truth = [canon(labelled[k][0]['required']) for k in keys]
+        named = [canon(labelled[k][0]['required']) | canon(labelled[k][0]['preferred']) for k in keys]
         required = [found.get(k, {}).get('required', set()) for k in keys]
         anything = [set().union(*found.get(k, {}).values()) for k in keys]
         out[split] = {'n': len(keys), 'required': metrics.set_scores(truth, required), 'named': metrics.set_scores(named, anything)}
