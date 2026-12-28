@@ -2,6 +2,8 @@
 
 SkillAtlas decides several things per job by rules and, where the rules leave a gap, by a language model: whether a job is IT work, its job type, its level, the industry of its company and the skills it asks for. The evaluation measures how often these decisions agree with a reference made by hand. It only runs when someone starts it, never in the daily run, and it never changes the pipeline's data.
 
+The step-by-step history of what each change brought is in [evaluation-journey.md](evaluation-journey.md).
+
 ## Using it for changes
 
 Every change to the classification (rules in `signals.py`, prompts in `judge.py` or `skill_agent.py`, the model, splitting or merging a step) is decided by this evaluation, not by feel:
