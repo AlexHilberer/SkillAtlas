@@ -254,3 +254,9 @@ def test_ideally_heading_starts_the_preferred_part(db):
 """
     _, skills, _ = process(db, text, title='Engineer')
     assert (skills['Python'], skills['Docker']) == ('required', 'preferred')
+
+
+def test_api_and_rest_api_are_one_skill(db):
+    text = 'Requirements\n\n* Experience designing APIs and REST API gateways\n* Knowledge of Python\n'
+    _, skills, _ = process(db, text, title='Backend Developer')
+    assert skills['REST APIs'] == 'required' and 'API Development' not in skills

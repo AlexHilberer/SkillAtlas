@@ -1,7 +1,7 @@
 # Seed dictionary: "Name | alias | alias". ~ marks an ambiguous spelling: it is matched with exact case
 # and only counts next to another skill. New skills are learned in the database, not here.
 technical:
-  - REST APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST | APIs REST | ~REST
+  - REST APIs | API | APIs | REST API | RESTful | REST-API | REST-APIs | REST-Schnittstellen | API REST | APIs REST | ~REST
   - gRPC
   - TCP/IP
   - Networking | Netzwerktechnik | Netzwerkkenntnisse
