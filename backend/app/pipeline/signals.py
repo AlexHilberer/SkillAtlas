@@ -108,13 +108,16 @@ def level_from_text(lines: list[Line]) -> str | None:
 
 
 def sync_levels(db, posting_id: int | None = None) -> None:
-    """A job without a level in its title gets one from its minimum years. Lead is a role, so years never give it."""
+    """A job without a level in its title gets one from its minimum years, lead is a role, so years never give it. A level the model was sure of wins over both."""
     only, params = ('AND id = :id', {'id': posting_id}) if posting_id else ('', {})
     db.execute(text(f"""
         UPDATE silver_posting SET seniority_source = 'years', seniority_suggested = NULL,
                seniority = CASE WHEN years_min <= 1 THEN 'junior' WHEN years_min <= 4 THEN 'mid' ELSE 'senior' END
         WHERE coalesce(seniority_source, '') NOT IN ('title', 'manual') AND years_min IS NOT NULL {only}"""), params)
     db.execute(text(f"UPDATE silver_posting SET seniority = NULL, seniority_source = NULL WHERE seniority_source = 'years' AND years_min IS NULL {only}"), params)
+    db.execute(text(f"""
+        UPDATE silver_posting SET seniority = seniority_model, seniority_source = 'llm', seniority_suggested = NULL
+        WHERE seniority_model IS NOT NULL AND coalesce(seniority_source, '') <> 'manual' {only}"""), params)
 
 
 def years_of_experience(lines: list[Line]) -> tuple[int | None, int | None]:

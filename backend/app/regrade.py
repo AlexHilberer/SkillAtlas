@@ -18,13 +18,15 @@ def regrade(db, settings, posting_id: int) -> dict:
     title_keys = [posting.title_key]  # extract detaches the posting
     posting.extracted_version = posting.certifications_version = None
     if posting.seniority_source not in KEPT_LEVELS + (() if with_model else MODEL_LEVELS):
-        posting.seniority = posting.seniority_source = posting.seniority_suggested = None
+        posting.seniority = signals.seniority(posting.title)
+        posting.seniority_source, posting.seniority_suggested = 'title' if posting.seniority else None, None
     posting.job_type = signals.job_type(posting.title)
     # The verdict belongs to the title, so it is decided again for every job with this title.
     db.execute(delete(TitleDecision).where(TitleDecision.title_key == posting.title_key,
                                            TitleDecision.decided_by.in_(('rule', 'llm') if with_model else ('rule',))))
     if with_model:
         posting.embedding, posting.certifications_asked, posting.requirements_asked = None, False, False
+        posting.seniority_model, posting.level_asked = None, False
         db.execute(delete(PostingCertification).where(PostingCertification.posting_id == posting_id, PostingCertification.source == 'llm'))
         db.execute(delete(PostingResponsibility).where(PostingResponsibility.posting_id == posting_id))
     db.flush()

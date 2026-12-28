@@ -146,7 +146,7 @@ def _judge_titles(db, settings, usage: Tokens, counts: dict, title_keys: list[st
 
 def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | None = None) -> None:
     postings = db.scalars(select(Posting).where(
-        Posting.seniority.is_(None), Posting.seniority_source.is_(None), Posting.extracted_version.is_not(None),
+        Posting.level_asked.is_(False), Posting.seniority_source.is_distinct_from('manual'), Posting.extracted_version.is_not(None),
         Posting.id.in_(ids) if ids is not None else True,
         Posting.title_key.not_in(select(TitleDecision.title_key).where(TitleDecision.on_topic.is_(False))))
         .order_by(Posting.first_seen.desc()).limit(MAX_LEVELS)).all()
@@ -156,16 +156,18 @@ def _judge_levels(db, settings, usage: Tokens, counts: dict, ids: list[int] | No
     for verdict in verdicts:
         if 0 <= verdict['id'] < len(postings):
             posting = postings[verdict['id']]
-            if verdict['level'] == 'none':
-                posting.seniority_source = 'llm'  # no hint in the ad, asked once
-            elif verdict['confidence'] >= SURE:
-                posting.seniority, posting.seniority_source = verdict['level'], 'llm'
+            posting.level_asked = True
+            if verdict['level'] != 'none' and verdict['confidence'] >= SURE:
+                posting.seniority_model = posting.seniority = verdict['level']
+                posting.seniority_source, posting.seniority_suggested = 'llm', None
                 counts['levels_inferred'] += 1
-            elif verdict['confidence'] >= UNSURE:
+            elif posting.seniority is not None:
+                continue  # a rule gave a level and the model is not sure enough to replace it
+            elif verdict['level'] != 'none' and verdict['confidence'] >= UNSURE:
                 posting.seniority_suggested, posting.seniority_source = verdict['level'], 'suggested'
                 counts['levels_to_review'] += 1
             else:
-                posting.seniority_source = 'llm'  # asked, so that it is not asked again
+                posting.seniority_source = 'llm'  # no hint or too unsure, asked once
 
 
 def _judge_companies(db, settings, usage: Tokens, counts: dict) -> None:

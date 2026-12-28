@@ -84,7 +84,7 @@ def test_new_skill_is_learned_and_applied_to_stored_jobs(db, fake):
     assert {c.industry for c in db.scalars(select(Company))} == {'Insurance'}
     run = db.scalar(select(Run))
     assert run.llm_tokens == 500 * len(fake.llm_calls) and run.counts['new_skills'] == 1
-    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types'}, 'every title is asked once'
+    assert {task for task, _ in fake.llm_calls} == {'terms', 'companies', 'requirements', 'titles', 'job_types', 'levels'}, 'every title is asked once'
 
 
 def test_a_term_is_only_applied_when_two_runs_of_the_agent_agree(db, fake):
@@ -251,17 +251,34 @@ def test_jobs_outside_the_field_are_hidden_until_shown_again(db, fake):
     assert len(client.get('/api/jobs').json()['jobs']) == 4
 
 
-def test_level_comes_from_the_title_then_the_years_then_the_llm(db, fake):
+def _levels_of(db):
+    db.expire_all()
+    return {p.title: (p.seniority, p.seniority_source) for p in db.scalars(select(Posting))}
+
+
+def test_level_comes_from_the_title_then_the_years_while_the_model_is_unsure(db, fake):
+    fake.judge_confidence = 0.5
     no_years = NEW_SKILL.replace('Mindestens 3 Jahre Erfahrung', 'Erfahrung')
     fake.rows += [payload(7, company='Firma 7', title='Cloud Engineer', description=no_years),
                   payload(8, company='Firma 8', title='Senior Cloud Engineer', description=NEW_SKILL)]
     daily.run_daily(get_settings())
     daily.run_daily(get_settings())
-    db.expire_all()
-    level = {p.title: (p.seniority, p.seniority_source) for p in db.scalars(select(Posting))}
+    level = _levels_of(db)
     assert level['Data Engineer'] == ('mid', 'years') and level['Senior Cloud Engineer'] == ('senior', 'title')
-    assert level['Cloud Engineer'] == ('lead', 'llm')
-    assert asked(fake, 'levels') == [['Cloud Engineer']]
+    assert level['Cloud Engineer'] == (None, 'suggested'), 'no rule level, so the unsure answer waits for review'
+    assert sorted(i for batch in asked(fake, 'levels') for i in batch).count('Senior Cloud Engineer') == 1, 'every job is asked once'
+
+
+def test_a_level_the_model_is_sure_of_wins_over_title_and_years_but_not_over_a_manual_one(db, fake):
+    fake.rows += [payload(8, company='Firma 8', title='Senior Cloud Engineer', description=NEW_SKILL)]
+    daily.run_daily(get_settings())
+    assert _levels_of(db)['Senior Cloud Engineer'] == ('lead', 'llm') and _levels_of(db)['Data Engineer'] == ('lead', 'llm')
+    senior = db.scalar(select(Posting).where(Posting.title == 'Senior Cloud Engineer'))
+    senior.seniority, senior.seniority_source = 'junior', 'manual'
+    db.commit()
+    daily.run_daily(get_settings())
+    assert _levels_of(db)['Senior Cloud Engineer'] == ('junior', 'manual')
+    assert _levels_of(db)['Data Engineer'] == ('lead', 'llm'), 'the rules run again but do not take the model\'s level back'
 
 
 def _client():
@@ -280,8 +297,8 @@ def test_obvious_titles_and_levels_are_settled_without_the_llm(db, fake):
     decisions = {d.title: (d.on_topic, d.decided_by) for d in db.scalars(select(TitleDecision))}
     assert decisions['Sekretär (m/w/d)'] == (False, 'rule') and decisions['IT Consultant'] == (True, 'llm')
     consultant = db.scalar(select(Posting).where(Posting.title == 'IT Consultant'))
-    assert (consultant.seniority, consultant.seniority_source) == ('junior', 'text')
-    assert 'IT Consultant' in asked(fake, 'titles')[0] and asked(fake, 'levels') == []
+    assert (consultant.seniority, consultant.seniority_source) == ('lead', 'llm'), 'the model was sure, so it wins over the wording'
+    assert 'IT Consultant' in asked(fake, 'titles')[0] and 'Sekretär (m/w/d)' not in [i for batch in asked(fake, 'levels') for i in batch]
     assert not signals.OFF_TOPIC_TITLES.search('IT Consultant') and signals.IT_WORDS.search('Consultant Microsoft Dynamics 365 Finance')
 
 
