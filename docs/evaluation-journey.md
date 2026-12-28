@@ -66,6 +66,8 @@ Decomposing the dev errors showed that most missed skills were soft skills the a
 - A model step deciding required, preferred or none per skill on top of the matcher: F1 0.474 to 0.518 dev, 0.515 to 0.534 test for about 3 million tokens. Replaced by step 12, which gains more for less.
 - Judging old noise terms again: the 100 most frequent gave 4 applied and 7 waiting changes, several dubious; a full run would cost about 2.7 million tokens. Only the command `rejudge-noise` stays.
 - Other level orders (model first, years first, sure `none` wins, title only for intern and lead): within three jobs of the current one.
+- Reading the skills twice and keeping what both runs name (120 labelled jobs, required F1): one run 0.628 dev / 0.686 test, second run 0.626 / 0.698, intersection 0.641 / 0.686, union 0.615 / 0.697, required-in-one-and-preferred-in-the-other 0.637 / 0.701. Precision rises and recall falls by about the same; the test gain is at most +0.015 against a run-to-run spread of 0.01 to 0.08, so not worth doubling 1000 tokens per job.
+- Names the model reads that the dictionary lacks, through the skill agent (1851 names in 3 or more companies; the 300 most frequent, 726k tokens, in a savepoint that was rolled back): 209 became skills or aliases, 63 waited; skills F1 0.630 to 0.641 dev and 0.695 to 0.712 test (+0.017, threshold +0.02). The agent filed several names as noise that two labellers called skills (Automation, Business Development, Ownership). Code removed; the 98 names labelled blind (two labellers, a third for 20 disagreements) are kept outside the repository.
 - Never done: tuning on test errors.
 
 ## How reliable are the labels
@@ -88,5 +90,5 @@ Two honest readings: the job type gain on fresh jobs (+0.03) is smaller than on 
 ## Open
 - Level 0.79: the mistakes are neighbouring levels; the label definitions, not the pipeline, are the limit.
 - Job type: the biggest confusions are `other` against `analytics` and `consulting`.
-- Skills: names the model finds that the dictionary lacks could go through the skill agent; the run-to-run spread of the model reading could be cut by asking twice and keeping what both runs name.
+- Skills: the agent's noise verdicts for common soft and business skills are the limit for learning the model's names; the agent prompt would need the same treatment as the job-type prompt before that stream pays off.
 - A human check of the labels (30 cases) would turn "reproducible" into "right".
