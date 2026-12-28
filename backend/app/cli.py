@@ -6,6 +6,7 @@
   python -m app.cli migrate                      create or update the tables
   python -m app.cli review-kinds                 the skill agent checks the kind of 60 learned skills
   python -m app.cli review-dictionary            the skill agent merges and removes learned skills, 200 at a time
+  python -m app.cli rejudge-noise [--limit N] [--dry-run]   judge the terms once stored as noise again (two runs, current prompt)
   python -m app.cli review-platforms             the skill agent checks the learned skills filed as platform
   python -m app.cli eval-sample DIR              write jobs and companies to label by hand (blind, 50 per class)
   python -m app.cli eval-sample-skills DIR       whole ads and agent terms with more context, for a better skills reference
@@ -82,6 +83,18 @@ def main(args: list[str]) -> int:
         runs = int(rest[rest.index('--runs') + 1]) if '--runs' in rest else 3
         baseline = rest[rest.index('--baseline') + 1] if '--baseline' in rest else None
         return evaluate('--rerun-llm' in rest, runs, '--tag-baseline' in rest, baseline, '--agent' in rest)
+    if args[:1] == ['rejudge-noise']:
+        from .pipeline import discover
+        rest = args[1:]
+        migrate()
+        with session_scope() as db:
+            result = discover.rejudge_noise(db, get_settings(), int(rest[rest.index('--limit') + 1]) if '--limit' in rest else 100, '--dry-run' in rest)
+            print({k: v for k, v in result.items() if k != 'changes'})
+            for label, how in result['changes']:
+                print(how, label)
+            if '--dry-run' in rest:
+                db.rollback()
+        return 0
     if args in (['review-kinds'], ['review-platforms'], ['review-dictionary']):
         from .pipeline import skill_agent
         migrate()

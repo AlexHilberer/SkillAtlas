@@ -96,6 +96,23 @@ def test_a_term_is_only_applied_when_two_runs_of_the_agent_agree(db, fake):
     assert decision.status == 'pending' and db.scalar(select(Run)).counts['terms_to_review'] >= 1
 
 
+def test_a_term_once_stored_as_noise_is_judged_again_and_only_once(db, fake):
+    from app.pipeline import discover
+    now = datetime.now(timezone.utc)
+    db.add(Posting(title='Job', title_key='job', text='We use Zorblax every day.', first_seen=now, last_seen=now))
+    db.add(SkillDecision(term='zorblax', display='Zorblax', verdict='noise', target='Zorblax', confidence=0.8, postings=5, status='applied', decided_by='llm'))
+    db.commit()
+    dry = discover.rejudge_noise(db, get_settings(), dry_run=True)
+    assert dry['judged'] == 1 and dry['changes'][0][1] == 'agreed'
+    db.rollback()
+    assert db.get(SkillDecision, 'zorblax').verdict == 'noise' and find_skill(db, 'zorblax') is None, 'a dry run is rolled back by the caller'
+    result = discover.rejudge_noise(db, get_settings())
+    db.commit()
+    assert result['judged'] == 1 and result['applied'] == 1
+    assert db.get(SkillDecision, 'zorblax').verdict == 'skill' and find_skill(db, 'zorblax').kind == 'tool'
+    assert discover.rejudge_noise(db, get_settings()).get('judged', 0) == 0, 'every term is judged again only once'
+
+
 def test_sparse_job_is_read_once_and_its_terms_join_the_dictionary(db, fake):
     fake.rows = [payload(1, company='Firma 1', title='Data Analyst', description='**Profil**\n* Erfahrung mit Python\n* Kenntnisse in Zorblax Analyse')]
     daily.run_daily(get_settings())
