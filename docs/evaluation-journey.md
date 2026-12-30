@@ -70,6 +70,21 @@ Decomposing the dev errors showed that most missed skills were soft skills the a
 - Names the model reads that the dictionary lacks, through the skill agent (1851 names in 3 or more companies; the 300 most frequent, 726k tokens, in a savepoint that was rolled back): 209 became skills or aliases, 63 waited; skills F1 0.630 to 0.641 dev and 0.695 to 0.712 test (+0.011 and +0.017, no difference). The agent filed several names as noise that two labellers called skills (Automation, Business Development, Ownership). Code removed; the 98 names labelled blind (two labellers, a third for 20 disagreements) are kept outside the repository.
 - Never done: tuning on test errors.
 
+## A stronger model as a ceiling (`a4f45a15`, 30 December 2026)
+The strongest model of the gateway (gpt-6.1-terra), used only to see what it would add and never in the pipeline. Every model step was run again alone, three times, on the labelled jobs with `evaluate --rerun-llm --runs 3 --agent`, nothing stored. Reference for the comparison is the Luna baseline run `25bb67f8` (dictionary version 1765 then, 1800 for the Terra run).
+
+| Model alone | Luna, test | Terra, test | Verdict (band 0.05) |
+|---|---|---|---|
+| IT relevance, accuracy | 0.949 | 0.957 | no difference |
+| Job type, accuracy | 0.877 | 0.858 | no difference |
+| Level, accuracy | 0.784 | 0.753 | no difference |
+| Industry, accuracy | 0.765 | 0.783 | no difference |
+| Skills, required F1 | 0.628 | 0.683 | edge of the band (dev 0.544 against 0.646) |
+| Skill agent, right verdict on 159 terms | 0.589 | 0.692 | better |
+| Skill agent, verdicts that stay the same between runs | 0.447 | 0.811 | better (flip rate 0.55 against 0.19) |
+
+Terra adds nothing on the four job tasks. It reads skills somewhat better and judges new terms much more steadily (and with 30 % fewer tokens, 292k against 414k, and 7 against 18 tool errors), but the pipeline already gets that steadiness from the two-run rule of step 7. Not adopted.
+
 ## How reliable are the labels
 - IT relevance, job type and level: a second labeller re-labelled 100 jobs, agreement 0.98, 0.92 and 0.90 (kappa 0.96, 0.91, 0.87). On the 400 holdout jobs two labellers agreed on 99.3 %, 95.5 % and 95.0 %; a third decided the 41 disagreements.
 - Skills: on 40 jobs two labellers agree with F1 0.88 for required skills, and each agrees with my labels with F1 0.83 to 0.84. That is the ceiling a system can be measured against, compared with 0.63 to 0.70 now.
