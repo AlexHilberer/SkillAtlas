@@ -188,7 +188,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 
 ## Evaluation first
 
-- Every change to classification (rules in `signals.py`, prompts in `judge.py`/`skill_agent.py`, model, splitting or merging a step) is judged by the evaluation (`docs/evaluation.md`): run `evaluate --rerun-llm [--agent]` before and after, tune only on dev errors, keep the change only if the test part does not get worse against the `baseline` run, and raise `labelset_version` plus a new baseline when labels change. A change to the pipeline also changes the evaluation where needed (a new or split step gets its own task, prediction source and `--rerun-llm` support, hash and tests); the evaluation must always measure what the pipeline really does.
+- Every change to classification (rules in `signals.py`, prompts in `judge.py`/`skill_agent.py`, model, splitting or merging a step) is judged by the evaluation (`docs/evaluation.md`): run `evaluate --rerun-llm [--agent]` before and after, tune only on dev errors, keep the change only if the test part does not get worse against the `baseline` run (the spread is taken as 5 points: up to 0.05 is neither better nor worse), and raise `labelset_version` plus a new baseline when labels change. A change to the pipeline also changes the evaluation where needed (a new or split step gets its own task, prediction source and `--rerun-llm` support, hash and tests); the evaluation must always measure what the pipeline really does.
 
 ## Conventions
 

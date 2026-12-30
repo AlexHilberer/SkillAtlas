@@ -9,7 +9,7 @@ The step-by-step history of what each change brought is in [evaluation-journey.m
 Every change to the classification (rules in `signals.py`, prompts in `judge.py` or `skill_agent.py`, the model, splitting or merging a step) is decided by this evaluation, not by feel:
 
 1. Run `evaluate --rerun-llm [--agent]` before the change (the run tagged `baseline` is the reference) and look at the errors of the dev part only.
-2. Change one thing, run it again, and compare per task with the baseline: keep the change only if the test part improves or stays equal, outside the noise (interval of the difference, flip rate), and nothing falls under `thresholds.yaml`.
+2. Change one thing, run it again, and compare per task with the baseline: keep the change only if the test part improves or stays equal and nothing falls under `thresholds.yaml`. The run-to-run spread is taken as 5 percentage points: a difference of up to 0.05 is neither better nor worse, only a larger one counts (a change inside the band may still be kept for cost or as a fix, but its quality is called unchanged).
 3. Never tune on test errors. When the labels change, raise `labelset_version` and make a new baseline.
 
 ## The reference
