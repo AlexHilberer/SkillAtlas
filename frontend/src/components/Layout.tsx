@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Outlet, useSearch } from '@tanstack/react-router'
+import { Link, Outlet, useRouterState, useSearch } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 import { api } from '../api'
 import { lang, setLang, t } from '../i18n'
@@ -19,6 +19,13 @@ export function Layout() {
   const review = useQuery({ queryKey: ['review'], queryFn: api.review }).data
   const open = (review?.pending.length ?? 0) + (review?.duplicates.length ?? 0)
   const top = useRef<HTMLDivElement>(null)
+  const page = useRouterState({ select: s => s.location.pathname })
+  // On a narrow screen the main navigation scrolls, so the open page is brought into view.
+  useEffect(() => {
+    const show = () => document.querySelector('header nav [aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+    show()
+    void document.fonts.ready.then(show)
+  }, [page])
   // Bars further down stick right below the header and filters, whose height changes with the active filters.
   useEffect(() => {
     const block = top.current!
@@ -28,7 +35,7 @@ export function Layout() {
   }, [])
   useEffect(() => storeFilters(search), [search])
   const keep = (old: Search) => onlyFilters(old)
-  const tab = 'border-b border-transparent py-1 font-mono text-[11px] text-muted hover:text-ink sm:text-xs'
+  const tab = 'shrink-0 whitespace-nowrap border-b border-transparent py-1 font-mono text-[11px] text-muted hover:text-ink sm:text-xs'
   const active = { className: '!border-market-text !text-ink' }
   return (
     <div className="min-h-screen">
@@ -36,7 +43,7 @@ export function Layout() {
       <header className="border-b border-line bg-page/90 backdrop-blur">
         <div className="mx-auto flex max-w-[92rem] items-center gap-2 px-3 py-3 sm:gap-5 sm:px-4 md:gap-8 md:px-8">
           <Link to="/" search={keep} className="num text-[13px] !font-semibold sm:text-[15px]">SKILL<span className="text-market-text">ATLAS</span></Link>
-          <nav aria-label={t('Main')} className="flex min-w-0 gap-2.5 sm:gap-4 md:gap-6">
+          <nav aria-label={t('Main')} className="flex min-w-0 gap-2.5 overflow-x-auto sm:gap-4 md:gap-6">
             <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>{t('Overview')}</Link>
             <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Deep dive')}</Link>
             <Link to="/employers" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Employers')}</Link>
