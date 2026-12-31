@@ -10,6 +10,7 @@ import { Layout } from './components/Layout'
 import { t } from './i18n'
 import { readSearch, restoreFilters } from './navigation'
 import { DeepDivePage } from './pages/DeepDive'
+import { EmployersPage } from './pages/Employers'
 import { DEFAULT_TAB } from './pages/deepdive/tabs'
 import { OverviewPage } from './pages/Overview'
 
@@ -20,6 +21,7 @@ const router = createRouter({
     createRoute({ getParentRoute: () => root, path: '/', component: OverviewPage }),
     createRoute({ getParentRoute: () => root, path: '/deep-dive', beforeLoad: ({ search }) => { throw redirect({ to: '/deep-dive/$tab', params: { tab: DEFAULT_TAB }, search, replace: true }) } }),
     createRoute({ getParentRoute: () => root, path: '/deep-dive/$tab', component: DeepDivePage }),
+    createRoute({ getParentRoute: () => root, path: '/employers', component: EmployersPage }),
   ]),
   scrollRestoration: true,
 })

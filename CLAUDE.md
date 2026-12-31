@@ -141,6 +141,7 @@ Bias: caution over speed. For trivial tasks, use judgment.
 | `backend/app/pipeline/judge.py` | `ask` (batches of 25, one task per call, limits per run, no token cap) and the LLM tasks outside IT, level and industry. Rules settle obvious cases first |
 | `backend/app/postings.py` | Merge and split jobs, merge companies (used by API and pipeline) |
 | `backend/app/api/review.py`, `review_hints.py` | Review tab: cases with a recommendation (plain rules, reason code the frontend words), links to the ads, evidence endpoints `/api/decisions/{term}/examples` and `/api/titles/{key}/jobs` |
+| `backend/app/api/employers.py`, `frontend/src/pages/Employers.tsx` | Employers page: employers ranked by their jobs in a field (`field`, `in_house` leaves out `SERVICE_INDUSTRIES`), the share of jobs requiring each language, the platforms in `STACKS` and the certifications the jobs name. Uses `JobFilter` |
 | `backend/app/api/` | `overview`, `deepdive` (statistics), `history` (postings and trends over time), `status` (last run), `jobs`, and the settings endpoints. Writes need the header `X-Requested-With: SkillAtlas` |
 | `backend/app/db.py` | Engine and sessions; `retry_on_outage`, `recover`, `wait_for_db` wait out a database outage (ten checks, a minute apart) in the lanes, the processing passes and the run steps |
 | `backend/app/foundry.py` | The only code that calls the model (Foundry or the LiteLLM gateway, `MODEL_API_PATH`) |

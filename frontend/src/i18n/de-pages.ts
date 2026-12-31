@@ -105,4 +105,11 @@ export const DE_PAGES: Record<string, string> = {
   'This page does not exist.': 'Diese Seite gibt es nicht.', 'The login did not work. Please try again.': 'Die Anmeldung hat nicht geklappt. Bitte versuch es noch einmal.',
   'This account has no access.': 'Dieses Konto hat keinen Zugriff.',
   'The server cannot be reached. Reload the page in a moment.': 'Der Server ist nicht erreichbar. Lade die Seite gleich neu.', 'Log in': 'Anmelden',
+  // Employers
+  Employers: 'Arbeitgeber', Field: 'Bereich', 'All fields': 'Alle Bereiche', 'Data and AI': 'Daten und KI', 'Cloud and platform': 'Cloud und Plattform',
+  'Leave out consultancies, staffing and research': 'Beratungen, Personaldienstleister und Forschung weglassen',
+  'Languages asked': 'Verlangte Sprachen', 'Share of these jobs whose ad requires the language': 'Anteil dieser Jobs, deren Anzeige die Sprache verlangt',
+  'English only or none': 'Nur Englisch oder keine', 'Platforms named': 'Genannte Plattformen', 'Cloud and data platforms the ads name': 'Cloud- und Datenplattformen, die die Anzeigen nennen',
+  'Named as a requirement or an advantage': 'Als Anforderung oder Vorteil genannt', 'No certification named.': 'Kein Zertifikat genannt.',
+  '{jobs} in {n} employers, the most jobs first': '{jobs} bei {n} Arbeitgebern, die meisten Jobs zuerst', '{n} within reach': '{n} in Reichweite',
 }

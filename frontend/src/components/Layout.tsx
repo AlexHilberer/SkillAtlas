@@ -39,6 +39,7 @@ export function Layout() {
           <nav aria-label={t('Main')} className="flex min-w-0 gap-2.5 sm:gap-4 md:gap-6">
             <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>{t('Overview')}</Link>
             <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Deep dive')}</Link>
+            <Link to="/employers" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Employers')}</Link>
           </nav>
           <div className="ml-auto flex shrink-0 items-center sm:gap-1">
             <div className="flex font-mono text-xs sm:mr-1" role="group" aria-label={t('Language')}>{(['de', 'en'] as const).map(l => (

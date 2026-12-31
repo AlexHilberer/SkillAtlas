@@ -535,6 +535,35 @@ def test_companies_show_their_rhythm_salary_and_skills(client, db):
     assert len(picked['companies']) == 2, 'the tab ignores its own selection'
 
 
+def test_employers_rank_in_house_jobs_with_languages_platforms_and_certifications(client, db):
+    from app.models import Certification, PostingCertification, PostingLanguage
+    db.query(Posting).delete()
+    _many_jobs(db, [(None, 1, ['Python', 'Kubernetes']), (None, 2, ['Python']), (None, 3, ['Kubernetes']), (None, 4, ['Python'])])
+    bank, agency = Company(name='Bank', industry='Finance & Banking'), Company(name='Agency', industry='Consulting')
+    db.add_all([bank, agency])
+    db.flush()
+    first, second, third, fourth = db.query(Posting).order_by(Posting.id)
+    first.company_id = second.company_id = bank.id
+    third.company_id = fourth.company_id = agency.id
+    first.job_type, second.job_type, third.job_type, fourth.job_type = 'data_engineering', 'software', 'cloud', 'cloud'
+    db.add_all([PostingLanguage(posting_id=first.id, language='fr', importance='required'), PostingLanguage(posting_id=first.id, language='en', importance='required'),
+                PostingLanguage(posting_id=second.id, language='en', importance='required'), PostingLanguage(posting_id=second.id, language='de', importance='alternative')])
+    cert = Certification(name='CKA', vendor='CNCF', origin='seed')
+    db.add(cert)
+    db.flush()
+    db.add(PostingCertification(posting_id=first.id, certification_id=cert.id, source='rule'))
+    db.commit()
+    data = client.get('/api/employers', params={'days': 14}).json()
+    assert [e['name'] for e in data['employers']] == ['Bank'] and data['jobs'] == 2, 'consultancies are left out'
+    assert (data['fr'], data['en'], data['de'], data['english_only']) == (1, 2, 0, 1)
+    assert data['stacks'] == [{'name': 'Kubernetes', 'jobs': 1}] and data['employers'][0]['stacks'] == data['stacks']
+    assert [(c['name'], c['jobs']) for c in data['certifications']] == [('CKA', 1)]
+    everyone = client.get('/api/employers', params={'days': 14, 'in_house': False}).json()
+    assert everyone['jobs'] == 4 and [e['name'] for e in everyone['employers']] == ['Agency', 'Bank']
+    assert client.get('/api/employers', params={'days': 14, 'field': 'data'}).json()['jobs'] == 1
+    assert client.get('/api/employers', params={'days': 14, 'field': 'platform', 'in_house': False}).json()['jobs'] == 2
+
+
 def test_a_missing_language_lowers_the_score(client, db):
     from app.models import PostingLanguage
     db.query(Posting).delete()

@@ -48,6 +48,11 @@ export type CompanyOverview = { days: number; companies: {
   salary_min: number | null; salary_max: number | null; salary_jobs: number; skills: SkillShare[]
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
   industry_skills: Record<string, { jobs: number; skills: (SkillShare & { others: number })[] }> }
+export type Field = 'all' | 'data' | 'platform' | 'software'
+export type Employers = { jobs: number; de: number; fr: number; en: number; english_only: number
+  stacks: { name: string; jobs: number }[]; certifications: { name: string; vendor: string | null; jobs: number }[]
+  employers: { id: number; name: string; industry: string | null; jobs: number; last_posted: string; qualified: number; stretch: number; score_avg: number | null
+    de: number; fr: number; en: number; english_only: number; stacks: { name: string; jobs: number }[] }[] }
 export type CertificationList = { jobs: number; naming: number
   vendors: { name: string | null; jobs: number; certifications: {
     id: number; name: string; origin: 'seed' | 'llm'; vendor_manual: boolean; is_general: boolean; jobs: number
@@ -137,6 +142,7 @@ export const api = {
   history: (q: JobQuery & SelectionQuery & { years: number }) => req<History>('GET', `/api/history${qs(q)}`),
   filters: () => req<Filters>('GET', '/api/filters'),
   certifications: (q: JobQuery & SelectionQuery) => req<CertificationList>('GET', `/api/certifications${qs(q)}`),
+  employers: (q: JobQuery & { field: Field; in_house: boolean }) => req<Employers>('GET', `/api/employers${qs({ ...q, in_house: String(q.in_house) })}`),
   companyOverview: (q: JobQuery & SelectionQuery) => req<CompanyOverview>('GET', `/api/companies/overview${qs(q)}`),
   deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   health: () => req<Health>('GET', '/api/status'),
