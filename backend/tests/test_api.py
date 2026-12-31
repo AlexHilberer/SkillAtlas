@@ -261,7 +261,8 @@ def test_history_reaches_back_ten_years(client, db):
     old.date_posted = date.today() - timedelta(days=365 * 6)
     db.commit()
     data = client.get('/api/history').json()
-    assert data['step'] == 'month' and len(data['points']) == 73, 'starts with the first job'
+    months = (date.today().year - old.date_posted.year) * 12 + date.today().month - old.date_posted.month + 1
+    assert data['step'] == 'month' and len(data['points']) == months, 'starts with the first job'
     assert [p['jobs'] for p in data['points'] if p['date'] == old.date_posted.replace(day=1).isoformat()] == [1]
     total = lambda **q: sum(p['jobs'] for p in client.get('/api/history', params=q).json()['points'])  # noqa: E731
     cities = [c['id'] for c in client.get('/api/filters').json()['cities']]
