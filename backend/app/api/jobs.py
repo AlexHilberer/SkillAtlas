@@ -11,6 +11,7 @@ from ..db import get_db
 from ..models import BronzePosting, DuplicateCandidate, Posting, PostingDismissal
 from ..postings import merge_postings, split_source
 from ..regrade import regrade
+from .employers import scope
 from .common import ChartSelection, JobFilter, row_or_404, rows
 from .profile import Seniority
 
@@ -43,9 +44,14 @@ def recommendations(f: JobFilter = Depends(), limit: int = Query(5, ge=1, le=20)
 @router.get('/jobs')
 def jobs(f: ChartSelection = Depends(), q: str = '', status: Literal['open', 'offline', 'retired'] | None = None,
          sort: Literal['fit', 'score', 'posted', 'title', 'company'] = 'fit', company_id: int | None = None,
+         field: Literal['all', 'data', 'platform', 'software'] | None = None, country: Literal['all', 'lu', 'de'] | None = None,
          limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     where = f.where
     params = f.params | {'limit': limit, 'offset': offset}
+    if field or country:  # the jobs behind a row of the employers page
+        condition, scope_params = scope(field or 'all', country or 'all')
+        where += f' AND {condition}'
+        params |= scope_params
     for value, condition, name in ((f'%{q}%' if q else None, '(p.title ILIKE :q OR c.name ILIKE :q)', 'q'),
                                    (status, 'p.status = :status', 'status'),
                                    (company_id, 'p.company_id = :company_id', 'company_id')):

@@ -559,10 +559,22 @@ def test_employers_rank_in_house_jobs_with_languages_platforms_and_certification
     assert (data['fr'], data['en'], data['de'], data['english_only']) == (1, 2, 0, 1)
     assert data['stacks'] == [{'name': 'Kubernetes', 'jobs': 1}] and data['employers'][0]['stacks'] == data['stacks']
     assert [(c['name'], c['jobs']) for c in data['certifications']] == [('CKA', 1)]
+    assert [(x['name'], x['jobs']) for x in data['top']['tools']][:1] == [('Python', 2)] and data['employers'][0]['top']['tools'][0]['name'] == 'Python'
     everyone = client.get('/api/employers', params={'days': 14, 'in_house': False}).json()
     assert everyone['jobs'] == 4 and [e['name'] for e in everyone['employers']] == ['Agency', 'Bank']
     assert client.get('/api/employers', params={'days': 14, 'field': 'data'}).json()['jobs'] == 1
     assert client.get('/api/employers', params={'days': 14, 'field': 'platform', 'in_house': False}).json()['jobs'] == 2
+    from app.models import City, PostingCity
+    lux = db.query(City).filter_by(name='Luxembourg', country='Luxembourg').first() or City(name='Luxembourg', country='Luxembourg')
+    saar = db.query(City).filter_by(name='Saarbrücken', country='Saarland').first() or City(name='Saarbrücken', country='Saarland')
+    db.add_all([lux, saar])
+    db.flush()
+    db.add_all([PostingCity(posting_id=first.id, city_id=lux.id), PostingCity(posting_id=second.id, city_id=saar.id), PostingCity(posting_id=second.id, city_id=lux.id)])
+    db.commit()
+    lu = client.get('/api/employers', params={'days': 14, 'country': 'lu'}).json()
+    assert lu['jobs'] == 2 and client.get('/api/employers', params={'days': 14, 'country': 'de'}).json()['jobs'] == 1, 'a job in both countries counts in both'
+    listed = client.get('/api/jobs', params={'days': 14, 'company_id': bank.id, 'country': 'de', 'field': 'all'}).json()
+    assert [j['id'] for j in listed['jobs']] == [second.id] and listed['total'] == 1, 'the list behind an employer follows the same scope'
 
 
 def test_a_missing_language_lowers_the_score(client, db):

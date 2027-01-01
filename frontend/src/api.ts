@@ -14,7 +14,7 @@ export type JobQuery = {
   days?: number; searches?: string[]; sites?: string[]; industries?: string[]; cities?: number[]; languages?: string[]; skills?: number[]
   seniority?: string; working_model?: string
 }
-export type JobList = JobQuery & SelectionQuery & { q?: string; sort?: string; company_id?: number; offset?: number; limit?: number }
+export type JobList = JobQuery & SelectionQuery & { q?: string; sort?: string; company_id?: number; field?: Field; country?: Country; offset?: number; limit?: number }
 export type Language = { language: string; level: string | null; importance: Importance }
 export type Job = {
   id: number; title: string; company_id: number | null; company: string | null; industry: string | null
@@ -49,10 +49,12 @@ export type CompanyOverview = { days: number; companies: {
   qualified: number; stretch: number; not_yet: number; score_avg: number }[]
   industry_skills: Record<string, { jobs: number; skills: (SkillShare & { others: number })[] }> }
 export type Field = 'all' | 'data' | 'platform' | 'software'
+export type Country = 'all' | 'lu' | 'de'
+type TopSkills = Record<'skills' | 'tools' | 'methods', { id: number; name: string; jobs: number }[]>
 export type Employers = { jobs: number; de: number; fr: number; en: number; english_only: number
-  stacks: { name: string; jobs: number }[]; certifications: { name: string; vendor: string | null; jobs: number }[]
+  stacks: { name: string; jobs: number }[]; top: TopSkills; certifications: { name: string; vendor: string | null; jobs: number }[]
   employers: { id: number; name: string; industry: string | null; jobs: number; last_posted: string; qualified: number; stretch: number; score_avg: number | null
-    de: number; fr: number; en: number; english_only: number; stacks: { name: string; jobs: number }[] }[] }
+    de: number; fr: number; en: number; english_only: number; stacks: { name: string; jobs: number }[]; top: TopSkills }[] }
 export type CertificationList = { jobs: number; naming: number
   vendors: { name: string | null; jobs: number; certifications: {
     id: number; name: string; origin: 'seed' | 'llm'; vendor_manual: boolean; is_general: boolean; jobs: number
@@ -142,7 +144,7 @@ export const api = {
   history: (q: JobQuery & SelectionQuery & { years: number }) => req<History>('GET', `/api/history${qs(q)}`),
   filters: () => req<Filters>('GET', '/api/filters'),
   certifications: (q: JobQuery & SelectionQuery) => req<CertificationList>('GET', `/api/certifications${qs(q)}`),
-  employers: (q: JobQuery & { field: Field; in_house: boolean }) => req<Employers>('GET', `/api/employers${qs({ ...q, in_house: String(q.in_house) })}`),
+  employers: (q: JobQuery & { field: Field; country: Country; in_house: boolean }) => req<Employers>('GET', `/api/employers${qs({ ...q, in_house: String(q.in_house) })}`),
   companyOverview: (q: JobQuery & SelectionQuery) => req<CompanyOverview>('GET', `/api/companies/overview${qs(q)}`),
   deepdive: (q: JobQuery & SelectionQuery) => req<DeepDive>('GET', `/api/deepdive${qs(q)}`),
   health: () => req<Health>('GET', '/api/status'),

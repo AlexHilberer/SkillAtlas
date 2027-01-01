@@ -111,5 +111,7 @@ export const DE_PAGES: Record<string, string> = {
   'Languages asked': 'Verlangte Sprachen', 'Share of these jobs whose ad requires the language': 'Anteil dieser Jobs, deren Anzeige die Sprache verlangt',
   'English only or none': 'Nur Englisch oder keine', 'Platforms named': 'Genannte Plattformen', 'Cloud and data platforms the ads name': 'Cloud- und Datenplattformen, die die Anzeigen nennen',
   'Named as a requirement or an advantage': 'Als Anforderung oder Vorteil genannt', 'No certification named.': 'Kein Zertifikat genannt.',
+  Country: 'Land', Both: 'Beide', 'Show the jobs': 'Jobs anzeigen', 'Hide the jobs': 'Jobs ausblenden', 'Show more': 'Mehr anzeigen',
+  Tools: 'Tools', Methods: 'Methoden',
   '{jobs} in {n} employers, the most jobs first': '{jobs} bei {n} Arbeitgebern, die meisten Jobs zuerst', '{n} within reach': '{n} in Reichweite',
 }

@@ -90,3 +90,6 @@ export function facts(j: Job) {
   return [j.cities?.map(c => c === 'Unspecified' ? t('Town not stated') : c).join(', '), j.seniority && SENIORITY[j.seniority],
           j.working_model && WORKING[j.working_model]].filter(Boolean).join(' · ')
 }
+
+/** The places of a job as text. */
+export const place = (j: Job) => j.cities?.map(c => c === 'Unspecified' ? t('Not stated') : c).join(', ') ?? '–'

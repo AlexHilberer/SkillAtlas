@@ -105,7 +105,7 @@ A click in a chart narrows all others, but never the chart itself, otherwise it 
 
 ### Employers
 
-The Employers page ranks the employers of the filtered jobs, optionally within one field (data and AI, cloud and platform, software) and without consultancies, staffing agencies and research. For these jobs it shows how many ads require French, German or English, which cloud and data platforms the ads name and which certifications they mention. A language counts when the ad requires it, a language named as an alternative does not. Each employer lists the same figures for its own jobs. It uses the shared filter, so the place, the period and the industry narrow it like every other page.
+The Employers page ranks the employers of the filtered jobs, within one country (Luxembourg by default, Germany or both; the city's country decides, and a job placed in both counts in both), optionally within one field (data and AI, cloud and platform, software) and without consultancies, staffing agencies and research. For these jobs it shows how many ads require French, German or English, which cloud and data platforms the ads name, which skills, tools and methods they name most and which certifications they mention. A language counts when the ad requires it, a language named as an alternative does not. Each employer lists the same figures for its own jobs; a click opens its jobs, the best fit first, and the main skills, tools and methods it names. It uses the shared filter, so the place, the period and the industry narrow it like every other page.
 
 ## Limits
 
