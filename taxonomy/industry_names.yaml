@@ -109,6 +109,11 @@ Staffing:
   - "^b\\+p\\ Beratung\\ und\\ Personal$"
   - "^coni\\+partner\\ AG$"
   - "^luxsearch$"
+  - "^Axis\\ Group\\ NV$"
+  - "^Clavem\\ Group$"
+  - "^Cyberr$"
+  - "^INTERACTIV$"
+  - "^Manning\\ Global\\ AG$"
 Consulting:
   - "advisory"
   - "^Everience\\ Benelux$"
@@ -339,11 +344,23 @@ Consulting:
   - "^eurodata\\ comesio\\ GmbH$"
   - "^iKe\\ Solutions$"
   - "^prego\\ services\\ GmbH$"
+  - "^BTO\\ Research$"
+  - "^CNTXT\\ AI$"
+  - "^ECKXEL\\ EU\\ Partners$"
+  - "^HS\\ Financial\\ Technologies$"
+  - "^ICB$"
+  - "^IQ\\ Solutions$"
+  - "^L\\.E\\.A\\.SE\\.\\ S\\.A\\.$"
+  - "^Lux'Languages$"
+  - "^Myrmidons$"
+  - "^PRACYVA$"
+  - "^TELEKOM\\ HELLENIC\\ BUSINESS\\ SOLUTIONS\\ SA$"
 IT & Software:
   - "^FINOLOGEE$"
   - "^HeliCal$"
   - "^DESILO\\ Europe$"
   - "^Auditdata$"
+  - "^Free\\-Work\\ UK$"
 Retail & E-Commerce:
   - "^amazon(?!\\s+logistik)"
   - "^Vinted$"
@@ -365,7 +382,6 @@ Finance & Banking:
   - "^Schroders$"
   - "^RM\\ Luxembourg\\ S\\.A\\.$"
   - "^Chartered\\ Management\\ Luxembourg\\ S\\.à\\ r\\.l\\.$"
-  - "^IQ\\ Solutions$"
   - "^Robinhood$"
   - "^FundsDLT$"
 Transport & Logistics:
@@ -397,3 +413,4 @@ Other:
   - "^Compass$"
 Telecommunications:
   - "^Unison\\ Infrastructure$"
+  - "^Proximus\\ Luxembourg$"
