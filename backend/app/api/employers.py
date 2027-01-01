@@ -10,7 +10,7 @@ from .common import JobFilter, rows
 router = APIRouter(prefix='/api/employers')
 SERVICE_INDUSTRIES = ['Consulting', 'Staffing', 'Research & Academia']
 FIELDS = {'data': ['data_engineering', 'data', 'analytics', 'ai'], 'platform': ['cloud', 'engineering'], 'software': ['software']}
-STACKS = ['Microsoft Azure', 'AWS', 'Google Cloud', 'Databricks', 'Snowflake', 'Microsoft Fabric', 'Kubernetes']
+STACKS = ['Microsoft Azure', 'AWS', 'Google Cloud', 'Databricks', 'Snowflake', 'Microsoft Fabric']
 # dim_city.country is not clean (it also holds 'Saarland' and 'Kirchberg'), so the countries are grouped here.
 COUNTRIES = {'lu': ['Luxembourg', 'Kirchberg'], 'de': ['Germany', 'Saarland']}
 LANGUAGES = ('de', 'fr', 'en')

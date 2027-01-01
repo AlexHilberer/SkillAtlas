@@ -539,7 +539,7 @@ def test_companies_show_their_rhythm_salary_and_skills(client, db):
 def test_employers_rank_in_house_jobs_with_languages_platforms_and_certifications(client, db):
     from app.models import Certification, PostingCertification, PostingLanguage
     db.query(Posting).delete()
-    _many_jobs(db, [(None, 1, ['Python', 'Kubernetes']), (None, 2, ['Python']), (None, 3, ['Kubernetes']), (None, 4, ['Python'])])
+    _many_jobs(db, [(None, 1, ['Python', 'AWS']), (None, 2, ['Python']), (None, 3, ['AWS']), (None, 4, ['Python'])])
     bank, agency = Company(name='Bank', industry='Finance & Banking'), Company(name='Agency', industry='Consulting')
     db.add_all([bank, agency])
     db.flush()
@@ -557,7 +557,7 @@ def test_employers_rank_in_house_jobs_with_languages_platforms_and_certification
     data = client.get('/api/employers', params={'days': 14}).json()
     assert [e['name'] for e in data['employers']] == ['Bank'] and data['jobs'] == 2, 'consultancies are left out'
     assert (data['fr'], data['en'], data['de'], data['english_only']) == (1, 2, 0, 1)
-    assert data['stacks'] == [{'name': 'Kubernetes', 'jobs': 1}] and data['employers'][0]['stacks'] == data['stacks']
+    assert data['stacks'] == [{'name': 'AWS', 'jobs': 1}] and data['employers'][0]['stacks'] == data['stacks']
     assert [(c['name'], c['jobs']) for c in data['certifications']] == [('CKA', 1)]
     assert [(x['name'], x['jobs']) for x in data['top']['tools']][:1] == [('Python', 2)] and data['employers'][0]['top']['tools'][0]['name'] == 'Python'
     everyone = client.get('/api/employers', params={'days': 14, 'in_house': False}).json()
