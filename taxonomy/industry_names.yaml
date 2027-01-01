@@ -21,6 +21,7 @@ Research & Academia:
   - "\\binstitut(e)? (of|for|für)\\b"
   - "luxembourg institute"
 Staffing:
+  - "^CBSbutler$"
   - "^Platform\\ 6\\ Ltd$"
   - "^ARHIS\\ HR\\ SOLUTIONS\\ SA\\ \\-\\ 10\\-12\\ Boulevard\\ JF\\ Kennedy\\ L\\-4170\\ Esch\\-sur\\-Alzette$"
   - "^Abalone\\ Luxembourg$"
@@ -122,6 +123,7 @@ Staffing:
   - "^The\\ Missing\\ Piece$"
   - "^XB\\ Luxembourg$"
 Consulting:
+  - "^Dionys$"
   - "advisory"
   - "^Everience\\ Benelux$"
   - "^BlueScale$"
@@ -422,6 +424,7 @@ Construction & Real Estate:
   - "^Fare$"
   - "^Ciahaus\\ Sàrl$"
 Other:
+  - "^Handicap\\ International\\ \\-\\ Humanité\\ \\&\\ Inclusion$"
   - "^co\\-labor$"
   - "^LivEye\\ GmbH$"
   - "^WISAG\\ Luxembourg$"
