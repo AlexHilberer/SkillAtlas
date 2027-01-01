@@ -41,9 +41,9 @@ export function Layout() {
     <div className="min-h-screen">
       <div ref={top} className="sticky top-0 z-30">
       <header className="border-b border-line bg-page/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[92rem] items-center gap-2 px-3 py-3 sm:gap-5 sm:px-4 md:gap-8 md:px-8">
+        <div className="mx-auto flex max-w-[92rem] flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:flex-nowrap sm:gap-5 sm:px-4 sm:py-3 md:gap-8 md:px-8">
           <Link to="/" search={keep} className="num text-[13px] !font-semibold sm:text-[15px]">SKILL<span className="text-market-text">ATLAS</span></Link>
-          <nav aria-label={t('Main')} className="flex min-w-0 gap-2.5 overflow-x-auto sm:gap-4 md:gap-6">
+          <nav aria-label={t('Main')} className="order-last flex w-full min-w-0 gap-4 overflow-x-auto sm:order-none sm:w-auto sm:gap-4 md:gap-6">
             <Link to="/" search={keep} className={tab} activeProps={active} activeOptions={{ exact: true, includeSearch: false }}>{t('Overview')}</Link>
             <Link to="/deep-dive" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Deep dive')}</Link>
             <Link to="/employers" search={keep} className={tab} activeProps={active} activeOptions={{ includeSearch: false }}>{t('Employers')}</Link>
